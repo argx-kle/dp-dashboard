@@ -1,6 +1,6 @@
 /* #/products/:urn  Product detail: stage and flags, stage history (the governance gates) with G5 iterations, delivery,
    the facts. While the register has no gate dates, delivery leads: how far the repository has got on the promotion
-   path, what is failing now, twelve weeks and the latest deployments; then NextData and validation. */
+   path and when it reached each step, twelve weeks and the latest deployments; then NextData and the classification. */
 
 import GateTimeline from '@/components/GateTimeline';
 import Stepper, { type StepSpec, type StepState } from '@/components/reactbits/Stepper';
@@ -15,7 +15,8 @@ import { envLabel, failingReasons, hasGates, platformStage, promotionPath } from
 import { href } from '@/lib/router';
 import { domainName, productByUrn } from '@/lib/select';
 import { C, SIGNALS, STAGE_AFTER_GATE, gateLabel } from '@/lib/theme';
-import type { GithubDeploy, ProductRow } from '@/types/snapshot';
+import type { GithubDeploy, ProductRow, Snapshot } from '@/types/snapshot';
+import { TYPE, classDefinition, classKinds, classLabel } from '@/lib/classification';
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -26,12 +27,13 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-const pct = (v: number) => `${Math.round(v * 100)}%`;
 
-/* NextData deployments and validation results, and the GitHub repository. Validation check IDs are never written as bare gate names. */
+/* NextData deployments, and the data control framework classification linked in the repository's spec. */
 function PlatformFacts({ product: p }: { product: ProductRow }) {
+  const s = useSnapshot();
   const nd = p.nextdata;
-  const v = p.validation;
+  const cls = p.github?.classification;
+  const kinds = classKinds(s);
   return (
     <section className="mt-6 overflow-hidden rounded-panel border border-line bg-panel" aria-labelledby="platform-h" data-testid="platform-section">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-6 pt-6 pb-4">
@@ -45,7 +47,7 @@ function PlatformFacts({ product: p }: { product: ProductRow }) {
         )}
       </div>
       <div className="grid gap-px border-t border-line bg-line lg:grid-cols-2">
-        {(nd || v) && (
+        {(nd || cls || p.github) && (
           <>
             <div className="min-w-0 bg-panel p-6">
               <h3 className="flex items-center gap-2 text-small font-medium text-ink-2">
@@ -103,38 +105,27 @@ function PlatformFacts({ product: p }: { product: ProductRow }) {
                 <p className="mt-2 text-body text-ink-3">Not in the NextData listing.</p>
               )}
             </div>
-            <div className="min-w-0 bg-panel p-6">
+            <div className="min-w-0 bg-panel p-6" data-testid="platform-classification">
               <h3 className="flex items-center gap-2 text-small font-medium text-ink-2">
-                Finish-spec validation <SourceLabel source="validation" />
+                Classification <SourceLabel source="github" />
               </h3>
-              {v ? (
-                <>
-                  <p className="mt-2 text-lead text-ink" data-testid="platform-spec-score">
-                    {v.score != null ? pct(v.score) : 'No score'}
-                    <span className="text-small text-ink-3"> · run {fmtDate(v.lastRun)}</span>
-                  </p>
-                  <p className="mt-1 text-small text-ink-3">
-                    Owner in the repository: {v.ownerStatus ?? 'not stated'}
-                    {v.p1Findings != null && ` · ${v.p1Findings} blocking findings`}
-                    {v.keyids && v.keyids.length > 0 && ` · keyid ${v.keyids.join(', ')}`}
-                  </p>
-                  {v.components && v.components.length > 0 && (
-                    <ul className="mt-4 space-y-2.5" aria-label="Component scores">
-                      {v.components.map((c) => (
-                        <li key={c.label} className="grid grid-cols-[minmax(0,10rem)_1fr_3rem] items-center gap-3 text-small">
-                          <span className="truncate text-ink-2">{c.label}</span>
-                          <span className="h-1.5 overflow-hidden rounded-full bg-track" aria-hidden="true">
-                            <span className="block h-full rounded-full bg-data-1" style={{ width: pct(c.score) }} />
-                          </span>
-                          <span className="text-right text-ink tnum">{pct(c.score)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </>
+              {cls && kinds.some((k) => cls[k.kind]) ? (
+                <dl className="mt-3 divide-y divide-line/60">
+                  {kinds
+                    .filter((k) => cls[k.kind])
+                    .map((k) => (
+                      <div key={k.kind} className="grid grid-cols-[minmax(0,11rem)_1fr] gap-3 py-2.5" data-kind={k.kind}>
+                        <dt className="text-small text-ink-3">{k.label}</dt>
+                        <dd className="m-0 text-body text-ink" title={classDefinition(s, k.kind, cls[k.kind])}>
+                          {classLabel(s, k.kind, cls[k.kind])} <span className="text-small text-ink-3">{cls[k.kind]}</span>
+                        </dd>
+                      </div>
+                    ))}
+                </dl>
               ) : (
-                <p className="mt-2 text-body text-ink-3">No validation results for this product.</p>
+                <p className="mt-2 text-body text-ink-3">{p.github ? 'The spec in the repository links no classification terms yet.' : 'No GitHub repository, so no spec to read.'}</p>
               )}
+              {cls && <p className="mt-3 text-small text-ink-3">From nextdata/spec.py in {p.github?.repo}. Hover a value for its definition.</p>}
             </div>
           </>
         )}
@@ -159,15 +150,16 @@ function WeekBars({ values, weeks }: { values: number[]; weeks: string[] }) {
         <li key={i} className="flex flex-col items-center gap-1">
           <span className="text-small text-ink-2 tnum">{v || ''}</span>
           <span className="block w-full max-w-7 rounded-[3px]" style={{ height: v ? Math.max(3, (v / max) * 56) : 1, background: v ? C.data1 : C.line }} />
-          <span className="text-small text-ink-3">{weeks[i] ? `W${weeks[i].slice(-2)}` : ''}</span>
+          <span className="whitespace-nowrap text-small text-ink-3">{weeks[i] && i % 2 === (values.length - 1) % 2 ? fmtShort(weeks[i]) : ' '}</span>
         </li>
       ))}
     </ol>
   );
 }
 
-/* Delivery from the GitHub extract: the promotion path as a stepper (succeeded, failing now, not yet), the
-   numbers of the last 30 days, twelve weeks of deployments and the latest ones. */
+/* Delivery from the GitHub extract, progress first: the promotion path as a stepper (when each step was first
+   reached), the numbers of the last 30 days, twelve weeks of deployments and the latest ones; what is failing
+   now is a quiet note at the end. */
 function DeliverySection({ product: p }: { product: ProductRow }) {
   const s = useSnapshot();
   const g = p.github!;
@@ -177,7 +169,7 @@ function DeliverySection({ product: p }: { product: ProductRow }) {
   const broken = new Map((d?.broken ?? []).filter((b) => b.repo === g.repo).map((b) => [b.env, b]));
   const stage = platformStage(s, p);
   const failing = failingReasons(s, p).filter((r) => !r.endsWith('in NextData'));
-  const failingAt = promotionPath(s).findIndex((e) => broken.has(e.id));
+  const firstOk = new Map((d?.milestones ?? []).filter((m) => m.repo === g.repo).map((m) => [m.env, m.at]));
   const steps: StepSpec[] = promotionPath(s).map((e, i) => {
     const r = byEnv.get(e.id);
     const b = broken.get(e.id);
@@ -185,7 +177,7 @@ function DeliverySection({ product: p }: { product: ProductRow }) {
     return {
       id: e.id,
       label: e.label,
-      sublabel: b ? `failing since ${fmtShort(b.since)}` : r?.lastSuccess ? `last success ${fmtShort(r.lastSuccess)}` : r ? 'never succeeded' : 'not deployed',
+      sublabel: firstOk.get(e.id) ? `reached ${fmtShort(firstOk.get(e.id))}` : r ? 'in progress' : 'not yet',
       state,
       content: (
         <div className="rounded-control border border-line bg-panel-2 px-4 py-3.5 text-body">
@@ -193,27 +185,23 @@ function DeliverySection({ product: p }: { product: ProductRow }) {
             {e.label} <span className="font-normal text-ink-3">· {e.id}</span>
           </div>
           <p className="mt-1.5 text-ink-2">
-            {r?.lastSuccess ? (
+            {firstOk.get(e.id) ? (
               <>
-                Last success <span className="text-ink">{fmtDate(r.lastSuccess)}</span>
+                First reached <span className="text-ink">{fmtDate(firstOk.get(e.id))}</span>
+                {r?.lastSuccess && r.lastSuccess !== firstOk.get(e.id) && <span className="text-ink-3"> · last success {fmtDate(r.lastSuccess)}</span>}
               </>
             ) : r ? (
-              'Deployed here, never successfully.'
+              'Deploying here, not yet successful.'
             ) : (
               'Not deployed here yet.'
             )}
             {r && (
               <span className="text-ink-3">
-                {' · '}last {d?.windowDays ?? 30} days: {r.deploys30d} {r.deploys30d === 1 ? 'deployment' : 'deployments'}, {r.failed30d} failed
+                {' · '}last {d?.windowDays ?? 30} days: {r.deploys30d} {r.deploys30d === 1 ? 'deployment' : 'deployments'}
               </span>
             )}
           </p>
-          {b && (
-            <p className="mt-1 font-semibold text-ink">
-              Failing since {fmtDate(b.since)}
-              <span className="font-normal text-ink-3"> · the latest deployment here failed</span>
-            </p>
-          )}
+          {b && <p className="mt-1 text-small text-ink-3">The latest deployment here failed ({fmtDate(b.since)}).</p>}
         </div>
       ),
     };
@@ -236,27 +224,19 @@ function DeliverySection({ product: p }: { product: ProductRow }) {
       <p className="mt-1 flex flex-wrap items-center gap-x-2 px-6 text-small text-ink-3">
         <span>{g.repo} · furthest step</span> <PlatformLabel stage={stage} />
       </p>
-      {failing.length > 0 && (
-        <p className="mx-6 mt-4 rounded-control border border-line-strong border-l-4 bg-panel-2 px-4 py-3 text-body text-ink" style={{ borderLeftColor: SIGNALS.red.color }} data-testid="delivery-failing">
-          <strong className="font-semibold">Failing now:</strong> {failing.join(', ')}. The latest deployment {failing.length === 1 ? 'there' : 'in each'} failed.
-        </p>
-      )}
       <div className="px-6 pt-6 pb-2">
-        {/* Open on the step that is failing now, if any; otherwise the Stepper's default (the furthest reached). */}
-        <Stepper steps={steps} initialStep={failingAt >= 0 ? failingAt + 1 : undefined} ariaLabel={`Promotion path for ${p.name}`} />
+        <Stepper steps={steps} ariaLabel={`Promotion path for ${p.name}`} />
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-line px-6 py-4 text-small text-ink-3 tnum" data-testid="github-delivery">
         <span>
-          Last {d?.windowDays ?? 30} days: <span className="text-ink">{g.deploys30d}</span> deployments, {g.failed30d} failed{g.deploys30d > 0 && ` (${pct(g.failed30d / g.deploys30d)})`},{' '}
-          <span className="text-ink">{g.prodDeploys30d}</span> in production
+          Last {d?.windowDays ?? 30} days: <span className="text-ink">{g.deploys30d}</span> deployments, <span className="text-ink">{g.prodDeploys30d}</span> in production
         </span>
         {repo && <span>{repo.prodDeploys} production {repo.prodDeploys === 1 ? 'deploy' : 'deploys'} ever</span>}
-        {repo?.lastFailure && <span>Last failure {fmtDate(repo.lastFailure)}</span>}
       </div>
       <div className="grid gap-px border-t border-line bg-line lg:grid-cols-2">
         <div className="bg-panel p-6">
           <h3 className="mb-3 text-small font-medium text-ink-2">Deployments per week</h3>
-          <WeekBars values={g.weekly} weeks={d?.weekly.map((w) => w.week) ?? []} />
+          <WeekBars values={g.weekly} weeks={d?.weekly.map((w) => w.start) ?? []} />
         </div>
         <div className="min-w-0 bg-panel p-6">
           <h3 className="mb-3 text-small font-medium text-ink-2">Latest deployments</h3>
@@ -291,16 +271,21 @@ function DeliverySection({ product: p }: { product: ProductRow }) {
           )}
         </div>
       </div>
+      {failing.length > 0 && (
+        <p className="border-t border-line px-6 py-4 text-small text-ink-3" data-testid="delivery-failing">
+          Latest deployment failed: {failing.join(', ')}.{repo?.lastFailure && ` Last failure ${fmtDate(repo.lastFailure)}.`}
+        </p>
+      )}
     </section>
   );
 }
 
-/** One line for the facts list: runtime, spec score, last production deployment. */
-function platformSummary(p: ProductRow): string {
+/** One line for the facts list: runtime, product type, last production deployment. */
+function platformSummary(s: Snapshot, p: ProductRow): string {
   const parts: string[] = [];
   if (p.nextdata) parts.push(`${p.nextdata.runtime}${p.nextdata.env && p.nextdata.runtime === 'Started' ? ` · ${p.nextdata.env}` : ''}`);
-  else if (p.validation) parts.push('Not in NextData');
-  if (p.validation?.score != null) parts.push(`spec ${Math.round(p.validation.score * 100)}%`);
+  const type = p.github?.classification?.[TYPE];
+  if (type) parts.push(classLabel(s, TYPE, type)!);
   if (p.github) parts.push(p.github.lastProdDeploy ? `prod deploy ${fmtDate(p.github.lastProdDeploy)}` : 'no prod deploy');
   return parts.join(', ');
 }
@@ -444,13 +429,13 @@ export default function ProductView({ urn }: { urn: string }) {
           <Fact label="Consumed by">{list(p.consumedByProducts)}</Fact>
           <Fact label="Built on">{list(p.inputProducts)}</Fact>
           <Fact label="On the platform">
-            {p.nextdata || p.validation || p.github ? (
+            {p.nextdata || p.github ? (
               <button
                 type="button"
                 onClick={() => document.getElementById('platform-h')?.scrollIntoView({ block: 'start' })}
                 className="cursor-pointer text-left text-link underline decoration-1 underline-offset-[3px] hover:text-clear"
               >
-                {platformSummary(p)}
+                {platformSummary(s, p)}
               </button>
             ) : (
               <span className="text-ink-3">No platform data this week</span>
@@ -461,7 +446,7 @@ export default function ProductView({ urn }: { urn: string }) {
       </section>
       )}
 
-      {(p.nextdata || p.validation) && <PlatformFacts product={p} />}
+      {(p.nextdata || p.github) && <PlatformFacts product={p} />}
 
       {p.dpoComment && (
         <section className="mt-6" aria-labelledby="comment-h">

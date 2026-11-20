@@ -5,29 +5,34 @@
    complete the inputs are.
 
    While the register has no gate dates, the gate-based parts (quarter, lifecycle stages, flags, speed and
-   adoption, trend) say nothing, so the overview is built from the platform instead: delivery and its health,
-   the products by platform stage beside what is failing now, technical readiness, and platform coverage. */
+   adoption, trend) say nothing, so the overview is built from the platform instead. The first screen (16:9) holds
+   three headline numbers (on the platform, reached validation, in production) and the map of products by
+   platform stage, sized to fit; below it momentum beside the latest milestones, technical readiness, and
+   platform coverage. Deployment reliability (failures) lives at the end of the Delivery view. */
 
 import { useMemo } from 'react';
 import QuarterSummary from '@/components/QuarterSummary';
 import ReportingStrip from '@/components/Coverage';
 import DomainClusters from '@/components/DomainClusters';
-import AttentionList, { DeliveredList, FailingList } from '@/components/AttentionList';
+import AttentionList, { DeliveredList, MilestonesList } from '@/components/AttentionList';
 import StatStrip, { TechnicalReadiness } from '@/components/StatStrip';
 import TrendChart from '@/components/TrendChart';
-import { DeliveryHealth, DeliverySummary } from '@/views/DeliveryView';
+import { DeliverySummary, KeyMetrics, Momentum } from '@/views/DeliveryView';
 import { SnapshotContext, useSnapshot } from '@/lib/context';
 import { hasGates } from '@/lib/platform';
 import { QuarterContext, pickQuarter, quarterOptions, quarterSnapshot, type QuarterState } from '@/lib/quarter';
 
+/* The first screen (16:9) holds the three headline numbers and the map of products; the rest scrolls. */
 function PlatformOverview() {
   return (
     <div className="space-y-6" data-testid="exec-view" data-mode="platform">
-      <DeliverySummary link />
-      <DeliveryHealth />
+      <div className="space-y-4">
+        <KeyMetrics />
+        <DomainClusters fit />
+      </div>
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <DomainClusters />
-        <FailingList />
+        <Momentum />
+        <MilestonesList />
       </div>
       <TechnicalReadiness />
       <ReportingStrip />
@@ -50,9 +55,9 @@ export default function ExecView({ params }: { params: URLSearchParams }) {
             <DomainClusters />
             {state.closed ? <DeliveredList /> : <AttentionList />}
           </div>
+          <StatStrip />
           <TechnicalReadiness />
           {!state.closed && <DeliverySummary link />}
-          <StatStrip />
           <TrendChart />
           <ReportingStrip />
         </div>

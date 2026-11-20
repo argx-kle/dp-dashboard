@@ -6,9 +6,9 @@ import HealthBadge from '@/components/HealthBadge';
 import StageMark, { PlatformMark } from '@/components/StageMark';
 import { hasGates, platformStages } from '@/lib/platform';
 import { useSnapshot } from '@/lib/context';
-import { fmtDate, quarterLabel } from '@/lib/format';
+import { fmtDate, quarterLabel, weekOf } from '@/lib/format';
 import { STAGES, STAGE_ORDER, type Health, type Stage } from '@/lib/theme';
-import { READINESS } from '@/components/StatStrip';
+import { READINESS, RELIABILITY } from '@/components/StatStrip';
 
 const STAGE_RULE: Record<Stage, [string, string]> = {
   Ideation: ['The product is registered. It has passed no gate.', 'In design'],
@@ -99,7 +99,7 @@ export default function DefinitionsView() {
       <div>
         <h1 className="text-title font-semibold text-ink">How each number is defined</h1>
         <p className="mt-3 max-w-[68ch] text-lead text-ink-2">
-          Week {Number(s.weekId.slice(-2))}, as of {fmtDate(s.asOfDate)}, quarter {quarterLabel(s.quarter)}. {gates ? 'All numbers come from the product register and its source files.' : 'The register has no gate dates yet, so this week the numbers come from the platform: the GitHub extract, NextData and the validation tool.'} No number comes from a self-assessed rating. When fewer than three products give a median, the dashboard shows each value. Self-reported values have a label.
+          Week of {weekOf(s.asOfDate)}, as of {fmtDate(s.asOfDate)}, quarter {quarterLabel(s.quarter)}. {gates ? 'All numbers come from the product register and its source files.' : 'The register has no gate dates yet, so this week the numbers come from the platform: the GitHub extract and NextData.'} No number comes from a self-assessed rating. When fewer than three products give a median, the dashboard shows each value. Self-reported values have a label.
         </p>
       </div>
 
@@ -147,19 +147,41 @@ export default function DefinitionsView() {
       )}
 
       {!gates && s.delivery && (
-        <Section id="dhealth-h" title="Delivery health">
+        <Section id="dhealth-h" title="Delivery progress and reliability">
           <dl className="divide-y divide-line">
             {[
-              ['Failing now', 'A repository and step of the promotion path whose latest deployment with a result failed or ended in error. It stays failing until a later deployment there succeeds. A product is also failing now when NextData reports it Failed or Unreachable.'],
+              ['Repositories onboarded', 'Counted repositories with at least one deployment. A repository counts as onboarded in the week of its first deployment.'],
+              ['Milestone', 'The first successful deployment of a repository in a step of the promotion path. Recent milestones lists the validation and production firsts, newest first.'],
+              [`Successful deployments, ${window} days`, `Deployments in the last ${window} days whose result is success, in every environment.`],
+              ['Failing now (reliability)', 'A repository and step of the promotion path whose latest deployment with a result failed or ended in error. It stays failing until a later deployment there succeeds. A product is also failing now when NextData reports it Failed or Unreachable.'],
               [`Production without validation, ${window} days`, `Commits deployed to production successfully in the last ${window} days that had no earlier successful deployment to validation in the same repository. Commits are matched exactly: a production deployment of a different commit (for example a merge commit) counts here even if its changes were validated.`],
               [`Time to recover, ${window} days`, `The median time from a failed deployment in the last ${window} days to the next successful deployment in the same repository and environment. Failures that were never followed by a success are not counted.`],
-              ['Repositories onboarded', 'Counted repositories with at least one deployment. A repository counts as onboarded in the week of its first deployment.'],
             ].map(([term, rule]) => (
               <div key={term} className="flex flex-col gap-1 px-6 py-4 sm:flex-row sm:gap-4">
                 <dt className="w-64 shrink-0 text-body font-semibold text-ink">{term}</dt>
                 <dd className="m-0 max-w-[68ch] text-body text-ink-2">{rule}</dd>
               </div>
             ))}
+          </dl>
+        </Section>
+      )}
+
+      {s.delivery?.classification && (
+        <Section id="class-h" title="Classification">
+          <p className="max-w-[90ch] px-6 pt-4 text-body text-ink-3">
+            Each product links data control framework terms in its repository's nextdata/spec.py; the names and definitions are the framework glossary's. The product type and the data classification are the filters of the repository table and the products list. A repository whose spec links no term of a kind shows "Not in spec".
+          </p>
+          <dl className="divide-y divide-line">
+            {s.delivery.classification.slice(0, 2).flatMap((k) =>
+              k.codes.map((c) => (
+                <div key={`${k.kind}-${c.code}`} className="flex flex-col gap-1 px-6 py-3 sm:flex-row sm:gap-4" data-testid={`class-def-${c.code}`}>
+                  <dt className="w-64 shrink-0 text-body text-ink">
+                    <span className="font-semibold">{c.label}</span> <span className="text-small text-ink-3">{k.label} · {c.code}</span>
+                  </dt>
+                  <dd className="m-0 max-w-[68ch] text-body text-ink-2">{c.definition}</dd>
+                </div>
+              )),
+            )}
           </dl>
         </Section>
       )}
@@ -180,7 +202,7 @@ export default function DefinitionsView() {
                   {m.label}
                 </th>
                 <td className={`${td} max-w-[68ch] text-ink-2`}>{m.definition}</td>
-                <td className={`${td} whitespace-nowrap text-ink-3`}>{m.execTile ? 'Executive overview' : READINESS.includes(m.id) ? 'Technical readiness' : 'Domain table and rings'}</td>
+                <td className={`${td} whitespace-nowrap text-ink-3`}>{m.execTile ? 'Executive overview' : RELIABILITY.includes(m.id) ? 'Delivery, deployment reliability' : READINESS.includes(m.id) ? 'Technical readiness' : 'Domain table and rings'}</td>
               </tr>
             ))}
           </tbody>

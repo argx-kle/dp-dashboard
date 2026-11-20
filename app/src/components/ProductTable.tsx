@@ -4,6 +4,7 @@
    has no gate dates, the gate columns (stage, next gate, users, owner, flags) give way to the platform ones. */
 
 import { useId, useMemo, useState, type ReactNode } from 'react';
+import { CONFIDENTIALITY, TYPE, classDefinition, classLabel } from '@/lib/classification';
 import StatusPips from '@/components/StatusPips';
 import FlagBadge from '@/components/FlagBadge';
 import SourceLabel from '@/components/SourceLabel';
@@ -89,7 +90,7 @@ export function productColumns(s: Snapshot, { showDomain, compact, highlight }: 
           {p.github && (
             <span className="block text-small text-ink-3">
               {p.github.lastProdDeploy ? `prod ${short(p.github.lastProdDeploy)}` : 'never in production'}
-              {p.github.failingNow.length > 0 && <strong className="font-semibold text-ink"> · failing: {p.github.failingNow.map((e) => envLabel(s, e)).join(', ')}</strong>}
+              {p.github.failingNow.length > 0 && <span> · latest {p.github.failingNow.map((e) => envLabel(s, e)).join(', ')} deploy failed</span>}
             </span>
           )}
         </span>
@@ -148,22 +149,43 @@ export function productColumns(s: Snapshot, { showDomain, compact, highlight }: 
           <span className="text-ink-3">–</span>
         ),
     });
-  if (!compact && s.products.some((p) => p.nextdata || p.validation))
+  if (!compact && s.products.some((p) => p.github?.classification))
+    cols.push({
+      id: 'class',
+      header: (
+        <span title="Product type and data classification, linked in the repository's nextdata/spec.py">
+          Type<span className="block text-left text-small font-normal text-ink-3">classification</span>
+        </span>
+      ),
+      minWidth: 140,
+      sortValue: (p) => `${p.github?.classification?.[TYPE] ?? 'z'}${p.github?.classification?.[CONFIDENTIALITY] ?? 'z'}`,
+      cell: (p) => {
+        const c = p.github?.classification;
+        return c ? (
+          <span className="block whitespace-nowrap" data-testid="class-cell">
+            <span className="text-ink-2" title={classDefinition(s, TYPE, c[TYPE])}>{classLabel(s, TYPE, c[TYPE]) ?? 'Type not stated'}</span>
+            <span className="block text-small text-ink-3" title={classDefinition(s, CONFIDENTIALITY, c[CONFIDENTIALITY])}>{c[CONFIDENTIALITY] ? `${classLabel(s, CONFIDENTIALITY, c[CONFIDENTIALITY])} · ${c[CONFIDENTIALITY]}` : 'classification not stated'}</span>
+          </span>
+        ) : (
+          <span className="text-ink-3">{p.github ? 'Not in spec' : '–'}</span>
+        );
+      },
+    });
+  if (!compact && s.products.some((p) => p.nextdata))
     cols.push({
       id: 'platform',
       header: (
-        <span title="Runtime in NextData and finish-spec score from the validation tool">
-          Platform<span className="block text-left text-small font-normal text-ink-3">runtime · spec</span>
+        <span title="Runtime in NextData">
+          Runtime<span className="block text-left text-small font-normal text-ink-3">NextData</span>
         </span>
       ),
       descFirst: true,
       minWidth: 130,
-      sortValue: (p) => p.validation?.score ?? -1,
+      sortValue: (p) => (p.nextdata ? (FAILING.has(p.nextdata.runtime) ? 0 : 2) : 1),
       cell: (p) => (
         <span className="block whitespace-nowrap" data-testid="platform-cell">
           <span className={p.nextdata && FAILING.has(p.nextdata.runtime) ? 'font-semibold text-ink' : 'text-ink-2'}>{p.nextdata ? p.nextdata.runtime : 'Not in NextData'}</span>
           {p.nextdata?.env && p.nextdata.runtime === 'Started' && <span className="text-ink-3"> · {p.nextdata.env}</span>}
-          <span className="block text-small text-ink-3">{p.validation?.score != null ? `spec ${Math.round(p.validation.score * 100)}%` : 'no spec score'}</span>
         </span>
       ),
     });

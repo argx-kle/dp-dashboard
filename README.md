@@ -56,7 +56,7 @@ dp approve --week 2026-W43 --by "Program lead"    # sign off: the footer shows w
 - `dp approve` refuses if the inbox changed after the draft was built. Approved weeks in `state/` give the next week its "what changed" lines and the plan-slip history, so keep `state/` between runs.
 - `dp --help` and `dp <command> --help` list every option.
 
-**GitHub connection.** `dp fetch-github` reads every `*-dp-*` repository of the `argenxDataAI` org (set in `registry/platform.yaml`) and only ever reads: the session refuses anything but GET requests and GraphQL queries. Once:
+**GitHub connection.** `dp fetch-github` reads every `*-dp-*` repository of the `argenxDataAI` org (set in `registry/platform.yaml`), with its deployments and the classification terms linked in its `nextdata/spec.py` (product type, data classification and the rest of the data control framework), and only ever reads: the session refuses anything but GET requests and GraphQL queries. Once:
 
 1. `gh auth login` (the command reuses `gh auth token`), or set `GITHUB_TOKEN` (or `GH_TOKEN`) to a token with the `repo` and `read:org` scopes. The token is never written to disk.
 2. `dp fetch-github --check` tests the connection: it prints your login, your org membership and the API calls left this hour.
@@ -80,6 +80,8 @@ sh scripts/demo.sh --named            # open demo/index-named.html
 sh scripts/demo.sh --rebuild          # rebuild demo/index.html from the current app first (add --named for the named demo)
 python scripts/make_showcase.py generate   # rewrite the showcase inbox (tests/fixtures/inbox-showcase/) from the script's table
 ```
+
+**Consumption scenario.** `python scripts/make_scenario.py generate --inbox inbox` then `python scripts/make_scenario.py build` writes `out/2026-W46/demo-scenario.html`: the real GitHub, NextData and validation files of the inbox, with a made-up register (gate dates, plans, owners, active users, consumers) for the same products, so every metric has a value. About a third of the products are live, more than GitHub shows in production today, so the header carries a "Scenario" notice (`dp build --notice` sets one on any pack). Everything stays under `out/`, which git ignores.
 
 The named demo is built from `tests/fixtures/inbox-named-demo/`: weeks 39 and 40 are built and signed off first, so "what changed" and Slipping are real pipeline results. `python scripts/make_named_demo.py generate --inbox inbox` refreshes that fixture from a real inbox, copying only product names and domains.
 

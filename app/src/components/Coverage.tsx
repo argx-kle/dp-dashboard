@@ -9,9 +9,9 @@ import { hasGates } from '@/lib/platform';
 /** When every input is at or above this share, the strip steps aside (the notes under each number stay). */
 export const COVERAGE_COMPLETE = 0.8;
 
-const ORDER = ['gates', 'plans', 'reviewed', 'dpo', 'usage', 'consumers', 'validation', 'nextdata', 'github'];
+const ORDER = ['gates', 'plans', 'reviewed', 'dpo', 'usage', 'consumers', 'nextdata', 'github']; // validation score: no longer shown (2026-11-09)
 /** The platform inputs: all the strip shows while the register has no gate dates. */
-const PLATFORM = ['validation', 'nextdata', 'github'];
+const PLATFORM = ['nextdata', 'github'];
 
 /** One line under a number when the input it needs is incomplete: "Gate dates for 5 of 6 active products". */
 export function CoverageNote({ id, scope, className = '' }: { id: string; scope: string; className?: string }) {

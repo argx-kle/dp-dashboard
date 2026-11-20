@@ -142,7 +142,7 @@ Which flag raises which signal is set in `registry/flags.yaml`. The "Needs atten
 
 ## Technical readiness (added 2026-10-07)
 
-From the platform sources. They move weekly, long before a certification. The "Technical readiness" strip is shown only when NextData, validation or GitHub files are in the inbox (above Speed and adoption, on the executive overview and each domain page), with the tiles of the sources present; a metric whose source is missing is null with the reason.
+From the platform sources. They move weekly, long before a certification. The "Technical readiness" strip is shown only when validation or GitHub files are in the inbox (below Speed and adoption, on the executive overview and each domain page), with the tiles of the sources present; a metric whose source is missing is null with the reason. Since 2026-11-09 the strip shows `no_prod_deploy` and `prod_deploy_frequency` only. `spec_score_median` is still computed but no longer shown anywhere (strip, coverage, product page and table): the finish-spec score is not relevant to this audience any more. The failure measures `runtime_failing` and `deploy_failure_rate` are still computed and defined here, and the failure rate is shown under Deployment reliability on the Delivery view.
 
 | Id | Rule |
 | --- | --- |
@@ -161,27 +161,43 @@ The `#/delivery` view and the Delivery panel on the executive overview come from
 - **Counted repositories:** every `*-dp-*` repository except tooling teams, template, test and placeholder names (the `exclude_*` rules in `registry/platform.yaml`) and crosswalk rows marked not counted. Excluded repositories are listed behind a toggle and left out of every total. Counted repositories that match no register product are tagged "Not in register".
 - **Promotion path:** `github.environments` in `registry/platform.yaml`, in order (Dev `iac-apply-d`, Validation `iac-apply-v`, Production `iac-apply-p`). A repository "reached" a step when at least one deployment there ended in success. Other environments count in the totals only.
 - **Window:** `(asOf − 30 days, asOf]`. Deployments are counted when they have an outcome; the failure rate is failure or error over those.
-- **Weekly:** the last 12 ISO weeks up to the as-of date, by the day each deployment started. "Succeeded or running" is every deployment that did not fail; production successes are marked above the bar.
-- **Last production deploy:** the latest successful production deployment of any counted repository. The tile counts days back from the extract date.
+- **Weekly:** the last 12 ISO weeks up to the as-of date, by the day each deployment started. "Successful" is every deployment whose outcome is success; the rest of the bar is "failed or still running", drawn in a neutral colour; production successes are marked above the bar.
+- **Headline (since 2026-11-09, progress first):** repositories on the platform (counted repositories with a deployment, and how many had their first deployment in the last 4 weeks); teams building (team segments of the counted repositories, and how many have a repository in production); reached validation (counted repositories with a successful validation deployment); in production (counted repositories with a successful production deployment, ever, with the latest one); successful deployments in the window.
+- **Milestones (added 2026-11-09):** the first successful deployment of each counted repository in each step of the promotion path (`Delivery.milestones`). The overview lists the validation and production firsts, newest first, beside the platform map ("Recent milestones"; "Closest to production", the products at the validation step, while there are none). Momentum shows the running total of repositories on the platform over the 12 weeks, the first deployments per week and the validation or production firsts per week. A product page shows the day it first reached each step.
+- **By team:** repositories, how many reached each step after the first, and successful deployments in the window.
+- **Repository table (since 2026-11-09):** repository, team, status (the dots of the promotion path and the furthest step reached: Production, Validation, Dev; Deploying when nothing succeeded yet; Not deployed), product type, data classification, last production deploy, and the share of the repository's deployments with an outcome in the window that failed (a percentage only, no counts). Filters for product type and data classification, each with its count, sit above the table.
+- **Weeks are named by their first day** (the Monday, "28 Sep"), never by their ISO number; the header reads "Week of 9 Nov 2026".
 
-### Delivery health (added 2026-11-03)
+### Classification (added 2026-11-09)
 
-From the same deployments, over counted repositories (`pipeline/github.py`, `pipeline/delivery.py`). Only deployments with an outcome count; a pending one says nothing yet.
+`dp fetch-github` reads `nextdata/spec.py` on each repository's default branch (else `main`) and keeps the first data control framework term of each kind that a non-comment line links, e.g. `confidentiality_C3_confidential` (`github/specs.csv`). The code decides, not the spelling after it (specs write both `aggregate` and `aggregated`). Names and definitions come from the framework glossary (`edp-gov-dp-data_control_framework`, `nextdata/glossary.yaml`), copied into `registry/platform.yaml` (`github.classification`).
+
+| Kind | Codes |
+| --- | --- |
+| Product type (`data_product_type`) | DPT1 Source-aligned, DPT2 Aggregated, DPT3 Consumer-aligned |
+| Data classification (`confidentiality`) | C1 Public, C2 Internal, C3 Confidential, C4 Strictly confidential |
+| Consumer type, data quality integrity, GxP, AI Act tier, security integrity | shown on the product page |
+
+The repository table and the products list filter by product type (`ptype`) and data classification (`conf`); `none` lists those whose spec links no term of that kind. A product shows the classification of its matched repository.
+
+### Deployment reliability (added 2026-11-03 as Delivery health; moved 2026-11-09)
+
+From the same deployments, over counted repositories (`pipeline/github.py`, `pipeline/delivery.py`). Only deployments with an outcome count; a pending one says nothing yet. Since 2026-11-09 these figures are a folded section at the end of the Delivery view, for the platform team: failure rate and production attempts in the window, failing now (with its table), production without validation and time to recover. The overview, the map and the product pages no longer lead with them.
 
 | Figure | Rule |
 | --- | --- |
 | Failing now | A repository and step of the promotion path whose latest deployment failed or ended in error. Failing since = the first failure after the last success there. Out of every repository and step with at least one outcome. |
 | Production without validation | Commits deployed to production successfully in the window that had no successful deployment of the same commit in the step before production (Validation) earlier in the same repository. Counted once per commit. Commits are matched exactly: a production deployment of a different commit (a merge commit, say) counts even when its changes were validated. |
 | Time to recover | Median hours from a failed deployment in the window to the next successful deployment in the same repository and environment, measured from the first failure of a run of failures. Failures never followed by a success are left out. |
-| Repositories onboarded | Counted repositories with at least one deployment; per week, those whose first deployment falls in it. |
+| Repositories onboarded | Counted repositories with at least one deployment; per week, those whose first deployment falls in it. Shown in the Delivery headline and Momentum since 2026-11-09. |
 
 ### Platform stage (added 2026-11-03)
 
-A product's furthest step on the promotion path with a successful deployment (`ProductRow.github.reached`): Production, Validation or Dev; Repository when it has a repository but nothing succeeded; Not on GitHub when no repository matches. GitHub decides, never the register: a gate is a governance decision and the dashboard does not infer one from a deployment. A product is **failing now** when the latest deployment of one of its steps failed (`ProductRow.github.failingNow`) or NextData reports it Failed or Unreachable.
+A product's furthest step on the promotion path with a successful deployment (`ProductRow.github.reached`): Production, Validation or Dev; Repository when it has a repository but nothing succeeded; Not on GitHub when no repository matches. GitHub decides, never the register: a gate is a governance decision and the dashboard does not infer one from a deployment. A product is **failing now** when the latest deployment of one of its steps failed (`ProductRow.github.failingNow`) or NextData reports it Failed or Unreachable; the Products list keeps a `failing=1` filter for it, and the product page says so in a quiet line at the end of its delivery section.
 
 ## Without gate dates (added 2026-11-03)
 
-While no product in the register has a gate event, the app hides what the gates drive: the quarter and domain health, lifecycle stages, flags and Needs attention, Speed and adoption, the trend, the gate columns of the product table, the register inputs of Reporting coverage and their definitions. The pipeline still computes all of it. In their place the overview leads with Delivery and Delivery health, the map rings each product by its platform stage with a dot for failing now, a "Failing now" list replaces Needs attention, and each product page opens with its delivery: the promotion path, what is failing, twelve weeks and the latest deployments. Everything comes back by itself once gate dates are in the register.
+While no product in the register has a gate event, the app hides what the gates drive: the quarter and domain health, lifecycle stages, flags and Needs attention, Speed and adoption, the trend, the gate columns of the product table, the register inputs of Reporting coverage and their definitions. The pipeline still computes all of it. In their place the overview leads with progress: Delivery, Momentum, the map ringing each product by its platform stage beside "Recent milestones" (in place of Needs attention), Technical readiness and Reporting coverage. Each product page opens with its delivery: the promotion path with the day each step was first reached, twelve weeks and the latest deployments. (Until 2026-11-09 the overview led with Delivery health and a "Failing now" list, and the map marked failing products with a dot.) Everything comes back by itself once gate dates are in the register.
 
 ## Data coverage (added 2026-10-07)
 

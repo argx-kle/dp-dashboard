@@ -12,6 +12,7 @@ import { search, type Range } from '@/lib/search';
 import { productFields } from '@/lib/productSearch';
 import { areas, filterProducts, hasProducts } from '@/lib/select';
 import { stagesShown } from '@/lib/theme';
+import { CONFIDENTIALITY, TYPE, classCounts, classKind } from '@/lib/classification';
 
 const RUNTIMES = ['Started', 'Failed', 'Unreachable', 'Not deployed', 'Not in NextData'];
 
@@ -35,13 +36,16 @@ export default function ProductsView({ params }: { params: URLSearchParams }) {
   const stage = params.get('stage') ?? undefined;
   const runtime = params.get('runtime') ?? undefined;
   const pstage = params.get('pstage') ?? undefined;
+  const ptype = params.get('ptype') ?? undefined;
+  const conf = params.get('conf') ?? undefined;
+  const classified = s.products.some((p) => p.github?.classification);
   const gates = hasGates(s);
   const pstages = platformStages(s).filter((st) => s.products.some((p) => platformStage(s, p).key === st.key));
   const runtimes = RUNTIMES.filter((r) => s.products.some((p) => (p.nextdata?.runtime ?? 'Not in NextData') === r));
   const fromMetric = params.has('metric') || params.has('flagged') || params.has('failing');
   const [query, setQuery] = useState(params.get('q') ?? '');
   const input = useRef<HTMLInputElement>(null);
-  const keep = (over: Record<string, string | undefined>) => href.products({ domain, status, stage, runtime, pstage, q: query || undefined, ...over });
+  const keep = (over: Record<string, string | undefined>) => href.products({ domain, status, stage, runtime, pstage, ptype, conf, q: query || undefined, ...over });
 
   // Keep the query in the URL without adding history entries.
   useEffect(() => {
@@ -157,6 +161,30 @@ export default function ProductsView({ params }: { params: URLSearchParams }) {
               ))}
             </div>
             )}
+            {classified &&
+              ([['ptype', TYPE, ptype], ['conf', CONFIDENTIALITY, conf]] as const).map(([param, kind, on]) => {
+                const counts = classCounts(s, kind, s.products.filter((p) => p.github).map((p) => p.github!.classification ?? undefined));
+                return (
+                  <div key={param} className="flex flex-wrap items-center gap-2" data-testid={`${param}-filter`}>
+                    <span className="w-16 text-small leading-tight text-ink-3">{param === 'ptype' ? 'Type' : 'Class'}</span>
+                    <Pill to={keep({ [param]: undefined })} on={!on}>
+                      All
+                    </Pill>
+                    {counts.codes.map((c) => (
+                      <Pill key={c.code} to={keep({ [param]: c.code })} on={on === c.code}>
+                        <span title={c.definition}>{c.label}</span>
+                        <span className="text-ink-3 tnum">{c.n}</span>
+                      </Pill>
+                    ))}
+                    {counts.none > 0 && (
+                      <Pill to={keep({ [param]: 'none' })} on={on === 'none'}>
+                        Not in spec <span className="text-ink-3 tnum">{counts.none}</span>
+                      </Pill>
+                    )}
+                    <span className="sr-only">{classKind(s, kind)?.label}</span>
+                  </div>
+                );
+              })}
             {s.products.some((p) => p.nextdata) && (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="w-16 text-small text-ink-3">NextData</span>

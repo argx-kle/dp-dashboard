@@ -111,7 +111,6 @@ function PlatformFacts({ product: p, year }: { product: ProductRow; year: number
         {g && <Fact label="Last production deploy" value={g.lastProdDeploy ? fmtShort(g.lastProdDeploy, year) : 'Never'} />}
         {g && <Fact label="Deploys, 30 days" value={g.deploys30d ? `${g.deploys30d}, ${Math.round((g.failed30d / g.deploys30d) * 100)}% failed` : 'None'} />}
         {p.nextdata && <Fact label="NextData" value={`${p.nextdata.runtime}${p.nextdata.env && p.nextdata.runtime === 'Started' ? ` · ${p.nextdata.env}` : ''}`} />}
-        {p.validation?.score != null && <Fact label="Spec score" value={`${Math.round(p.validation.score * 100)}%`} />}
       </dl>
     </>
   );

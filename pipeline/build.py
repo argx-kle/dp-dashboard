@@ -277,6 +277,7 @@ def _github_summary(pc: ProductCtx, ctx: MetricContext) -> GithubSummary:
         failingNow=[s.env for s in failing_streaks(repo, cfg, as_of)],
         recent=[GithubDeploy(env=d.env, at=d.created_at.isoformat(timespec="seconds").replace("+00:00", "Z"), outcome=d.outcome) for d in upto[:RECENT]],
         weekly=weekly_counts(upto, weeks(as_of)),
+        classification=dict(repo.classification) or None,
     )
 
 
@@ -327,7 +328,7 @@ def _registry_info(regs: Registries) -> RegistryInfo:
     )
 
 
-def assemble(ctx: MetricContext, check: CheckResult, week_id: str, regs: Registries, state: State, generated_at: datetime | None = None) -> dict:
+def assemble(ctx: MetricContext, check: CheckResult, week_id: str, regs: Registries, state: State, generated_at: datetime | None = None, notice: str | None = None) -> dict:
     previous = state.latest_approved_before(week_id)
     ga_slips, ng_slips = _slips_from_history(ctx, previous, state)
     apply_product_flags(ctx, regs.flags, ga_slips)
@@ -340,6 +341,7 @@ def assemble(ctx: MetricContext, check: CheckResult, week_id: str, regs: Registr
         quarter=ctx.quarter,
         generatedAt=(generated_at or datetime.now(timezone.utc)).isoformat(timespec="seconds"),
         signOff=SignOff(status="draft"),
+        notice=notice or None,
         domains=[DomainInfo(id=d.id, name=d.name, area=d.area) for d in regs.domains.domains],
         sources=[SourceInfo(name=s.name, file=s.file, asOf=s.as_of, status=s.status, rows=s.rows) for s in check.inbox.sources],
         registry=_registry_info(regs),
@@ -368,6 +370,7 @@ def run_build(
     template_path: Path = TEMPLATE_PATH,
     regs: Registries | None = None,
     generated_at: datetime | None = None,
+    notice: str | None = None,
 ) -> BuildResult:
     regs = regs or Registries.load()
     as_of_date = resolve_as_of(week_id, as_of)
@@ -382,7 +385,7 @@ def run_build(
         return result
 
     state = State(state_dir)
-    data = assemble(ctx, check, week_id, regs, state, generated_at)
+    data = assemble(ctx, check, week_id, regs, state, generated_at, notice)
     schema_issues = validate(data)
     if schema_issues:
         check.issues.extend(schema_issues)

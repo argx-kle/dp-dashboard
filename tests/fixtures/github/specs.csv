@@ -1,0 +1,8 @@
+repo_name,ref,path,kind,code,term
+edp-ops-dp-crmsys,dev,nextdata/spec.py,data_product_type,DPT1,data_product_type_DPT1_source_aligned
+edp-ops-dp-crmsys,dev,nextdata/spec.py,confidentiality,C3,confidentiality_C3_confidential
+edp-ops-dp-crmsys,dev,nextdata/spec.py,consumer_type,CT3,consumer_type_CT3_both
+edp-hcp-dp-hcp_master,dev,nextdata/spec.py,data_product_type,DPT2,data_product_type_DPT2_aggregate
+edp-hcp-dp-hcp_master,dev,nextdata/spec.py,confidentiality,C2,confidentiality_C2_internal
+edp-patient-dp-journey_insights,main,nextdata/spec.py,data_product_type,DPT3,data_product_type_DPT3_consumer_aligned
+edp-patient-dp-journey_insights,main,nextdata/spec.py,confidentiality,C4,confidentiality_C4_highly_sensitive

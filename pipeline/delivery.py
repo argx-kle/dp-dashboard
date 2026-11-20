@@ -3,7 +3,8 @@
 Built from the extract alone, so it shows real numbers while the register is still being filled. A repository
 is counted unless it is tooling, a template or a test (pipeline/github.py exclusion(), or the crosswalk);
 excluded repositories are listed but left out of every total. Delivery health (failing now, production commits
-that skipped validation, recovery time, onboarding) comes from the same deployments. Rules:
+that skipped validation, recovery time, onboarding) comes from the same deployments, and so do the milestones:
+the first successful deployment of each repository in each step of the promotion path. Rules:
 docs/metric-definitions.md, sections "Delivery" and "Delivery health".
 """
 
@@ -13,7 +14,7 @@ from collections import Counter
 from datetime import date, timedelta
 from statistics import median
 
-from pipeline.contracts import Delivery, DeliveryBroken, DeliveryBypass, DeliveryEnv, DeliveryRepo, DeliveryTeam, DeliveryTotals, DeliveryWeek, RepoEnv
+from pipeline.contracts import ClassificationCode, ClassificationKind, Delivery, DeliveryBroken, DeliveryBypass, DeliveryEnv, DeliveryMilestone, DeliveryRepo, DeliveryTeam, DeliveryTotals, DeliveryWeek, RepoEnv
 from pipeline.dates import iso, week_of
 from pipeline.github import (
     WINDOW_DAYS,
@@ -68,6 +69,7 @@ def _repo(repo: GithubRepo, deps: list[GhDeployment], envs: list[str], mondays: 
         weekly=weekly,
         reached=reached(repo, cfg, as_of),
         failingNow=[s.env for s in failing_streaks(repo, cfg, as_of)],
+        classification=dict(repo.classification) or None,
     )
 
 
@@ -107,6 +109,7 @@ def compute_delivery(run: GithubRun, match: GithubMatch, cfg: PlatformConfig, as
         active30d=sum(1 for repo, deps, _ in counted if any(in_window(d, as_of) for d in deps)),
         deploys30d=len(window),
         failed30d=len(failed(window)),
+        succeeded30d=sum(1 for d in window if d.outcome == "success"),
         prodAttempts30d=len(prod_window),
         prodFailed30d=len(failed(prod_window)),
         reachedProd=sum(1 for _, _, r in counted if r.prodDeploys),
@@ -147,6 +150,7 @@ def compute_delivery(run: GithubRun, match: GithubMatch, cfg: PlatformConfig, as
                 failed=sum(1 for d in week if d.outcome in FAILED),
                 prodSuccess=sum(1 for d in week if d.env in prod and d.outcome == "success"),
                 firstDeploys=sum(1 for f in first_deploy if m <= f < m + timedelta(days=7)),
+                succeeded=sum(1 for d in week if d.outcome == "success"),
             )
         )
 
@@ -161,9 +165,19 @@ def compute_delivery(run: GithubRun, match: GithubMatch, cfg: PlatformConfig, as
             deploys30d=sum(r.deploys30d for r in rows),
             failed30d=sum(r.failed30d for r in rows),
             reachedProd=sum(1 for r in rows if r.prodDeploys),
+            succeeded30d=sum(1 for repo, _, r in counted if r in rows for d in recent(repo, as_of) if d.outcome == "success"),
+            reached={e: sum(1 for r in rows if any(x.env == e and x.lastSuccess for x in r.envs)) for e in cfg.github_environments},
         )
         for t, rows in sorted(by_team.items(), key=lambda kv: (-len(kv[1]), kv[0]))
     ]
+
+    milestones = [
+        DeliveryMilestone(repo=repo.name, urn=row.urn, env=e, at=min(d.day for d in deps if d.env == e and d.outcome == "success").isoformat())
+        for repo, deps, row in counted
+        for e in cfg.github_environments
+        if any(d.env == e and d.outcome == "success" for d in deps)
+    ]
+    milestones.sort(key=lambda m: (m.at, list(cfg.github_environments).index(m.env), m.repo), reverse=True)
 
     return Delivery(
         fetchedAt=run.fetched_at.isoformat(timespec="seconds"),
@@ -176,4 +190,10 @@ def compute_delivery(run: GithubRun, match: GithubMatch, cfg: PlatformConfig, as
         repos=repos,
         broken=broken,
         bypass=bypass,
+        milestones=milestones,
+        classification=[
+            ClassificationKind(kind=k.kind, label=k.label, codes=[ClassificationCode(code=c, label=n, definition=d) for c, (n, d) in k.codes.items()])
+            for k in cfg.github_classification
+        ]
+        or None,
     )

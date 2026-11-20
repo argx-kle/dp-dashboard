@@ -1,8 +1,8 @@
 /* Domains as clusters, products as bubbles. Each domain's outline is the union of halos around its
    products, so the cluster hugs its members. Each bubble carries the product's name; its ring is the
    lifecycle stage (colour and arc length; health is a domain verdict and lives on the cluster label). While the
-   register has no gate dates, the ring is the platform stage instead (lib/platform.ts) and the dot marks a
-   product failing now.
+   register has no gate dates, the ring is the platform stage instead (lib/platform.ts) and there is no dot:
+   the platform map shows progress, failures sit on the Delivery view.
    Moving the pointer magnifies nearby bubbles (react-bits Dock-style proximity scaling); hovering or
    focusing one lifts it and opens a preview card. */
 
@@ -41,6 +41,25 @@ const PAD_X = 12;
 const OFF = -1e6;
 const PREVIEW_W = 300;
 
+/** The packed layout for these groups at this bubble radius in a container this wide (1 unit = 1 px). */
+export function clusterLayout(groups: ClusterGroup[], bubbleR: number, available: number) {
+  return layoutGroups(
+    groups.map((g) => ({
+      id: g.id,
+      // Room for the label: about 8.5 px per character at 15 px semibold, plus the health badge.
+      minWidth: g.label.length * 8.5 + (g.badge ? 104 : 0),
+      items: g.items.map((p) => ({ key: p.urn })),
+    })),
+    { bubbleR, gap: 6, groupPad: HALO, groupGap: 32, labelTop: LABEL_SPACE, labelBottom: 8, rowGap: 20, rowWidth: (available - PAD_X * 2) * 1.12 }, // up to 12% shrink before wrapping, so a scrollbar or a few px never break the row
+  );
+}
+
+/** The height the map draws at in a container this wide (a layout wider than the container shrinks to fit). */
+export function clusterHeight(groups: ClusterGroup[], bubbleR: number, available: number): number {
+  const l = clusterLayout(groups, bubbleR, available);
+  return l.height * Math.min(1, available / (l.width + PAD_X * 2));
+}
+
 export default function ClusterMap({ groups, bubbleR = 36, ariaLabel, testId = 'cluster-map' }: Props) {
   const reduced = useReducedMotion() ?? false;
   const [wrapRef, available] = useWidth<HTMLDivElement>();
@@ -52,19 +71,7 @@ export default function ClusterMap({ groups, bubbleR = 36, ariaLabel, testId = '
   const s = useSnapshot();
   const platform = !hasGates(s);
 
-  const layout = useMemo(
-    () =>
-      layoutGroups(
-        groups.map((g) => ({
-          id: g.id,
-          // Room for the label: about 8.5 px per character at 15 px semibold, plus the health badge.
-          minWidth: g.label.length * 8.5 + (g.badge ? 104 : 0),
-          items: g.items.map((p) => ({ key: p.urn })),
-        })),
-        { bubbleR, gap: 6, groupPad: HALO, groupGap: 32, labelTop: LABEL_SPACE, labelBottom: 8, rowGap: 20, rowWidth: (available - PAD_X * 2) * 1.12 }, // up to 12% shrink before wrapping, so a scrollbar or a few px never break the row
-      ),
-    [groups, bubbleR, available],
-  );
+  const layout = useMemo(() => clusterLayout(groups, bubbleR, available), [groups, bubbleR, available]);
 
   const placed = useMemo(() => {
     const m = new Map<string, { p: ProductRow; group: string; x: number; y: number; i: number }>();
@@ -237,7 +244,7 @@ const Bubble = memo(function Bubble({ p, pstage, failing, x, y, r, index, mx, my
   const ring = Math.max(1.2, r / 22);
   const name = useMemo(() => fitName(p.name, r - ring - 3), [p.name, r, ring]);
   const flags = p.flags.map((f) => f.code.replace(/_/g, ' ').toLowerCase()).join(', ');
-  const attention = pstage ? (failing?.length ?? 0) > 0 : p.flags.length > 0;
+  const attention = !pstage && p.flags.length > 0; // the platform map shows progress only; failures sit on the Delivery view
   const label = pstage
     ? `${p.name}. ${pstage.label}${failing?.length ? `. Failing now: ${failing.join(', ')}` : ''}. Open product.`
     : `${p.name}. ${p.lifecycle}${flags ? `. Flagged: ${flags}` : ''}. Open product.`;

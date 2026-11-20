@@ -347,23 +347,21 @@ def test_at_e2e_17_coverage_figures_open_the_products_missing_them(ppage):
         ppage.wait_for_selector("[data-testid=exec-view]")
 
 
-def test_at_e2e_18_readiness_figures_match_their_lists(ppage):
-    assert "Technical readiness" in ppage.inner_text("[data-testid=readiness-strip]")
-    for mid in ["spec_score_median", "runtime_failing"]:
-        sel = f"[data-testid=tile-link-{mid}-org]"
-        expected = _count(ppage, sel)
-        ppage.click(sel)
-        ppage.wait_for_selector("[data-testid=products-view]")
-        assert _count(ppage, "[data-testid=products-count]") == expected, mid
-        ppage.go_back()
-        ppage.wait_for_selector("[data-testid=exec-view]")
+def test_at_e2e_18_no_spec_score_and_no_failure_tile(ppage):
+    """The finish-spec score is no longer shown (2026-11-09); without a GitHub extract there is no readiness strip."""
+    assert ppage.locator("[data-testid=readiness-strip]").count() == 0
+    assert ppage.locator("[data-testid=tile-link-spec_score_median-org]").count() == 0
+    assert ppage.locator("[data-testid=tile-link-runtime_failing-org]").count() == 0
+    assert ppage.locator("[data-testid=coverage-validation]").count() == 0
+    stamp = ppage.inner_text("header [data-testid=last-updated]")
+    assert stamp.startswith("Week of 5 Oct 2026") and "Week 41" not in stamp  # weeks by their date, not their number
 
 
 def test_at_e2e_19_product_page_shows_the_platform(ppage):
     ppage.goto(ppage.url.split("#")[0] + "#/products/nxd:dp-ops-crmsys")
     section = ppage.wait_for_selector("[data-testid=platform-section]")
     text = section.inner_text()
-    assert "Started" in text and "crmsys" in text and "73%" in text
+    assert "Started" in text and "crmsys" in text and "73%" not in text and "Classification" in text
     # The NextData link of the best running deployment, and one per deployment.
     assert ppage.get_attribute("[data-testid=nextdata-link]", "href") == "https://nxd.example.dev/dp/dp-ops-crmsys-dev"
     assert len(section.query_selector_all("a[aria-label^='Open ']")) == 3
@@ -385,11 +383,24 @@ def test_at_e2e_21_axe_with_platform_data(ppage, route):
     _axe(ppage)
 
 
-def test_at_e2e_22_front_page_order(ppage):
-    """Technical readiness sits above Speed and adoption; Reporting coverage closes the page."""
-    order = ppage.evaluate("""() => [...document.querySelectorAll('[data-testid=exec-view] > *')].map((el) => el.getAttribute('data-testid') || el.querySelector('[data-testid]')?.getAttribute('data-testid') || el.tagName)""")
-    assert order.index("readiness-strip") < order.index("stat-strip")
+def test_at_e2e_22_front_page_order(gpage):
+    """Speed and adoption sits right under the map, above Technical readiness; Reporting coverage closes the page."""
+    order = gpage.evaluate("""() => [...document.querySelectorAll('[data-testid=exec-view] > *')].map((el) => el.getAttribute('data-testid') || el.querySelector('[data-testid]')?.getAttribute('data-testid') || el.tagName)""")
+    assert order.index("stat-strip") < order.index("readiness-strip")
     assert order[-1] == "reporting-strip", order
+
+
+def test_at_e2e_38_repository_filters_by_type_and_classification(gpage):
+    gpage.goto(gpage.url.split("#")[0] + "#/delivery")
+    gpage.wait_for_selector("[data-testid=del-repo-table]")
+    headers = gpage.locator("[data-testid=del-repo-table] thead th").all_inner_texts()
+    assert [h.rstrip(" ↑↓") for h in headers] == ["Repository", "Team", "Status", "Type", "Classification", "Last production deploy", "Failed, 30 days"]
+    gpage.click("[data-testid=del-conf-C3]")
+    gpage.wait_for_function("document.querySelector('[data-testid=del-repo-table]').dataset.count === '1'")
+    assert "conf=C3" in gpage.url
+    gpage.click("[data-testid=del-repo-table] >> text=Product page")
+    cls = gpage.wait_for_selector("[data-testid=platform-classification]").inner_text()
+    assert "Confidential" in cls and "Source-aligned" in cls
 
 
 def test_at_e2e_22_quarter_selector_shows_a_closed_quarter(page):
@@ -473,8 +484,8 @@ def gpage(browser, github_pack):
 
 def test_at_e2e_25_github_figures_match_their_lists(gpage):
     strip = gpage.inner_text("[data-testid=readiness-strip]")
-    assert "GitHub" in strip and "of 7 deployments" in strip
-    for mid in ["no_prod_deploy", "deploy_failure_rate"]:
+    assert "GitHub" in strip and "of 7 deployments" not in strip  # the failure rate sits with deployment reliability
+    for mid in ["no_prod_deploy", "prod_deploy_frequency"]:
         sel = f"[data-testid=tile-link-{mid}-org]"
         expected = _count(gpage, sel)
         gpage.click(sel)
@@ -501,9 +512,15 @@ def test_at_e2e_27_delivery_tab_only_with_an_extract(page, gpage):
     gpage.click("[data-testid=nav-delivery]")
     gpage.wait_for_selector("[data-testid=delivery-view]")
     assert gpage.inner_text("[data-testid=del-reached-prod]").split("\n")[1] == "3"
-    assert "of 8 repositories" in gpage.inner_text("[data-testid=del-reached-prod]")
-    assert "1 failed, 3 succeeded" in gpage.inner_text("[data-testid=del-prod-attempts]")
+    assert "latest 5 Oct" in gpage.inner_text("[data-testid=del-reached-prod]")
+    assert "of 8 repositories" in gpage.inner_text("[data-testid=del-reached-validation]")
     assert _count(gpage, "[data-testid=del-repo-table]") == 8
+    # Reliability is folded away at the end of the page, and opens on a click.
+    order = gpage.evaluate("[...document.querySelectorAll('[data-testid=delivery-view] > *')].map(e => e.dataset.testid)")
+    assert order[-1] == "delivery-health" and order[:2] == ["delivery-summary", "del-momentum"], order
+    assert not gpage.is_visible("[data-testid=del-prod-attempts]")
+    gpage.click("[data-testid=delivery-health] summary")
+    assert "1 failed, 3 succeeded" in gpage.inner_text("[data-testid=del-prod-attempts]")
 
 
 def test_at_e2e_28_funnel_and_team_filter_the_repositories(gpage):
@@ -527,7 +544,7 @@ def test_at_e2e_29_delivery_on_the_overview_and_product_page(gpage):
     assert order == ["readiness-strip", "delivery-summary"]  # the register has gates: Delivery sits beside readiness
     gpage.goto(gpage.url.split("#")[0] + "#/products/nxd:dp-ops-crmsys")
     facts = gpage.wait_for_selector("[data-testid=github-delivery]").inner_text()
-    assert "3 production deploys ever" in facts and "Last failure 1 Oct 2026" in facts
+    assert "3 production deploys ever" in facts and "failed" not in facts
 
 
 def test_at_e2e_30_delivery_fits_a_phone(browser, github_pack):
@@ -576,15 +593,20 @@ def test_at_e2e_31_overview_is_built_from_the_platform(npage):
     assert npage.get_attribute("[data-testid=exec-view]", "data-mode") == "platform"
     for gone in ["quarter-verdict", "attention", "stat-strip", "trend-chart"]:
         assert npage.locator(f"[data-testid={gone}]").count() == 0, gone
-    order = npage.evaluate("[...document.querySelectorAll('[data-testid=delivery-summary],[data-testid=delivery-health],[data-testid=cluster-map],[data-testid=readiness-strip]')].map(e => e.dataset.testid)")
-    assert order == ["delivery-summary", "delivery-health", "cluster-map", "readiness-strip"]
+    order = npage.evaluate("[...document.querySelectorAll('[data-testid=key-metrics],[data-testid=delivery-summary],[data-testid=del-momentum],[data-testid=delivery-health],[data-testid=cluster-map],[data-testid=milestones],[data-testid=readiness-strip]')].map(e => e.dataset.testid)")
+    assert order == ["key-metrics", "cluster-map", "del-momentum", "milestones", "readiness-strip"]  # no reliability
     assert npage.locator("[data-testid=cluster-bubble][data-stage=Ideation]").count() == 0
-    assert [a.inner_text() for a in npage.query_selector_all("[data-testid=failing-item]")] == ["HCP master", "Rx claims"]
+    assert npage.locator("[data-testid=attention-dot]").count() == 0
+    # Beside Momentum the list shows what fits, newest first; the count names all of them.
+    shown = [a.inner_text() for a in npage.query_selector_all("[data-testid=milestone-item]")]
+    assert shown and shown == ["edp-ops-dp-orphan_feed", "HCP master", "CRM system", "Legacy cube"][: len(shown)]
+    assert npage.inner_text("[data-testid=milestones-count]") == "4 steps"
     assert npage.locator("[data-testid=reporting-strip] >> text=Gate dates").count() == 0
 
 
 def test_at_e2e_32_platform_legend_links_to_its_products(npage):
-    for sel in ["[data-testid=legend-count-failing]", "[data-testid=legend-count-iac-apply-p]"]:
+    assert npage.locator("[data-testid=legend-count-failing]").count() == 0
+    for sel in ["[data-testid=legend-count-iac-apply-v]", "[data-testid=legend-count-iac-apply-p]"]:
         npage.goto(npage.url.split("#")[0] + "#/")
         expected = _count(npage, sel)
         npage.click(sel)
@@ -596,7 +618,7 @@ def test_at_e2e_33_product_page_leads_with_delivery(npage):
     npage.goto(npage.url.split("#")[0] + "#/products/nxd:dp-hcp-hcp-master")
     npage.wait_for_selector("[data-testid=platform-github]")
     assert npage.locator("text=Stage history").count() == 0
-    assert "Failing now: Dev deploys failing" in npage.inner_text("[data-testid=delivery-failing]")
+    assert "Latest deployment failed: Dev deploys failing" in npage.inner_text("[data-testid=delivery-failing]")
     first = npage.evaluate("document.querySelector('[data-testid=product-view] section').dataset.testid")
     assert first == "platform-github"
     npage.goto(npage.url.split("#")[0] + "#/products/nxd:dp-ops-crmsys")
@@ -620,6 +642,7 @@ def test_at_e2e_35_definitions_and_delivery_health(npage):
     assert npage.locator("#gates-h").count() == 0 and npage.locator("#health-h").count() == 0
     assert npage.locator("#pstages-h").count() == 1 and npage.locator("#dhealth-h").count() == 1
     npage.goto(npage.url.split("#")[0] + "#/delivery")
+    npage.click("[data-testid=delivery-health] summary")
     npage.wait_for_selector("[data-testid=del-broken-table]")
     assert _count(npage, "[data-testid=del-broken-table]") == 2
 

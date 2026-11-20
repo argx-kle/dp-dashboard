@@ -147,6 +147,13 @@ class DomainRule:
 
 
 @dataclass
+class ClassificationKind:
+    kind: str  # e.g. confidentiality
+    label: str  # e.g. Data classification
+    codes: dict[str, tuple[str, str]]  # code -> (name, definition)
+
+
+@dataclass
 class PlatformConfig:
     teams: dict[str, str]
     default_domain: str
@@ -163,6 +170,7 @@ class PlatformConfig:
     github_repo_pattern: str = "-dp-"
     github_prod_environments: list[str] = field(default_factory=list)
     github_environments: dict[str, str] = field(default_factory=dict)  # promotion path in order: environment -> label
+    github_classification: list[ClassificationKind] = field(default_factory=list)  # spec terms, display order
 
     def env_index(self, env: str | None) -> int:
         return self.env_rank.index(env) if env in self.env_rank else len(self.env_rank)
@@ -194,6 +202,10 @@ def load_platform_config(registry_dir: Path = REGISTRY_DIR) -> PlatformConfig:
         github_repo_pattern=str(gh.get("repo_pattern") or "-dp-"),
         github_prod_environments=[str(e) for e in gh.get("prod_environments") or []],
         github_environments={str(k): str(v) for k, v in (gh.get("environments") or {}).items()},
+        github_classification=[
+            ClassificationKind(kind=str(k), label=str(v["label"]), codes={str(c): (str(d[0]), str(d[1])) for c, d in (v.get("codes") or {}).items()})
+            for k, v in (gh.get("classification") or {}).items()
+        ],
     )
 
 

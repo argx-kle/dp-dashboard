@@ -256,6 +256,7 @@ class GithubSummary(_Model):
     failingNow: list[str]
     recent: list[GithubDeploy]
     weekly: list[int]
+    classification: dict[str, str] | None = None
 
 
 class DeliveryEnv(_Model):
@@ -285,6 +286,7 @@ class DeliveryTotals(_Model):
     prodCommits30d: int
     recoveryHours30d: float | None = None
     onboarded: int
+    succeeded30d: int
 
 
 class DeliveryWeek(_Model):
@@ -294,6 +296,7 @@ class DeliveryWeek(_Model):
     failed: int
     prodSuccess: int
     firstDeploys: int
+    succeeded: int
 
 
 class DeliveryTeam(_Model):
@@ -303,6 +306,8 @@ class DeliveryTeam(_Model):
     deploys30d: int
     failed30d: int
     reachedProd: int
+    succeeded30d: int
+    reached: dict[str, int]
 
 
 class RepoEnv(_Model):
@@ -328,6 +333,7 @@ class DeliveryRepo(_Model):
     weekly: list[int]
     reached: str | None = None
     failingNow: list[str]
+    classification: dict[str, str] | None = None
 
 
 class DeliveryBroken(_Model):
@@ -345,6 +351,25 @@ class DeliveryBypass(_Model):
     at: str
 
 
+class DeliveryMilestone(_Model):
+    repo: str
+    urn: str | None = None
+    env: str
+    at: str
+
+
+class ClassificationCode(_Model):
+    code: str
+    label: str
+    definition: str
+
+
+class ClassificationKind(_Model):
+    kind: str
+    label: str
+    codes: list[ClassificationCode]
+
+
 class Delivery(_Model):
     fetchedAt: str
     org: str | None = None
@@ -356,6 +381,8 @@ class Delivery(_Model):
     repos: list[DeliveryRepo]
     broken: list[DeliveryBroken]
     bypass: list[DeliveryBypass]
+    milestones: list[DeliveryMilestone]
+    classification: list[ClassificationKind] | None = None
 
 
 class ReportingItem(_Model):
@@ -467,6 +494,7 @@ class Snapshot(_Model):
     quarter: str
     generatedAt: str
     signOff: SignOff
+    notice: str | None = None
     domains: list[DomainInfo]
     sources: list[SourceInfo]
     registry: RegistryInfo

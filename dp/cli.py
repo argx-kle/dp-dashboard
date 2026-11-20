@@ -55,10 +55,11 @@ def check(inbox: Path, week: str | None, as_of) -> None:
 @click.option("--out", type=click.Path(path_type=Path), default=Path("out"), show_default=True)
 @click.option("--state", type=click.Path(path_type=Path), default=Path("state"), show_default=True)
 @click.option("--template", type=click.Path(path_type=Path), default=TEMPLATE_PATH, help="App template HTML")
-def build(inbox: Path, week: str, as_of, out: Path, state: Path, template: Path) -> None:
+@click.option("--notice", default=None, help='A note shown in the header, e.g. "Scenario: register values are illustrative"')
+def build(inbox: Path, week: str, as_of, out: Path, state: Path, template: Path, notice: str | None) -> None:
     """Build the draft snapshot, index.html (marked draft) and dq-report.html."""
     parse_week(week)
-    result = run_build(inbox, week, out, state, as_of.date() if as_of else None, template_path=template)
+    result = run_build(inbox, week, out, state, as_of.date() if as_of else None, template_path=template, notice=notice)
     chk = result.check
     click.echo(f"dp build · inbox {inbox} · week {week} · as of {chk.as_of}")
     _print_issues(chk.issues)
@@ -120,7 +121,7 @@ def fetch_github(inbox: Path, check_only: bool, repos: tuple[str, ...], workers:
     folder = inbox / "github"
     write_tables(result.tables, folder)
     click.echo(f"\nDone in {result.seconds:.0f}s -> {folder} (REST rate limit left {result.rate_remaining})")
-    for t in ("repositories", "deployments", "deployment_statuses"):
+    for t in ("repositories", "deployments", "deployment_statuses", "specs"):
         click.echo(f"  {t:<22}{len(result.tables[t]):>6} rows")
     if result.issues:
         click.echo(f"{len(result.issues)} requests were unavailable; see {folder / 'issues.csv'} (affected values are blank)")

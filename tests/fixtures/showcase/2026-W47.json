@@ -15066,8 +15066,8 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
-      "expected": null,
       "pace": null,
+      "expected": null,
       "target": null
     },
     {
@@ -15092,8 +15092,8 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
-      "expected": null,
       "pace": null,
+      "expected": null,
       "target": null
     },
     {
@@ -15105,8 +15105,8 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
-      "expected": null,
       "pace": null,
+      "expected": null,
       "target": null
     },
     {
@@ -15131,8 +15131,8 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
-      "expected": null,
       "pace": null,
+      "expected": null,
       "target": null
     },
     {
@@ -15144,8 +15144,8 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
-      "expected": null,
       "pace": null,
+      "expected": null,
       "target": null
     },
     {
@@ -15157,8 +15157,8 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
-      "expected": null,
       "pace": null,
+      "expected": null,
       "target": null
     },
     {
@@ -15222,8 +15222,8 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
-      "expected": null,
       "pace": null,
+      "expected": null,
       "target": null
     },
     {
@@ -15235,8 +15235,8 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
-      "expected": null,
       "pace": null,
+      "expected": null,
       "target": null
     },
     {
@@ -15261,8 +15261,8 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
-      "expected": null,
       "pace": null,
+      "expected": null,
       "target": null
     },
     {
@@ -15313,8 +15313,8 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
-      "expected": null,
       "pace": null,
+      "expected": null,
       "target": null
     },
     {
@@ -15378,8 +15378,8 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
-      "expected": null,
       "pace": null,
+      "expected": null,
       "target": null
     },
     {
@@ -15404,8 +15404,8 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
-      "expected": null,
       "pace": null,
+      "expected": null,
       "target": null
     },
     {
@@ -15417,8 +15417,8 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
-      "expected": null,
       "pace": null,
+      "expected": null,
       "target": null
     },
     {
@@ -15469,8 +15469,8 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
-      "expected": null,
       "pace": null,
+      "expected": null,
       "target": null
     },
     {
@@ -15540,8 +15540,8 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
-      "expected": null,
       "pace": null,
+      "expected": null,
       "target": null
     },
     {
@@ -15579,8 +15579,8 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
-      "expected": null,
       "pace": null,
+      "expected": null,
       "target": null
     },
     {
@@ -15635,8 +15635,8 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
-      "expected": null,
       "pace": null,
+      "expected": null,
       "target": null
     }
   ],
@@ -22340,7 +22340,8 @@
       "bypass30d": 102,
       "prodCommits30d": 102,
       "recoveryHours30d": 84.0,
-      "onboarded": 58
+      "onboarded": 58,
+      "succeeded30d": 613
     },
     "weekly": [
       {
@@ -22349,7 +22350,8 @@
         "deploys": 144,
         "failed": 8,
         "prodSuccess": 17,
-        "firstDeploys": 0
+        "firstDeploys": 0,
+        "succeeded": 136
       },
       {
         "week": "2026-W37",
@@ -22357,7 +22359,8 @@
         "deploys": 146,
         "failed": 10,
         "prodSuccess": 20,
-        "firstDeploys": 0
+        "firstDeploys": 0,
+        "succeeded": 136
       },
       {
         "week": "2026-W38",
@@ -22365,7 +22368,8 @@
         "deploys": 133,
         "failed": 10,
         "prodSuccess": 16,
-        "firstDeploys": 0
+        "firstDeploys": 0,
+        "succeeded": 123
       },
       {
         "week": "2026-W39",
@@ -22373,7 +22377,8 @@
         "deploys": 150,
         "failed": 10,
         "prodSuccess": 19,
-        "firstDeploys": 0
+        "firstDeploys": 0,
+        "succeeded": 140
       },
       {
         "week": "2026-W40",
@@ -22381,7 +22386,8 @@
         "deploys": 145,
         "failed": 7,
         "prodSuccess": 22,
-        "firstDeploys": 0
+        "firstDeploys": 0,
+        "succeeded": 138
       },
       {
         "week": "2026-W41",
@@ -22389,7 +22395,8 @@
         "deploys": 132,
         "failed": 7,
         "prodSuccess": 16,
-        "firstDeploys": 0
+        "firstDeploys": 0,
+        "succeeded": 125
       },
       {
         "week": "2026-W42",
@@ -22397,7 +22404,8 @@
         "deploys": 147,
         "failed": 11,
         "prodSuccess": 22,
-        "firstDeploys": 0
+        "firstDeploys": 0,
+        "succeeded": 136
       },
       {
         "week": "2026-W43",
@@ -22405,7 +22413,8 @@
         "deploys": 142,
         "failed": 8,
         "prodSuccess": 21,
-        "firstDeploys": 0
+        "firstDeploys": 0,
+        "succeeded": 134
       },
       {
         "week": "2026-W44",
@@ -22413,7 +22422,8 @@
         "deploys": 153,
         "failed": 9,
         "prodSuccess": 28,
-        "firstDeploys": 3
+        "firstDeploys": 3,
+        "succeeded": 144
       },
       {
         "week": "2026-W45",
@@ -22421,7 +22431,8 @@
         "deploys": 169,
         "failed": 7,
         "prodSuccess": 27,
-        "firstDeploys": 4
+        "firstDeploys": 4,
+        "succeeded": 162
       },
       {
         "week": "2026-W46",
@@ -22429,7 +22440,8 @@
         "deploys": 153,
         "failed": 7,
         "prodSuccess": 24,
-        "firstDeploys": 0
+        "firstDeploys": 0,
+        "succeeded": 146
       },
       {
         "week": "2026-W47",
@@ -22437,7 +22449,8 @@
         "deploys": 111,
         "failed": 9,
         "prodSuccess": 14,
-        "firstDeploys": 0
+        "firstDeploys": 0,
+        "succeeded": 96
       }
     ],
     "teams": [
@@ -22447,7 +22460,13 @@
         "repos": 11,
         "deploys30d": 131,
         "failed30d": 9,
-        "reachedProd": 8
+        "reachedProd": 8,
+        "succeeded30d": 122,
+        "reached": {
+          "iac-apply-d": 11,
+          "iac-apply-v": 9,
+          "iac-apply-p": 8
+        }
       },
       {
         "team": "hcp",
@@ -22455,7 +22474,13 @@
         "repos": 10,
         "deploys30d": 114,
         "failed30d": 5,
-        "reachedProd": 7
+        "reachedProd": 7,
+        "succeeded30d": 109,
+        "reached": {
+          "iac-apply-d": 10,
+          "iac-apply-v": 8,
+          "iac-apply-p": 7
+        }
       },
       {
         "team": "ops",
@@ -22463,7 +22488,13 @@
         "repos": 8,
         "deploys30d": 79,
         "failed30d": 10,
-        "reachedProd": 4
+        "reachedProd": 4,
+        "succeeded30d": 69,
+        "reached": {
+          "iac-apply-d": 8,
+          "iac-apply-v": 5,
+          "iac-apply-p": 4
+        }
       },
       {
         "team": "patient",
@@ -22471,7 +22502,13 @@
         "repos": 7,
         "deploys30d": 80,
         "failed30d": 3,
-        "reachedProd": 5
+        "reachedProd": 5,
+        "succeeded30d": 77,
+        "reached": {
+          "iac-apply-d": 7,
+          "iac-apply-v": 6,
+          "iac-apply-p": 5
+        }
       },
       {
         "team": "rnd",
@@ -22479,7 +22516,13 @@
         "repos": 7,
         "deploys30d": 92,
         "failed30d": 4,
-        "reachedProd": 4
+        "reachedProd": 4,
+        "succeeded30d": 88,
+        "reached": {
+          "iac-apply-d": 7,
+          "iac-apply-v": 5,
+          "iac-apply-p": 4
+        }
       },
       {
         "team": "claims",
@@ -22487,7 +22530,13 @@
         "repos": 5,
         "deploys30d": 52,
         "failed30d": 2,
-        "reachedProd": 2
+        "reachedProd": 2,
+        "succeeded30d": 50,
+        "reached": {
+          "iac-apply-d": 5,
+          "iac-apply-v": 3,
+          "iac-apply-p": 2
+        }
       },
       {
         "team": "gna",
@@ -22495,7 +22544,13 @@
         "repos": 5,
         "deploys30d": 49,
         "failed30d": 1,
-        "reachedProd": 3
+        "reachedProd": 3,
+        "succeeded30d": 48,
+        "reached": {
+          "iac-apply-d": 5,
+          "iac-apply-v": 4,
+          "iac-apply-p": 3
+        }
       },
       {
         "team": "medaff",
@@ -22503,7 +22558,13 @@
         "repos": 5,
         "deploys30d": 52,
         "failed30d": 2,
-        "reachedProd": 2
+        "reachedProd": 2,
+        "succeeded30d": 50,
+        "reached": {
+          "iac-apply-d": 5,
+          "iac-apply-v": 3,
+          "iac-apply-p": 2
+        }
       }
     ],
     "repos": [
@@ -25813,6 +25874,990 @@
         "urn": "urn:dp:com:net-revenue-bridge",
         "sha": "17a5",
         "at": "2026-10-22"
+      }
+    ],
+    "milestones": [
+      {
+        "repo": "edp-techops-dp-serialization_events",
+        "urn": "urn:dp:tq:serialization-events",
+        "env": "iac-apply-p",
+        "at": "2026-11-08"
+      },
+      {
+        "repo": "edp-techops-dp-maintenance_work_orders",
+        "urn": "urn:dp:tq:maintenance-work-orders",
+        "env": "iac-apply-d",
+        "at": "2026-11-04"
+      },
+      {
+        "repo": "edp-hcp-dp-speaker_programs",
+        "urn": "urn:dp:com:speaker-programs",
+        "env": "iac-apply-d",
+        "at": "2026-11-04"
+      },
+      {
+        "repo": "edp-gna-dp-legal_matters",
+        "urn": "urn:dp:ga:legal-matters",
+        "env": "iac-apply-d",
+        "at": "2026-11-03"
+      },
+      {
+        "repo": "edp-claims-dp-payer_policy_context",
+        "urn": "urn:dp:com:payer-policy-context",
+        "env": "iac-apply-d",
+        "at": "2026-11-03"
+      },
+      {
+        "repo": "edp-ops-dp-channel_inventory",
+        "urn": "urn:dp:com:channel-inventory",
+        "env": "iac-apply-d",
+        "at": "2026-10-31"
+      },
+      {
+        "repo": "edp-rnd-dp-biomarker_discovery_feed",
+        "urn": "urn:dp:rd:biomarker-discovery-feed",
+        "env": "iac-apply-p",
+        "at": "2026-10-30"
+      },
+      {
+        "repo": "edp-patient-dp-patient_sentiment",
+        "urn": "urn:dp:com:patient-sentiment",
+        "env": "iac-apply-d",
+        "at": "2026-10-30"
+      },
+      {
+        "repo": "edp-medaff-dp-medical_education_reach",
+        "urn": "pending:medical-education-reach",
+        "env": "iac-apply-d",
+        "at": "2026-10-30"
+      },
+      {
+        "repo": "edp-hcp-dp-omnichannel_engagement",
+        "urn": "urn:dp:com:omnichannel-engagement",
+        "env": "iac-apply-p",
+        "at": "2026-10-27"
+      },
+      {
+        "repo": "edp-techops-dp-lot_release_cycle_time",
+        "urn": "urn:dp:tq:lot-release-cycle-time",
+        "env": "iac-apply-p",
+        "at": "2026-10-23"
+      },
+      {
+        "repo": "edp-hcp-dp-survey_interaction",
+        "urn": "urn:dp:com:survey-interaction",
+        "env": "iac-apply-p",
+        "at": "2026-10-23"
+      },
+      {
+        "repo": "edp-ops-dp-gross_to_net",
+        "urn": "urn:dp:com:gross-to-net",
+        "env": "iac-apply-p",
+        "at": "2026-10-18"
+      },
+      {
+        "repo": "edp-gna-dp-procurement_spend",
+        "urn": "urn:dp:ga:procurement-spend",
+        "env": "iac-apply-p",
+        "at": "2026-10-15"
+      },
+      {
+        "repo": "edp-medaff-dp-field_medical_insights",
+        "urn": "urn:dp:com:field-medical-insights",
+        "env": "iac-apply-p",
+        "at": "2026-10-04"
+      },
+      {
+        "repo": "edp-rnd-dp-site_performance",
+        "urn": "urn:dp:rd:site-performance",
+        "env": "iac-apply-p",
+        "at": "2026-10-03"
+      },
+      {
+        "repo": "edp-patient-dp-patient_support_calls",
+        "urn": "urn:dp:com:patient-support-calls",
+        "env": "iac-apply-p",
+        "at": "2026-09-24"
+      },
+      {
+        "repo": "edp-techops-dp-plant_capacity",
+        "urn": "urn:dp:tq:plant-capacity",
+        "env": "iac-apply-p",
+        "at": "2026-09-19"
+      },
+      {
+        "repo": "edp-techops-dp-cold_chain_monitoring",
+        "urn": "urn:dp:tq:cold-chain-monitoring",
+        "env": "iac-apply-p",
+        "at": "2026-09-12"
+      },
+      {
+        "repo": "edp-gna-dp-finance_close_tracker",
+        "urn": "urn:dp:ga:finance-close-tracker",
+        "env": "iac-apply-p",
+        "at": "2026-09-10"
+      },
+      {
+        "repo": "edp-hcp-dp-media_interaction",
+        "urn": "urn:dp:com:media-interaction",
+        "env": "iac-apply-p",
+        "at": "2026-09-01"
+      },
+      {
+        "repo": "edp-techops-dp-equipment_calibration",
+        "urn": "urn:dp:tq:equipment-calibration",
+        "env": "iac-apply-p",
+        "at": "2026-08-31"
+      },
+      {
+        "repo": "edp-rnd-dp-lab_results_harmonised",
+        "urn": "urn:dp:rd:lab-results-harmonised",
+        "env": "iac-apply-p",
+        "at": "2026-08-25"
+      },
+      {
+        "repo": "edp-techops-dp-deviation_and_capa",
+        "urn": "urn:dp:tq:deviation-and-capa",
+        "env": "iac-apply-v",
+        "at": "2026-08-16"
+      },
+      {
+        "repo": "edp-claims-dp-medical_claims",
+        "urn": "urn:dp:com:medical-claims",
+        "env": "iac-apply-p",
+        "at": "2026-08-15"
+      },
+      {
+        "repo": "edp-hcp-dp-call_interaction",
+        "urn": "urn:dp:com:call-interaction",
+        "env": "iac-apply-v",
+        "at": "2026-08-09"
+      },
+      {
+        "repo": "edp-hcp-dp-hcp_targeting",
+        "urn": "urn:dp:com:hcp-targeting",
+        "env": "iac-apply-p",
+        "at": "2026-08-07"
+      },
+      {
+        "repo": "edp-techops-dp-cold_chain_monitoring",
+        "urn": "urn:dp:tq:cold-chain-monitoring",
+        "env": "iac-apply-v",
+        "at": "2026-08-07"
+      },
+      {
+        "repo": "edp-ops-dp-gross_to_net",
+        "urn": "urn:dp:com:gross-to-net",
+        "env": "iac-apply-v",
+        "at": "2026-08-07"
+      },
+      {
+        "repo": "edp-hcp-dp-hcp_targeting",
+        "urn": "urn:dp:com:hcp-targeting",
+        "env": "iac-apply-v",
+        "at": "2026-08-07"
+      },
+      {
+        "repo": "edp-rnd-dp-lab_results_harmonised",
+        "urn": "urn:dp:rd:lab-results-harmonised",
+        "env": "iac-apply-v",
+        "at": "2026-08-05"
+      },
+      {
+        "repo": "edp-patient-dp-patient_support_calls",
+        "urn": "urn:dp:com:patient-support-calls",
+        "env": "iac-apply-v",
+        "at": "2026-08-05"
+      },
+      {
+        "repo": "edp-claims-dp-medical_claims",
+        "urn": "urn:dp:com:medical-claims",
+        "env": "iac-apply-v",
+        "at": "2026-08-05"
+      },
+      {
+        "repo": "edp-techops-dp-deviation_and_capa",
+        "urn": "urn:dp:tq:deviation-and-capa",
+        "env": "iac-apply-p",
+        "at": "2026-08-04"
+      },
+      {
+        "repo": "edp-patient-dp-patient_program_enrollment",
+        "urn": "urn:dp:com:patient-program-enrollment",
+        "env": "iac-apply-p",
+        "at": "2026-08-04"
+      },
+      {
+        "repo": "edp-ops-dp-vials_sold",
+        "urn": "urn:dp:com:vials-sold",
+        "env": "iac-apply-p",
+        "at": "2026-08-04"
+      },
+      {
+        "repo": "edp-medaff-dp-medical_inquiries",
+        "urn": "urn:dp:com:medical-inquiries",
+        "env": "iac-apply-p",
+        "at": "2026-08-04"
+      },
+      {
+        "repo": "edp-hcp-dp-hcp_hco_master",
+        "urn": "urn:dp:com:hcp-hco-master",
+        "env": "iac-apply-p",
+        "at": "2026-08-04"
+      },
+      {
+        "repo": "edp-techops-dp-serialization_events",
+        "urn": "urn:dp:tq:serialization-events",
+        "env": "iac-apply-v",
+        "at": "2026-08-04"
+      },
+      {
+        "repo": "edp-techops-dp-lot_release_cycle_time",
+        "urn": "urn:dp:tq:lot-release-cycle-time",
+        "env": "iac-apply-v",
+        "at": "2026-08-04"
+      },
+      {
+        "repo": "edp-rnd-dp-site_performance",
+        "urn": "urn:dp:rd:site-performance",
+        "env": "iac-apply-v",
+        "at": "2026-08-04"
+      },
+      {
+        "repo": "edp-patient-dp-patient_program_enrollment",
+        "urn": "urn:dp:com:patient-program-enrollment",
+        "env": "iac-apply-v",
+        "at": "2026-08-04"
+      },
+      {
+        "repo": "edp-ops-dp-vials_sold",
+        "urn": "urn:dp:com:vials-sold",
+        "env": "iac-apply-v",
+        "at": "2026-08-04"
+      },
+      {
+        "repo": "edp-medaff-dp-medical_inquiries",
+        "urn": "urn:dp:com:medical-inquiries",
+        "env": "iac-apply-v",
+        "at": "2026-08-04"
+      },
+      {
+        "repo": "edp-hcp-dp-survey_interaction",
+        "urn": "urn:dp:com:survey-interaction",
+        "env": "iac-apply-v",
+        "at": "2026-08-04"
+      },
+      {
+        "repo": "edp-hcp-dp-omnichannel_engagement",
+        "urn": "urn:dp:com:omnichannel-engagement",
+        "env": "iac-apply-v",
+        "at": "2026-08-04"
+      },
+      {
+        "repo": "edp-hcp-dp-hcp_hco_master",
+        "urn": "urn:dp:com:hcp-hco-master",
+        "env": "iac-apply-v",
+        "at": "2026-08-04"
+      },
+      {
+        "repo": "edp-gna-dp-procurement_spend",
+        "urn": "urn:dp:ga:procurement-spend",
+        "env": "iac-apply-v",
+        "at": "2026-08-04"
+      },
+      {
+        "repo": "edp-hcp-dp-survey_interaction",
+        "urn": "urn:dp:com:survey-interaction",
+        "env": "iac-apply-d",
+        "at": "2026-08-04"
+      },
+      {
+        "repo": "edp-techops-dp-supplier_quality_scorecard",
+        "urn": "urn:dp:tq:supplier-quality-scorecard",
+        "env": "iac-apply-p",
+        "at": "2026-08-03"
+      },
+      {
+        "repo": "edp-patient-dp-patient_treatment_adherence",
+        "urn": "urn:dp:com:patient-treatment-adherence",
+        "env": "iac-apply-p",
+        "at": "2026-08-03"
+      },
+      {
+        "repo": "edp-ops-dp-net_revenue_bridge",
+        "urn": "urn:dp:com:net-revenue-bridge",
+        "env": "iac-apply-p",
+        "at": "2026-08-03"
+      },
+      {
+        "repo": "edp-ops-dp-legacy_sales_cube",
+        "urn": "urn:dp:com:legacy-sales-cube",
+        "env": "iac-apply-p",
+        "at": "2026-08-03"
+      },
+      {
+        "repo": "edp-techops-dp-supplier_quality_scorecard",
+        "urn": "urn:dp:tq:supplier-quality-scorecard",
+        "env": "iac-apply-v",
+        "at": "2026-08-03"
+      },
+      {
+        "repo": "edp-rnd-dp-biomarker_discovery_feed",
+        "urn": "urn:dp:rd:biomarker-discovery-feed",
+        "env": "iac-apply-v",
+        "at": "2026-08-03"
+      },
+      {
+        "repo": "edp-patient-dp-patient_treatment_adherence",
+        "urn": "urn:dp:com:patient-treatment-adherence",
+        "env": "iac-apply-v",
+        "at": "2026-08-03"
+      },
+      {
+        "repo": "edp-ops-dp-net_revenue_bridge",
+        "urn": "urn:dp:com:net-revenue-bridge",
+        "env": "iac-apply-v",
+        "at": "2026-08-03"
+      },
+      {
+        "repo": "edp-ops-dp-legacy_sales_cube",
+        "urn": "urn:dp:com:legacy-sales-cube",
+        "env": "iac-apply-v",
+        "at": "2026-08-03"
+      },
+      {
+        "repo": "edp-hcp-dp-rep_next_best_action",
+        "urn": "urn:dp:com:rep-next-best-action",
+        "env": "iac-apply-v",
+        "at": "2026-08-03"
+      },
+      {
+        "repo": "edp-patient-dp-patient_master",
+        "urn": "urn:dp:com:patient-master",
+        "env": "iac-apply-p",
+        "at": "2026-08-02"
+      },
+      {
+        "repo": "edp-gna-dp-headcount_and_cost",
+        "urn": "urn:dp:ga:headcount-and-cost",
+        "env": "iac-apply-p",
+        "at": "2026-08-02"
+      },
+      {
+        "repo": "edp-claims-dp-payer_master",
+        "urn": "urn:dp:com:payer-master",
+        "env": "iac-apply-p",
+        "at": "2026-08-02"
+      },
+      {
+        "repo": "edp-techops-dp-plant_capacity",
+        "urn": "urn:dp:tq:plant-capacity",
+        "env": "iac-apply-v",
+        "at": "2026-08-02"
+      },
+      {
+        "repo": "edp-patient-dp-patient_master",
+        "urn": "urn:dp:com:patient-master",
+        "env": "iac-apply-v",
+        "at": "2026-08-02"
+      },
+      {
+        "repo": "edp-gna-dp-headcount_and_cost",
+        "urn": "urn:dp:ga:headcount-and-cost",
+        "env": "iac-apply-v",
+        "at": "2026-08-02"
+      },
+      {
+        "repo": "edp-claims-dp-payer_master",
+        "urn": "urn:dp:com:payer-master",
+        "env": "iac-apply-v",
+        "at": "2026-08-02"
+      },
+      {
+        "repo": "edp-techops-dp-plant_capacity",
+        "urn": "urn:dp:tq:plant-capacity",
+        "env": "iac-apply-d",
+        "at": "2026-08-02"
+      },
+      {
+        "repo": "edp-hcp-dp-territory_and_alignment",
+        "urn": "urn:dp:com:territory-and-alignment",
+        "env": "iac-apply-p",
+        "at": "2026-08-01"
+      },
+      {
+        "repo": "edp-hcp-dp-call_interaction",
+        "urn": "urn:dp:com:call-interaction",
+        "env": "iac-apply-p",
+        "at": "2026-08-01"
+      },
+      {
+        "repo": "edp-techops-dp-warehouse_temperature",
+        "urn": "urn:dp:tq:warehouse-temperature",
+        "env": "iac-apply-v",
+        "at": "2026-08-01"
+      },
+      {
+        "repo": "edp-techops-dp-equipment_calibration",
+        "urn": "urn:dp:tq:equipment-calibration",
+        "env": "iac-apply-v",
+        "at": "2026-08-01"
+      },
+      {
+        "repo": "edp-patient-dp-patient_universe",
+        "urn": "urn:dp:com:patient-universe",
+        "env": "iac-apply-v",
+        "at": "2026-08-01"
+      },
+      {
+        "repo": "edp-ops-dp-vendor_returns",
+        "env": "iac-apply-v",
+        "at": "2026-08-01"
+      },
+      {
+        "repo": "edp-medaff-dp-field_medical_insights",
+        "urn": "urn:dp:com:field-medical-insights",
+        "env": "iac-apply-v",
+        "at": "2026-08-01"
+      },
+      {
+        "repo": "edp-hcp-dp-territory_and_alignment",
+        "urn": "urn:dp:com:territory-and-alignment",
+        "env": "iac-apply-v",
+        "at": "2026-08-01"
+      },
+      {
+        "repo": "edp-gna-dp-travel_and_expense",
+        "urn": "urn:dp:ga:travel-and-expense",
+        "env": "iac-apply-v",
+        "at": "2026-08-01"
+      },
+      {
+        "repo": "edp-gna-dp-finance_close_tracker",
+        "urn": "urn:dp:ga:finance-close-tracker",
+        "env": "iac-apply-v",
+        "at": "2026-08-01"
+      },
+      {
+        "repo": "edp-claims-dp-payer_performance",
+        "urn": "urn:dp:com:payer-performance",
+        "env": "iac-apply-v",
+        "at": "2026-08-01"
+      },
+      {
+        "repo": "edp-techops-dp-cold_chain_monitoring",
+        "urn": "urn:dp:tq:cold-chain-monitoring",
+        "env": "iac-apply-d",
+        "at": "2026-08-01"
+      },
+      {
+        "repo": "edp-ops-dp-gross_to_net",
+        "urn": "urn:dp:com:gross-to-net",
+        "env": "iac-apply-d",
+        "at": "2026-08-01"
+      },
+      {
+        "repo": "edp-hcp-dp-hcp_targeting",
+        "urn": "urn:dp:com:hcp-targeting",
+        "env": "iac-apply-d",
+        "at": "2026-08-01"
+      },
+      {
+        "repo": "edp-techops-dp-batch_genealogy",
+        "urn": "urn:dp:tq:batch-genealogy",
+        "env": "iac-apply-p",
+        "at": "2026-07-31"
+      },
+      {
+        "repo": "edp-rnd-dp-clinical_trial_enrollment",
+        "urn": "urn:dp:rd:clinical-trial-enrollment",
+        "env": "iac-apply-p",
+        "at": "2026-07-31"
+      },
+      {
+        "repo": "edp-patient-dp-patient_journey_360",
+        "urn": "urn:dp:com:patient-journey-360",
+        "env": "iac-apply-p",
+        "at": "2026-07-31"
+      },
+      {
+        "repo": "edp-techops-dp-batch_genealogy",
+        "urn": "urn:dp:tq:batch-genealogy",
+        "env": "iac-apply-v",
+        "at": "2026-07-31"
+      },
+      {
+        "repo": "edp-rnd-dp-study_budget_forecast",
+        "urn": "urn:dp:rd:study-budget-forecast",
+        "env": "iac-apply-v",
+        "at": "2026-07-31"
+      },
+      {
+        "repo": "edp-rnd-dp-clinical_trial_enrollment",
+        "urn": "urn:dp:rd:clinical-trial-enrollment",
+        "env": "iac-apply-v",
+        "at": "2026-07-31"
+      },
+      {
+        "repo": "edp-patient-dp-patient_journey_360",
+        "urn": "urn:dp:com:patient-journey-360",
+        "env": "iac-apply-v",
+        "at": "2026-07-31"
+      },
+      {
+        "repo": "edp-medaff-dp-scientific_publications",
+        "urn": "urn:dp:com:scientific-publications",
+        "env": "iac-apply-v",
+        "at": "2026-07-31"
+      },
+      {
+        "repo": "edp-hcp-dp-media_interaction",
+        "urn": "urn:dp:com:media-interaction",
+        "env": "iac-apply-v",
+        "at": "2026-07-31"
+      },
+      {
+        "repo": "edp-rnd-dp-lab_results_harmonised",
+        "urn": "urn:dp:rd:lab-results-harmonised",
+        "env": "iac-apply-d",
+        "at": "2026-07-31"
+      },
+      {
+        "repo": "edp-patient-dp-patient_support_calls",
+        "urn": "urn:dp:com:patient-support-calls",
+        "env": "iac-apply-d",
+        "at": "2026-07-31"
+      },
+      {
+        "repo": "edp-patient-dp-patient_journey_360",
+        "urn": "urn:dp:com:patient-journey-360",
+        "env": "iac-apply-d",
+        "at": "2026-07-31"
+      },
+      {
+        "repo": "edp-claims-dp-medical_claims",
+        "urn": "urn:dp:com:medical-claims",
+        "env": "iac-apply-d",
+        "at": "2026-07-31"
+      },
+      {
+        "repo": "edp-techops-dp-supplier_quality_scorecard",
+        "urn": "urn:dp:tq:supplier-quality-scorecard",
+        "env": "iac-apply-d",
+        "at": "2026-07-30"
+      },
+      {
+        "repo": "edp-techops-dp-lot_release_cycle_time",
+        "urn": "urn:dp:tq:lot-release-cycle-time",
+        "env": "iac-apply-d",
+        "at": "2026-07-30"
+      },
+      {
+        "repo": "edp-rnd-dp-biomarker_discovery_feed",
+        "urn": "urn:dp:rd:biomarker-discovery-feed",
+        "env": "iac-apply-d",
+        "at": "2026-07-30"
+      },
+      {
+        "repo": "edp-patient-dp-patient_treatment_adherence",
+        "urn": "urn:dp:com:patient-treatment-adherence",
+        "env": "iac-apply-d",
+        "at": "2026-07-30"
+      },
+      {
+        "repo": "edp-ops-dp-net_revenue_bridge",
+        "urn": "urn:dp:com:net-revenue-bridge",
+        "env": "iac-apply-d",
+        "at": "2026-07-30"
+      },
+      {
+        "repo": "edp-hcp-dp-rep_next_best_action",
+        "urn": "urn:dp:com:rep-next-best-action",
+        "env": "iac-apply-d",
+        "at": "2026-07-30"
+      },
+      {
+        "repo": "edp-techops-dp-serialization_events",
+        "urn": "urn:dp:tq:serialization-events",
+        "env": "iac-apply-d",
+        "at": "2026-07-29"
+      },
+      {
+        "repo": "edp-techops-dp-deviation_and_capa",
+        "urn": "urn:dp:tq:deviation-and-capa",
+        "env": "iac-apply-d",
+        "at": "2026-07-29"
+      },
+      {
+        "repo": "edp-rnd-dp-site_performance",
+        "urn": "urn:dp:rd:site-performance",
+        "env": "iac-apply-d",
+        "at": "2026-07-29"
+      },
+      {
+        "repo": "edp-rnd-dp-pharmacovigilance_signals",
+        "urn": "urn:dp:rd:pharmacovigilance-signals",
+        "env": "iac-apply-d",
+        "at": "2026-07-29"
+      },
+      {
+        "repo": "edp-rnd-dp-genomics_raw",
+        "env": "iac-apply-d",
+        "at": "2026-07-29"
+      },
+      {
+        "repo": "edp-patient-dp-patient_program_enrollment",
+        "urn": "urn:dp:com:patient-program-enrollment",
+        "env": "iac-apply-d",
+        "at": "2026-07-29"
+      },
+      {
+        "repo": "edp-ops-dp-vials_sold",
+        "urn": "urn:dp:com:vials-sold",
+        "env": "iac-apply-d",
+        "at": "2026-07-29"
+      },
+      {
+        "repo": "edp-medaff-dp-medical_inquiries",
+        "urn": "urn:dp:com:medical-inquiries",
+        "env": "iac-apply-d",
+        "at": "2026-07-29"
+      },
+      {
+        "repo": "edp-medaff-dp-advisory_boards",
+        "urn": "urn:dp:com:advisory-boards",
+        "env": "iac-apply-d",
+        "at": "2026-07-29"
+      },
+      {
+        "repo": "edp-hcp-dp-omnichannel_engagement",
+        "urn": "urn:dp:com:omnichannel-engagement",
+        "env": "iac-apply-d",
+        "at": "2026-07-29"
+      },
+      {
+        "repo": "edp-hcp-dp-hcp_hco_master",
+        "urn": "urn:dp:com:hcp-hco-master",
+        "env": "iac-apply-d",
+        "at": "2026-07-29"
+      },
+      {
+        "repo": "edp-gna-dp-procurement_spend",
+        "urn": "urn:dp:ga:procurement-spend",
+        "env": "iac-apply-d",
+        "at": "2026-07-29"
+      },
+      {
+        "repo": "edp-gna-dp-headcount_and_cost",
+        "urn": "urn:dp:ga:headcount-and-cost",
+        "env": "iac-apply-d",
+        "at": "2026-07-29"
+      },
+      {
+        "repo": "edp-claims-dp-payer_performance",
+        "urn": "urn:dp:com:payer-performance",
+        "env": "iac-apply-d",
+        "at": "2026-07-29"
+      },
+      {
+        "repo": "edp-claims-dp-payer_master",
+        "urn": "urn:dp:com:payer-master",
+        "env": "iac-apply-d",
+        "at": "2026-07-29"
+      },
+      {
+        "repo": "edp-techops-dp-warehouse_temperature",
+        "urn": "urn:dp:tq:warehouse-temperature",
+        "env": "iac-apply-d",
+        "at": "2026-07-28"
+      },
+      {
+        "repo": "edp-techops-dp-batch_genealogy",
+        "urn": "urn:dp:tq:batch-genealogy",
+        "env": "iac-apply-d",
+        "at": "2026-07-28"
+      },
+      {
+        "repo": "edp-rnd-dp-study_budget_forecast",
+        "urn": "urn:dp:rd:study-budget-forecast",
+        "env": "iac-apply-d",
+        "at": "2026-07-28"
+      },
+      {
+        "repo": "edp-patient-dp-patient_universe",
+        "urn": "urn:dp:com:patient-universe",
+        "env": "iac-apply-d",
+        "at": "2026-07-28"
+      },
+      {
+        "repo": "edp-patient-dp-patient_master",
+        "urn": "urn:dp:com:patient-master",
+        "env": "iac-apply-d",
+        "at": "2026-07-28"
+      },
+      {
+        "repo": "edp-ops-dp-vendor_returns",
+        "env": "iac-apply-d",
+        "at": "2026-07-28"
+      },
+      {
+        "repo": "edp-medaff-dp-scientific_publications",
+        "urn": "urn:dp:com:scientific-publications",
+        "env": "iac-apply-d",
+        "at": "2026-07-28"
+      },
+      {
+        "repo": "edp-medaff-dp-field_medical_insights",
+        "urn": "urn:dp:com:field-medical-insights",
+        "env": "iac-apply-d",
+        "at": "2026-07-28"
+      },
+      {
+        "repo": "edp-hcp-dp-call_interaction",
+        "urn": "urn:dp:com:call-interaction",
+        "env": "iac-apply-d",
+        "at": "2026-07-28"
+      },
+      {
+        "repo": "edp-gna-dp-travel_and_expense",
+        "urn": "urn:dp:ga:travel-and-expense",
+        "env": "iac-apply-d",
+        "at": "2026-07-28"
+      },
+      {
+        "repo": "edp-techops-dp-inventory_positions",
+        "urn": "urn:dp:tq:inventory-positions",
+        "env": "iac-apply-d",
+        "at": "2026-07-27"
+      },
+      {
+        "repo": "edp-techops-dp-equipment_calibration",
+        "urn": "urn:dp:tq:equipment-calibration",
+        "env": "iac-apply-d",
+        "at": "2026-07-27"
+      },
+      {
+        "repo": "edp-rnd-dp-clinical_trial_enrollment",
+        "urn": "urn:dp:rd:clinical-trial-enrollment",
+        "env": "iac-apply-d",
+        "at": "2026-07-27"
+      },
+      {
+        "repo": "edp-ops-dp-specialty_pharmacy_feed",
+        "urn": "urn:dp:com:specialty-pharmacy-feed",
+        "env": "iac-apply-d",
+        "at": "2026-07-27"
+      },
+      {
+        "repo": "edp-ops-dp-rebate_accruals",
+        "urn": "urn:dp:com:rebate-accruals",
+        "env": "iac-apply-d",
+        "at": "2026-07-27"
+      },
+      {
+        "repo": "edp-ops-dp-legacy_sales_cube",
+        "urn": "urn:dp:com:legacy-sales-cube",
+        "env": "iac-apply-d",
+        "at": "2026-07-27"
+      },
+      {
+        "repo": "edp-hcp-dp-territory_and_alignment",
+        "urn": "urn:dp:com:territory-and-alignment",
+        "env": "iac-apply-d",
+        "at": "2026-07-27"
+      },
+      {
+        "repo": "edp-hcp-dp-media_interaction",
+        "urn": "urn:dp:com:media-interaction",
+        "env": "iac-apply-d",
+        "at": "2026-07-27"
+      },
+      {
+        "repo": "edp-hcp-dp-kol_network_graph",
+        "urn": "urn:dp:com:kol-network-graph",
+        "env": "iac-apply-d",
+        "at": "2026-07-27"
+      },
+      {
+        "repo": "edp-gna-dp-finance_close_tracker",
+        "urn": "urn:dp:ga:finance-close-tracker",
+        "env": "iac-apply-d",
+        "at": "2026-07-27"
+      },
+      {
+        "repo": "edp-claims-dp-pharmacy_claims",
+        "urn": "urn:dp:com:pharmacy-claims",
+        "env": "iac-apply-d",
+        "at": "2026-07-27"
+      }
+    ],
+    "classification": [
+      {
+        "kind": "data_product_type",
+        "label": "Product type",
+        "codes": [
+          {
+            "code": "DPT1",
+            "label": "Source-aligned",
+            "definition": "Exposes data closely as it originates in a source system"
+          },
+          {
+            "code": "DPT2",
+            "label": "Aggregated",
+            "definition": "Combines or summarises data from multiple sources into a reusable"
+          },
+          {
+            "code": "DPT3",
+            "label": "Consumer-aligned",
+            "definition": "Shaped for a specific consumer or use case, such as reporting, analytics, or an application."
+          }
+        ]
+      },
+      {
+        "kind": "confidentiality",
+        "label": "Data classification",
+        "codes": [
+          {
+            "code": "C1",
+            "label": "Public",
+            "definition": "Data that can be freely disclosed outside the organisation without any adverse impact if published."
+          },
+          {
+            "code": "C2",
+            "label": "Internal",
+            "definition": "Data intended for general use within the organisation, where disclosure outside it would cause minor impact."
+          },
+          {
+            "code": "C3",
+            "label": "Confidential",
+            "definition": "Data restricted to a defined audience, where unauthorised disclosure would cause significant business, legal, or reputational harm."
+          },
+          {
+            "code": "C4",
+            "label": "Strictly confidential",
+            "definition": "The most sensitive data, accessible only to explicitly named individuals, where unauthorised disclosure would cause severe or critical harm."
+          }
+        ]
+      },
+      {
+        "kind": "consumer_type",
+        "label": "Consumer type",
+        "codes": [
+          {
+            "code": "CT1",
+            "label": "Human",
+            "definition": "Consumed directly by people, for example through reports, dashboards, or ad-hoc analysis."
+          },
+          {
+            "code": "CT2",
+            "label": "Machine",
+            "definition": "Consumed by systems, applications, models, or automated processes rather than by people."
+          },
+          {
+            "code": "CT3",
+            "label": "Both",
+            "definition": "Consumed by both people and automated systems, requiring controls suited to each."
+          }
+        ]
+      },
+      {
+        "kind": "data_quality_integrity",
+        "label": "Data quality integrity",
+        "codes": [
+          {
+            "code": "DQI1",
+            "label": "Unobserved",
+            "definition": "Data quality is not measured or monitored, so issues remain undetected."
+          },
+          {
+            "code": "DQI2",
+            "label": "Incident-driven",
+            "definition": "Data quality issues are identified reactively, only after they are reported by consumers or surface as incidents."
+          },
+          {
+            "code": "DQI3",
+            "label": "Monitored",
+            "definition": "Data quality is continuously measured against defined checks and thresholds, so issues are detected proactively."
+          },
+          {
+            "code": "DQI4",
+            "label": "Diagnosable",
+            "definition": "Data quality is monitored and traceable end to end, so the root cause and downstream impact of an issue can be diagnosed."
+          }
+        ]
+      },
+      {
+        "kind": "gxp_classification",
+        "label": "GxP",
+        "codes": [
+          {
+            "code": "GxP1",
+            "label": "Out of scope",
+            "definition": "Data with no role in GxP-regulated activities and therefore not subject to GxP requirements."
+          },
+          {
+            "code": "GxP2",
+            "label": "Indirect",
+            "definition": "Data that supports GxP-regulated activities without directly determining their outcome, requiring proportionate controls."
+          },
+          {
+            "code": "GxP3",
+            "label": "Direct",
+            "definition": "Data with a direct impact on GxP-regulated decisions, product quality, or patient safety, and therefore fully subject to GxP controls."
+          }
+        ]
+      },
+      {
+        "kind": "ai-act_tier",
+        "label": "AI Act tier",
+        "codes": [
+          {
+            "code": "AIA1",
+            "label": "Minimal",
+            "definition": "Used by or generated from an AI system posing minimal or no risk under the EU AI Act."
+          },
+          {
+            "code": "AIA2",
+            "label": "Limited",
+            "definition": "Used by or generated from an AI system subject to transparency obligations under the EU AI Act."
+          },
+          {
+            "code": "AIA3",
+            "label": "High",
+            "definition": "Used by or generated from an AI system classified as high risk under the EU AI Act."
+          },
+          {
+            "code": "AIA4",
+            "label": "Unacceptable",
+            "definition": "Used by or generated from an AI practice prohibited under the EU AI Act."
+          }
+        ]
+      },
+      {
+        "kind": "security_integrity",
+        "label": "Security integrity",
+        "codes": [
+          {
+            "code": "SI1",
+            "label": "Low",
+            "definition": "Unauthorised alteration or loss would have negligible operational or compliance consequences."
+          },
+          {
+            "code": "SI2",
+            "label": "Medium",
+            "definition": "Unauthorised alteration or loss would cause moderate operational disruption and require corrective action."
+          },
+          {
+            "code": "SI3",
+            "label": "High",
+            "definition": "Unauthorised alteration or loss would cause significant business, regulatory, or financial impact."
+          },
+          {
+            "code": "SI4",
+            "label": "Critical",
+            "definition": "Unauthorised alteration or loss would be severe or unacceptable."
+          }
+        ]
       }
     ]
   }

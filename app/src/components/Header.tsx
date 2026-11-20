@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import GlareHover from '@/components/reactbits/GlareHover';
 import wordmark from '@/assets/brand/argenx-wordmark-white-560.webp';
 import { useSnapshot } from '@/lib/context';
-import { fmtDateTimeZone } from '@/lib/format';
+import { fmtDateTimeZone, weekOf } from '@/lib/format';
 import { href, type Route } from '@/lib/router';
 import { C } from '@/lib/theme';
 
@@ -79,7 +79,6 @@ function NavTabs({ route }: { route: Route }) {
 
 export default function Header({ route }: { route: Route }) {
   const s = useSnapshot();
-  const week = Number(s.weekId.slice(-2));
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg">
       <div className="mx-auto flex min-h-16 max-w-[1440px] flex-wrap items-center gap-x-5 gap-y-2 px-6 py-3 lg:px-10">
@@ -91,8 +90,13 @@ export default function Header({ route }: { route: Route }) {
           </span>
         </a>
         <span className="text-small text-ink-3" data-testid="last-updated">
-          Week {week} · Updated <time dateTime={s.generatedAt}>{fmtDateTimeZone(s.generatedAt)}</time>
+          Week of {weekOf(s.asOfDate)} · Updated <time dateTime={s.generatedAt}>{fmtDateTimeZone(s.generatedAt)}</time>
         </span>
+        {s.notice && (
+          <span className="max-w-[56ch] truncate rounded-full border border-line-strong px-3 py-1 text-small text-ink-2" title={s.notice} data-testid="notice">
+            {s.notice}
+          </span>
+        )}
         <div className="ml-auto">
           <NavTabs route={route} />
         </div>

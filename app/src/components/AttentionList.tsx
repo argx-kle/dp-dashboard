@@ -4,14 +4,14 @@
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import StageMark, { PlatformMark } from '@/components/StageMark';
-import { failingProducts, failingReasons, platformStage } from '@/lib/platform';
+import { pathMilestones, platformStage, platformStages } from '@/lib/platform';
 import { AlertIcon, ArrowRightIcon, FLAG_ICONS } from '@/components/Icons';
 import { useSnapshot } from '@/lib/context';
 import { useFocusTarget } from '@/lib/focus';
 import { href } from '@/lib/router';
 import { fmtShort, humanize, plural, quarterLabel } from '@/lib/format';
 import { domainName, flaggedProducts, flagDef } from '@/lib/select';
-import { SIGNALS, flagColor, stageText } from '@/lib/theme';
+import { flagColor, stageText } from '@/lib/theme';
 import type { ProductRow } from '@/types/snapshot';
 
 /** Items shown when the list does not sit beside a panel (narrow screens). */
@@ -215,54 +215,67 @@ export function DeliveredList() {
   );
 }
 
-/** While the register has no gate dates, in place of the attention list: products whose latest deployment failed
-    in a step of the promotion path, or that NextData reports Failed or Unreachable; the furthest along first. */
-export function FailingList({ domain }: { domain?: string }) {
+/** Beside the platform map: repositories that got further along the promotion path, newest first (their first
+    success in validation or production). With none yet, the products closest to production instead. */
+export function MilestonesList({ domain }: { domain?: string }) {
   const s = useSnapshot();
   const wide = useWide();
-  const all = failingProducts(s, domain);
-  const { section, head, list, fit } = useFit(all.length, wide);
-  const items = wide ? all : all.slice(0, fit);
-  const rest = all.slice(fit);
+  const all = pathMilestones(s, domain);
+  const path = platformStages(s).filter((st) => st.step > 0);
+  const nextToLast = path.at(-2);
+  const closest = all.length ? [] : s.products.filter((p) => (!domain || p.domain === domain) && nextToLast && platformStage(s, p).key === nextToLast.key);
+  const count = all.length || closest.length;
+  const { section, head, list, fit } = useFit(count, wide);
+  const year = Number(s.asOfDate.slice(0, 4));
+  const title = all.length || !closest.length ? 'Recent milestones' : 'Closest to production';
   return (
-    <Frame sectionRef={section} headRef={head} title="Failing now" testId="failing" count={<span className="text-small text-ink-3 tnum" data-testid="failing-count">{plural(all.length, 'product')}</span>}>
-      {all.length === 0 ? (
-        <p className="px-6 pb-6 text-body text-ink-3">Nothing is failing: every latest deployment succeeded.</p>
+    <Frame
+      sectionRef={section}
+      headRef={head}
+      title={title}
+      testId="milestones"
+      count={<span className="text-small text-ink-3 tnum" data-testid="milestones-count">{all.length ? plural(all.length, 'step') : plural(closest.length, 'product')}</span>}
+    >
+      {count === 0 ? (
+        <p className="px-6 pb-6 text-body text-ink-3">No repository has reached validation yet.</p>
       ) : (
-        <>
-          <ul ref={list} className="m-0 min-h-0 flex-1 list-none overflow-hidden p-0" aria-label="Products failing now">
-            {items.map((p, i) => {
-              const st = platformStage(s, p);
-              return (
-                <Item key={p.urn} urn={p.urn} hidden={i >= fit} icon={<AlertIcon width={16} height={16} style={{ color: SIGNALS.red.color }} aria-hidden="true" />}>
-                  <a href={href.product(p.urn)} className="block truncate text-body font-semibold text-ink no-underline hover:underline" data-testid={i < fit ? 'failing-item' : undefined} tabIndex={i < fit ? undefined : -1}>
-                    {p.name}
-                  </a>
-                  <p className="mt-0.5 text-small text-pretty text-ink-2">{failingReasons(s, p).join(' · ')}</p>
-                  <p className="mt-0.5 inline-flex items-center gap-1.5 text-small text-ink-3">
-                    <PlatformMark stage={st} size={14} />
-                    <span>
-                      {st.step > 0 ? `Got as far as ${st.label}` : st.label} · {domainName(s, p.domain)}
-                    </span>
+        <ul ref={list} className="m-0 min-h-0 flex-1 list-none overflow-hidden p-0" aria-label={title}>
+          {all.length
+            ? (wide ? all : all.slice(0, fit)).map((m, i) => (
+                <Item key={`${m.repo}-${m.env}`} urn={m.product?.urn ?? m.repo} hidden={i >= fit} icon={<PlatformMark stage={m.stage} size={16} />}>
+                  {m.product ? (
+                    <a href={href.product(m.product.urn)} className="block truncate text-body font-semibold text-ink no-underline hover:underline" data-testid={i < fit ? 'milestone-item' : undefined} tabIndex={i < fit ? undefined : -1}>
+                      {m.product.name}
+                    </a>
+                  ) : (
+                    <span className="block truncate text-body font-semibold text-ink" data-testid={i < fit ? 'milestone-item' : undefined}>{m.repo}</span>
+                  )}
+                  <p className="mt-0.5 text-small text-ink-2">
+                    First in <span className="font-semibold" style={{ color: m.stage.color }}>{m.stage.label}</span> on {fmtShort(m.at, year)}
                   </p>
+                  <p className="mt-0.5 text-small text-ink-3">{m.product ? domainName(s, m.product.domain) : 'Not in the register'}</p>
                 </Item>
-              );
-            })}
-          </ul>
-          {rest.length > 0 && (
-            <a
-              href={href.products({ failing: '1', domain })}
-              className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-6 py-3.5 text-small text-ink-2 no-underline transition-colors hover:bg-panel-2 hover:text-ink"
-              data-testid="failing-more"
-              data-count={rest.length}
-            >
-              <span className="line-clamp-2 text-pretty">
-                <span className="font-semibold text-ink">{rest.length} more:</span> {rest.map((p) => p.name).join(', ')}
-              </span>
-              <ArrowRightIcon width={14} height={14} className="shrink-0" />
-            </a>
-          )}
-        </>
+              ))
+            : (wide ? closest : closest.slice(0, fit)).map((p, i) => {
+                const st = platformStage(s, p);
+                return (
+                  <Item key={p.urn} urn={p.urn} hidden={i >= fit} icon={<PlatformMark stage={st} size={16} />}>
+                    <a href={href.product(p.urn)} className="block truncate text-body font-semibold text-ink no-underline hover:underline" data-testid={i < fit ? 'milestone-item' : undefined} tabIndex={i < fit ? undefined : -1}>
+                      {p.name}
+                    </a>
+                    <p className="mt-0.5 text-small text-ink-3">{st.label} · {domainName(s, p.domain)}</p>
+                  </Item>
+                );
+              })}
+        </ul>
+      )}
+      {count > fit && (
+        <a href={href.delivery()} className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-6 py-3.5 text-small text-ink-2 no-underline transition-colors hover:bg-panel-2 hover:text-ink" data-testid="milestones-more" data-count={count - fit}>
+          <span>
+            <span className="font-semibold text-ink">{count - fit} more</span> on the Delivery page
+          </span>
+          <ArrowRightIcon width={14} height={14} className="shrink-0" />
+        </a>
       )}
     </Frame>
   );

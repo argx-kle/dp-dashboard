@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { href, parseHash } from '@/lib/router';
 import { filterProducts, flaggedProducts, metricValue } from '@/lib/select';
-import { fmtDate, fmtValue } from '@/lib/format';
+import { fmtDate, fmtValue, weekOf } from '@/lib/format';
 import { healthOf, pickQuarter, quarterOptions, quarterSnapshot } from '@/lib/quarter';
 import golden from '../../../tests/fixtures/golden/2026-W41.json';
 import type { Snapshot } from '@/types/snapshot';
@@ -94,5 +94,13 @@ describe('quarter selector', () => {
     expect(products.every((p) => p.lifecycle === 'In testing')).toBe(true);
     const late = filterProducts(s, new URLSearchParams('late=org'));
     expect(late.products.map((p) => p.urn).sort()).toEqual([...healthOf(s, 'org')!.lateUrns].sort());
+  });
+});
+
+describe('weekOf', () => {
+  it('names a week by its Monday, not its number', () => {
+    expect(weekOf('2026-11-13')).toBe('9 Nov 2026'); // a Friday
+    expect(weekOf('2026-11-09')).toBe('9 Nov 2026');
+    expect(weekOf('2026-11-15')).toBe('9 Nov 2026'); // a Sunday
   });
 });

@@ -1,6 +1,7 @@
 /* Pure selectors over the snapshot. The UI never computes a metric; it only looks values up. */
 
 import type { DomainInfo, FlagDefinition, MetricDefinition, MetricValue, ProductRow, ReportingItem, Snapshot } from '@/types/snapshot';
+import { CONFIDENTIALITY, TYPE, classKind, classLabel, matchesClass } from '@/lib/classification';
 import { SIGNALS, STAGES, type Stage } from '@/lib/theme';
 import { healthOf } from '@/lib/quarter';
 import { failingProducts, platformStage, platformStages } from '@/lib/platform';
@@ -196,6 +197,15 @@ export function filterProducts(s: Snapshot, params: URLSearchParams): Filter {
     products = products.filter((p) => urns.has(p.urn));
     chips.push({ key: 'missing', label: COVERAGE[missing].missing });
     if (!metricId) title = COVERAGE[missing].missing;
+  }
+  // Classification from the repository's spec: product type (ptype) and data classification (conf); "none" = not linked.
+  for (const [param, kind] of [['ptype', TYPE], ['conf', CONFIDENTIALITY]] as const) {
+    const want = params.get(param);
+    if (!want) continue;
+    products = products.filter((p) => matchesClass(p.github?.classification ?? undefined, kind, want));
+    const name = want === 'none' ? `No ${(classKind(s, kind)?.label ?? kind).toLowerCase()}` : classLabel(s, kind, want) ?? want;
+    chips.push({ key: param, label: name });
+    if (!metricId) title = want === 'none' ? `Products with no ${(classKind(s, kind)?.label ?? kind).toLowerCase()} in the spec` : kind === TYPE ? `${name} products` : `${name} products (${want})`;
   }
   const runtime = params.get('runtime');
   if (runtime) {

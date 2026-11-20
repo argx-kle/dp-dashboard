@@ -39,9 +39,28 @@ TABLES = {
     "repositories": ["repo_id", "repo_name", "full_name", "html_url", "archived", "data_product_urn", "data_product_urn_source"],
     "deployments": ["repo_name", "deployment_id", "environment", "production_environment", "sha", "created_at"],
     "deployment_statuses": ["repo_name", "deployment_id", "state", "created_at", "source"],
+    "specs": ["repo_name", "ref", "path", "kind", "code", "term"],
     "issues": ["request", "detail"],
     "fetch": ["fetched_at", "org", "login", "repos"],
 }
+
+SPEC_PATH = "nextdata/spec.py"
+# Data control framework terms linked in a product's spec (glossary of edp-gov-dp-data_control_framework), e.g.
+# confidentiality_C3_confidential. registry/platform.yaml (github.classification) names the codes.
+SPEC_KINDS = ["data_product_type", "confidentiality", "consumer_type", "data_quality_integrity", "gxp_classification", "ai-act_tier", "security_integrity"]
+_TERM = re.compile(r"(?<![A-Za-z0-9])(" + "|".join(re.escape(k) for k in SPEC_KINDS) + r")_([A-Za-z]+[0-9]+)_([a-z0-9_]+)")
+
+
+def spec_terms(text: str) -> list[tuple[str, str, str]]:
+    """(kind, code, term) of the first classification term of each kind, in file order; commented lines are skipped."""
+    seen: dict[str, tuple[str, str, str]] = {}
+    for line in text.splitlines():
+        if line.lstrip().startswith("#"):
+            continue
+        for m in _TERM.finditer(line):
+            seen.setdefault(m.group(1), (m.group(1), m.group(2), m.group(0)))
+    return list(seen.values())
+
 
 STATUS_QUERY = """query($ids: [ID!]!) { nodes(ids: $ids) { ... on Deployment {
   databaseId statuses(first: 100) { nodes { state createdAt } } } } }"""
@@ -242,8 +261,16 @@ class GitHub:
     def collect_repo(self, listed: dict) -> dict[str, list[dict]]:
         name = listed["name"]
         r = self.get(f"/repos/{self.org}/{name}") or listed  # the org listing carries the same fields
-        out: dict[str, list[dict]] = {"repositories": [], "deployments": []}
+        out: dict[str, list[dict]] = {"repositories": [], "deployments": [], "specs": []}
         out["repositories"].append({"repo_id": r.get("id"), "repo_name": name, "full_name": r.get("full_name"), "html_url": r.get("html_url"), "archived": r.get("archived")})
+        # The spec on the default branch (where the teams work), else on main.
+        for ref in dict.fromkeys([r.get("default_branch") or "main", "main"]):
+            blob = self.get(f"/repos/{self.org}/{name}/contents/{SPEC_PATH}", quiet404=True, ref=ref) or {}
+            text = base64.b64decode(blob.get("content") or "").decode("utf-8", "ignore")
+            terms = spec_terms(text)
+            if terms:
+                out["specs"] += [{"repo_name": name, "ref": ref, "path": SPEC_PATH, "kind": k, "code": c, "term": t} for k, c, t in terms]
+                break
         for d in self.all_pages(f"/repos/{self.org}/{name}/deployments") or []:
             out["deployments"].append(
                 {
@@ -325,7 +352,7 @@ class GitHub:
         urns = self.urn_lookup([r["name"] for r in repos])
         for row in tables["repositories"]:
             row["data_product_urn"], row["data_product_urn_source"] = urns.get(row["repo_name"], (None, None))
-        for t in ("repositories", "deployments", "deployment_statuses"):
+        for t in ("repositories", "deployments", "deployment_statuses", "specs"):
             tables[t].sort(key=lambda row, t=t: [str(row.get(c) or "") for c in TABLES[t][:3]])
         tables["issues"] = list(self.issues)
         fetched_at = datetime.now(timezone.utc).isoformat(timespec="seconds")

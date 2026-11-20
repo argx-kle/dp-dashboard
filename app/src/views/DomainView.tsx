@@ -2,7 +2,7 @@
    register has no gate dates: its products by platform stage beside what is failing now, readiness, coverage. */
 
 import ClusterMap from '@/components/ClusterMap';
-import AttentionList, { FailingList } from '@/components/AttentionList';
+import AttentionList, { MilestonesList } from '@/components/AttentionList';
 import ProductTable from '@/components/ProductTable';
 import StatStrip, { TechnicalReadiness } from '@/components/StatStrip';
 import ReportingStrip from '@/components/Coverage';
@@ -93,7 +93,7 @@ export default function DomainView({ id }: { id: string }) {
             </div>
           </div>
         </section>
-        {gates ? <AttentionList domain={id} /> : <FailingList domain={id} />}
+        {gates ? <AttentionList domain={id} /> : <MilestonesList domain={id} />}
       </div>
 
       <TechnicalReadiness scope={id} />

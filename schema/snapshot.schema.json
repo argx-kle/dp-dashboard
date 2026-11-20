@@ -28,6 +28,7 @@
     "quarter": { "type": "string", "pattern": "^[0-9]{4}-Q[1-4]$", "description": "Calendar quarter containing asOfDate" },
     "generatedAt": { "type": "string", "format": "date-time" },
     "signOff": { "$ref": "#/definitions/SignOff" },
+    "notice": { "type": "string", "description": "A note shown in the header, e.g. that some values are a scenario (dp build --notice). Added 2026-11-09." },
     "domains": {
       "type": "array",
       "items": { "$ref": "#/definitions/DomainInfo" },
@@ -285,7 +286,8 @@
         "reached": { "type": "string", "description": "Furthest environment of the promotion path with a successful deployment (a Delivery.envs id); absent when none succeeded" },
         "failingNow": { "type": "array", "items": { "type": "string" }, "description": "Path environments whose latest deployment with an outcome failed" },
         "recent": { "type": "array", "items": { "$ref": "#/definitions/GithubDeploy" }, "description": "The last 10 deployments up to the as-of date, newest first" },
-        "weekly": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "Deployments per week over the last 12 ISO weeks, oldest first" }
+        "weekly": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "Deployments per week over the last 12 ISO weeks, oldest first" },
+        "classification": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Data control framework terms linked in the repository's nextdata/spec.py, kind -> code (e.g. confidentiality -> C3); names in Delivery.classification. Added 2026-11-09." }
       }
     },
     "GithubDeploy": {
@@ -303,7 +305,7 @@
       "title": "Delivery",
       "type": "object",
       "additionalProperties": false,
-      "required": ["fetchedAt", "windowDays", "envs", "totals", "weekly", "teams", "repos", "broken", "bypass"],
+      "required": ["fetchedAt", "windowDays", "envs", "totals", "weekly", "teams", "repos", "broken", "bypass", "milestones"],
       "description": "The GitHub extract seen on the as-of date. Totals, environments and teams count the repositories that are counted (not tooling, template or test); repos lists every repository. Added 2026-11-02.",
       "properties": {
         "fetchedAt": { "type": "string", "format": "date-time", "description": "When dp fetch-github ran" },
@@ -315,7 +317,43 @@
         "teams": { "type": "array", "items": { "$ref": "#/definitions/DeliveryTeam" } },
         "repos": { "type": "array", "items": { "$ref": "#/definitions/DeliveryRepo" } },
         "broken": { "type": "array", "items": { "$ref": "#/definitions/DeliveryBroken" }, "description": "Counted repositories and path environments whose latest deployment failed, longest-failing first. Added 2026-11-03." },
-        "bypass": { "type": "array", "items": { "$ref": "#/definitions/DeliveryBypass" }, "description": "Successful production deployments in the window whose commit was never deployed to validation successfully before, newest first. Added 2026-11-03." }
+        "bypass": { "type": "array", "items": { "$ref": "#/definitions/DeliveryBypass" }, "description": "Successful production deployments in the window whose commit was never deployed to validation successfully before, newest first. Added 2026-11-03." },
+        "milestones": { "type": "array", "items": { "$ref": "#/definitions/DeliveryMilestone" }, "description": "The first successful deployment of each counted repository in each step of the promotion path, newest first. Added 2026-11-09." },
+        "classification": { "type": "array", "items": { "$ref": "#/definitions/ClassificationKind" }, "description": "Names of the classification kinds and codes (registry/platform.yaml github.classification), in display order. Added 2026-11-09." }
+      }
+    },
+    "ClassificationKind": {
+      "title": "ClassificationKind",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "label", "codes"],
+      "properties": {
+        "kind": { "type": "string", "description": "Term prefix in the glossary, e.g. confidentiality" },
+        "label": { "type": "string" },
+        "codes": { "type": "array", "items": { "$ref": "#/definitions/ClassificationCode" } }
+      }
+    },
+    "ClassificationCode": {
+      "title": "ClassificationCode",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "label", "definition"],
+      "properties": {
+        "code": { "type": "string", "description": "e.g. C3" },
+        "label": { "type": "string" },
+        "definition": { "type": "string" }
+      }
+    },
+    "DeliveryMilestone": {
+      "title": "DeliveryMilestone",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repo", "env", "at"],
+      "properties": {
+        "repo": { "type": "string" },
+        "urn": { "type": "string" },
+        "env": { "type": "string", "description": "A step of the promotion path" },
+        "at": { "type": "string", "format": "date", "description": "Day of the first successful deployment there" }
       }
     },
     "DeliveryBroken": {
@@ -362,7 +400,7 @@
       "title": "DeliveryTotals",
       "type": "object",
       "additionalProperties": false,
-      "required": ["repos", "active30d", "deploys30d", "failed30d", "prodAttempts30d", "prodFailed30d", "reachedProd", "notInRegister", "brokenNow", "pathEnvs", "bypass30d", "prodCommits30d", "onboarded"],
+      "required": ["repos", "active30d", "deploys30d", "failed30d", "prodAttempts30d", "prodFailed30d", "reachedProd", "notInRegister", "brokenNow", "pathEnvs", "bypass30d", "prodCommits30d", "onboarded", "succeeded30d"],
       "properties": {
         "repos": { "type": "integer", "minimum": 0, "description": "Counted repositories" },
         "active30d": { "type": "integer", "minimum": 0, "description": "Of those, with a deployment in the window" },
@@ -379,35 +417,39 @@
         "bypass30d": { "type": "integer", "minimum": 0, "description": "Production commits in the window never deployed to validation successfully before" },
         "prodCommits30d": { "type": "integer", "minimum": 0, "description": "Distinct commits deployed to production successfully in the window" },
         "recoveryHours30d": { "type": "number", "minimum": 0, "description": "Median hours from a failed deployment in the window to the next successful one in the same repository and environment" },
-        "onboarded": { "type": "integer", "minimum": 0, "description": "Counted repositories with at least one deployment" }
+        "onboarded": { "type": "integer", "minimum": 0, "description": "Counted repositories with at least one deployment" },
+        "succeeded30d": { "type": "integer", "minimum": 0, "description": "Deployments in the window whose outcome is success. Added 2026-11-09." }
       }
     },
     "DeliveryWeek": {
       "title": "DeliveryWeek",
       "type": "object",
       "additionalProperties": false,
-      "required": ["week", "start", "deploys", "failed", "prodSuccess", "firstDeploys"],
+      "required": ["week", "start", "deploys", "failed", "prodSuccess", "firstDeploys", "succeeded"],
       "properties": {
         "week": { "type": "string", "pattern": "^[0-9]{4}-W[0-9]{2}$" },
         "start": { "type": "string", "format": "date", "description": "Monday of the week" },
         "deploys": { "type": "integer", "minimum": 0, "description": "Deployments started in the week, counted repositories, every environment" },
         "failed": { "type": "integer", "minimum": 0 },
         "prodSuccess": { "type": "integer", "minimum": 0 },
-        "firstDeploys": { "type": "integer", "minimum": 0, "description": "Counted repositories whose first deployment falls in the week" }
+        "firstDeploys": { "type": "integer", "minimum": 0, "description": "Counted repositories whose first deployment falls in the week" },
+        "succeeded": { "type": "integer", "minimum": 0, "description": "Deployments started in the week whose outcome is success. Added 2026-11-09." }
       }
     },
     "DeliveryTeam": {
       "title": "DeliveryTeam",
       "type": "object",
       "additionalProperties": false,
-      "required": ["team", "label", "repos", "deploys30d", "failed30d", "reachedProd"],
+      "required": ["team", "label", "repos", "deploys30d", "failed30d", "reachedProd", "succeeded30d", "reached"],
       "properties": {
         "team": { "type": "string", "description": "Team segment of the repository name (edp-<team>-dp-...)" },
         "label": { "type": "string" },
         "repos": { "type": "integer", "minimum": 0 },
         "deploys30d": { "type": "integer", "minimum": 0 },
         "failed30d": { "type": "integer", "minimum": 0 },
-        "reachedProd": { "type": "integer", "minimum": 0 }
+        "reachedProd": { "type": "integer", "minimum": 0 },
+        "succeeded30d": { "type": "integer", "minimum": 0, "description": "Added 2026-11-09" },
+        "reached": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 }, "description": "Per step of the promotion path, the team's repositories with a successful deployment there. Added 2026-11-09." }
       }
     },
     "RepoEnv": {
@@ -442,7 +484,8 @@
         "failed30d": { "type": "integer", "minimum": 0 },
         "weekly": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "Deployments per week, aligned with Delivery.weekly" },
         "reached": { "type": "string", "description": "Furthest environment of the promotion path with a successful deployment" },
-        "failingNow": { "type": "array", "items": { "type": "string" }, "description": "Path environments whose latest deployment with an outcome failed" }
+        "failingNow": { "type": "array", "items": { "type": "string" }, "description": "Path environments whose latest deployment with an outcome failed" },
+        "classification": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Data control framework terms linked in the repository's nextdata/spec.py, kind -> code (e.g. confidentiality -> C3); names in Delivery.classification. Added 2026-11-09." }
       }
     },
     "ReportingItem": {

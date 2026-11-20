@@ -74,3 +74,23 @@ export function failingProducts(s: Snapshot, domain?: string): ProductRow[] {
     .filter((p) => (!domain || p.domain === domain) && failingReasons(s, p).length > 0)
     .sort((a, b) => platformStage(s, b).step - platformStage(s, a).step || failingReasons(s, b).length - failingReasons(s, a).length || a.name.localeCompare(b.name));
 }
+
+export interface Milestone {
+  repo: string;
+  env: string;
+  at: string;
+  product?: ProductRow;
+  stage: PlatformStage;
+}
+
+/** Repositories that got further along the path: their first success in a step after the first (validation,
+    production), newest first. A domain keeps the milestones of its register products. */
+export function pathMilestones(s: Snapshot, domain?: string): Milestone[] {
+  const first = promotionPath(s)[0]?.id;
+  const stages = platformStages(s);
+  const byUrn = new Map(s.products.map((p) => [p.urn, p]));
+  return (s.delivery?.milestones ?? [])
+    .filter((m) => m.env !== first)
+    .map((m) => ({ repo: m.repo, env: m.env, at: m.at, product: m.urn ? byUrn.get(m.urn) : undefined, stage: stages.find((st) => st.key === m.env)! }))
+    .filter((m) => m.stage && (!domain || m.product?.domain === domain));
+}

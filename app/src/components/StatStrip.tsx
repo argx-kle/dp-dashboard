@@ -13,13 +13,14 @@ import { metricDef, metricValue, reportingItem } from '@/lib/select';
 import type { MetricValue } from '@/types/snapshot';
 
 const IDS = ['cycle_time_g1_g4', 'time_to_first_consumer', 'active_users_median', 'certified_qtd'];
-/** Technical readiness tiles by the coverage kind they need; a source missing from the inbox drops its tiles. */
-const READINESS_BY_SOURCE: [string, string[]][] = [
-  ['validation', ['spec_score_median']],
-  ['nextdata', ['runtime_failing']],
-  ['github', ['no_prod_deploy', 'prod_deploy_frequency', 'deploy_failure_rate']],
-];
-export const READINESS = READINESS_BY_SOURCE.flatMap(([, ids]) => ids);
+/** Technical readiness tiles by the coverage kind they need; a source missing from the inbox drops its tiles.
+    Failure measures (runtime_failing, deploy_failure_rate) are computed but not shown here: they sit with
+    deployment reliability on the Delivery view and on the Definitions page. The finish-spec score
+    (spec_score_median) is computed but no longer shown (product owner, 2026-11-09). */
+const READINESS_BY_SOURCE: [string, string[]][] = [['github', ['no_prod_deploy', 'prod_deploy_frequency']]];
+/** Platform metrics on the Definitions page: the readiness tiles and the reliability measures. */
+export const RELIABILITY = ['runtime_failing', 'deploy_failure_rate'];
+export const READINESS = [...READINESS_BY_SOURCE.flatMap(([, ids]) => ids), ...RELIABILITY];
 const SOURCE_NAME: Record<string, string> = { validation: 'the validation tool', nextdata: 'NextData', github: 'GitHub' };
 const TITLE: Record<string, string> = {
   cycle_time_g1_g4: 'Median time to production',

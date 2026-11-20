@@ -63,8 +63,8 @@ def test_at_del_03_promotion_path_in_configured_order(delivery):
 def test_at_del_04_twelve_weeks_up_to_the_as_of_week(delivery):
     weeks = delivery["weekly"]
     assert len(weeks) == 12 and weeks[0]["week"] == "2026-W30" and weeks[-1]["week"] == "2026-W41"
-    assert weeks[-1] == {"week": "2026-W41", "start": "2026-10-05", "deploys": 3, "failed": 1, "prodSuccess": 1, "firstDeploys": 0}
-    assert weeks[-2] == {"week": "2026-W40", "start": "2026-09-28", "deploys": 5, "failed": 2, "prodSuccess": 1, "firstDeploys": 3}
+    assert weeks[-1] == {"week": "2026-W41", "start": "2026-10-05", "deploys": 3, "failed": 1, "prodSuccess": 1, "firstDeploys": 0, "succeeded": 1}
+    assert weeks[-2] == {"week": "2026-W40", "start": "2026-09-28", "deploys": 5, "failed": 2, "prodSuccess": 1, "firstDeploys": 3, "succeeded": 3}
 
 
 def test_at_del_05_teams(delivery):
@@ -75,6 +75,9 @@ def test_at_del_05_teams(delivery):
         ("claims", "Claims team", 1, 0, 0, 0),
         ("hcp", "HCP team", 1, 2, 1, 0),
     ]
+    by = {t["team"]: (t["succeeded30d"], t["reached"]) for t in delivery["teams"]}
+    assert by["ops"] == (4, {"iac-apply-d": 1, "iac-apply-v": 0, "iac-apply-p": 3})
+    assert by["hcp"] == (1, {"iac-apply-d": 0, "iac-apply-v": 1, "iac-apply-p": 0})
 
 
 def test_at_del_06_repository_row(delivery):
@@ -89,6 +92,22 @@ def test_at_del_06_repository_row(delivery):
     assert _repo(delivery, "edp-patient-dp-crmsys")["urn"] == "nxd:dp-ops-crmsys"
     assert "urn" not in _repo(delivery, "edp-ops-dp-orphan_feed")
     assert _repo(delivery, "edp-claims-dp-rx_claims")["envs"] == []
+
+
+def test_at_del_06b_succeeded_and_milestones(delivery):
+    # successes in the window: crmsys 102, 103, 107 (its latest status is success), hcp_master 202, journey_insights 301, orphan_feed 601
+    assert delivery["totals"]["succeeded30d"] == 6
+    # the first success of each counted repository in each step of the path, newest first; crmsys's 10-12
+    # deployment is after the as-of date, the template repository is not counted
+    assert [(m["repo"], m["env"], m["at"]) for m in delivery["milestones"]] == [
+        ("edp-ops-dp-crmsys", "iac-apply-d", "2026-10-02"),
+        ("edp-ops-dp-orphan_feed", "iac-apply-p", "2026-10-01"),
+        ("edp-patient-dp-journey_insights", "iac-apply-d", "2026-09-30"),
+        ("edp-hcp-dp-hcp_master", "iac-apply-v", "2026-09-20"),
+        ("edp-ops-dp-crmsys", "iac-apply-p", "2026-08-01"),
+        ("edp-ops-dp-legacy_cube", "iac-apply-p", "2026-07-01"),
+    ]
+    assert delivery["milestones"][0]["urn"] == "nxd:dp-ops-crmsys" and "urn" not in delivery["milestones"][1]
 
 
 def test_at_del_07_absent_without_the_extract(golden_snapshot):
@@ -161,3 +180,13 @@ def test_at_del_12_onboarding(delivery):
     # legacy_cube (2026-07-01) is before the 12 weeks; rx_claims has none
     assert delivery["totals"]["onboarded"] == 6
     assert [w["firstDeploys"] for w in delivery["weekly"]] == [0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 3, 0]
+
+
+def test_at_del_13_classification_from_the_spec(delivery):
+    assert _repo(delivery, "edp-ops-dp-crmsys")["classification"] == {"data_product_type": "DPT1", "confidentiality": "C3", "consumer_type": "CT3"}
+    assert _repo(delivery, "edp-patient-dp-journey_insights")["classification"] == {"data_product_type": "DPT3", "confidentiality": "C4"}
+    assert "classification" not in _repo(delivery, "edp-ops-dp-legacy_cube")  # no spec read
+    kinds = {k["kind"]: k for k in delivery["classification"]}
+    assert list(kinds)[:2] == ["data_product_type", "confidentiality"]
+    assert [(c["code"], c["label"]) for c in kinds["data_product_type"]["codes"]] == [("DPT1", "Source-aligned"), ("DPT2", "Aggregated"), ("DPT3", "Consumer-aligned")]
+    assert kinds["confidentiality"]["label"] == "Data classification"

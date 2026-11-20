@@ -20,6 +20,10 @@ export interface Snapshot {
   generatedAt: string;
   signOff: SignOff;
   /**
+   * A note shown in the header, e.g. that some values are a scenario (dp build --notice). Added 2026-11-09.
+   */
+  notice?: string;
+  /**
    * Domains in display order
    */
   domains: DomainInfo[];
@@ -316,6 +320,12 @@ export interface GithubSummary {
    * Deployments per week over the last 12 ISO weeks, oldest first
    */
   weekly: number[];
+  /**
+   * Data control framework terms linked in the repository's nextdata/spec.py, kind -> code (e.g. confidentiality -> C3); names in Delivery.classification. Added 2026-11-09.
+   */
+  classification?: {
+    [k: string]: string;
+  };
 }
 export interface GithubDeploy {
   env: string;
@@ -462,6 +472,14 @@ export interface Delivery {
    * Successful production deployments in the window whose commit was never deployed to validation successfully before, newest first. Added 2026-11-03.
    */
   bypass: DeliveryBypass[];
+  /**
+   * The first successful deployment of each counted repository in each step of the promotion path, newest first. Added 2026-11-09.
+   */
+  milestones: DeliveryMilestone[];
+  /**
+   * Names of the classification kinds and codes (registry/platform.yaml github.classification), in display order. Added 2026-11-09.
+   */
+  classification?: ClassificationKind[];
 }
 export interface DeliveryEnv {
   /**
@@ -534,6 +552,10 @@ export interface DeliveryTotals {
    * Counted repositories with at least one deployment
    */
   onboarded: number;
+  /**
+   * Deployments in the window whose outcome is success. Added 2026-11-09.
+   */
+  succeeded30d: number;
 }
 export interface DeliveryWeek {
   week: string;
@@ -551,6 +573,10 @@ export interface DeliveryWeek {
    * Counted repositories whose first deployment falls in the week
    */
   firstDeploys: number;
+  /**
+   * Deployments started in the week whose outcome is success. Added 2026-11-09.
+   */
+  succeeded: number;
 }
 export interface DeliveryTeam {
   /**
@@ -562,6 +588,16 @@ export interface DeliveryTeam {
   deploys30d: number;
   failed30d: number;
   reachedProd: number;
+  /**
+   * Added 2026-11-09
+   */
+  succeeded30d: number;
+  /**
+   * Per step of the promotion path, the team's repositories with a successful deployment there. Added 2026-11-09.
+   */
+  reached: {
+    [k: string]: number;
+  };
 }
 export interface DeliveryRepo {
   name: string;
@@ -600,6 +636,12 @@ export interface DeliveryRepo {
    * Path environments whose latest deployment with an outcome failed
    */
   failingNow: string[];
+  /**
+   * Data control framework terms linked in the repository's nextdata/spec.py, kind -> code (e.g. confidentiality -> C3); names in Delivery.classification. Added 2026-11-09.
+   */
+  classification?: {
+    [k: string]: string;
+  };
 }
 export interface RepoEnv {
   env: string;
@@ -625,4 +667,32 @@ export interface DeliveryBypass {
    */
   sha: string;
   at: string;
+}
+export interface DeliveryMilestone {
+  repo: string;
+  urn?: string;
+  /**
+   * A step of the promotion path
+   */
+  env: string;
+  /**
+   * Day of the first successful deployment there
+   */
+  at: string;
+}
+export interface ClassificationKind {
+  /**
+   * Term prefix in the glossary, e.g. confidentiality
+   */
+  kind: string;
+  label: string;
+  codes: ClassificationCode[];
+}
+export interface ClassificationCode {
+  /**
+   * e.g. C3
+   */
+  code: string;
+  label: string;
+  definition: string;
 }

@@ -40,6 +40,7 @@ class GithubRepo:
     archived: bool = False
     urn: str | None = None
     deployments: list[GhDeployment] = field(default_factory=list)
+    classification: dict[str, str] = field(default_factory=dict)  # kind -> code, from the spec (specs.csv)
 
 
 @dataclass
@@ -82,6 +83,13 @@ def read_github(folder: Path) -> tuple[GithubRun | None, list[DQItem]]:
                 state = r.get("state", "").strip().lower()
                 if t is not None and state in TERMINAL:
                     statuses.setdefault(r.get("deployment_id", "").strip(), []).append((t, state))
+
+        if (folder / "specs.csv").is_file():
+            for r in _rows(folder / "specs.csv"):
+                repo = repos.get(r.get("repo_name", "").strip())
+                kind, code = r.get("kind", "").strip(), r.get("code", "").strip()
+                if repo is not None and kind and code:
+                    repo.classification.setdefault(kind, code)
 
         bad = 0
         if (folder / "deployments.csv").is_file():

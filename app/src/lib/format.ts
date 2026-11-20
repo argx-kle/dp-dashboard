@@ -18,6 +18,14 @@ export function fmtDate(iso: string | undefined | null): string {
   return `${d} ${MONTHS[m - 1]} ${y}`;
 }
 
+/** The Monday of the week a date falls in, as "9 Nov 2026": weeks are named by their first day, not their number. */
+export function weekOf(iso: string): string {
+  const t = Date.parse(iso.slice(0, 10) + 'T00:00:00Z');
+  if (Number.isNaN(t)) return iso;
+  const monday = t - ((new Date(t).getUTCDay() + 6) % 7) * 86_400_000;
+  return fmtDate(new Date(monday).toISOString());
+}
+
 /** "20 Sep", or "20 Sep 2025" when the year differs from the reference year. */
 export function fmtShort(iso: string | undefined | null, refYear?: number): string {
   if (!iso) return '—';
