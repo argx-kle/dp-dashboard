@@ -154,7 +154,7 @@ const OUTCOME: Record<GithubDeploy['outcome'], { label: string; color: string }>
 function WeekBars({ values, weeks }: { values: number[]; weeks: string[] }) {
   const max = Math.max(1, ...values);
   return (
-    <ol className="m-0 grid list-none grid-cols-12 items-end gap-1.5 p-0" aria-label={`Deployments per week, last 12 weeks: ${values.join(', ')}`} data-testid="delivery-weeks">
+    <ol className="m-0 grid list-none grid-cols-12 items-end gap-1.5 p-0" aria-label={`Deployments per week in this repository, last 12 weeks: ${values.join(', ')}`} data-testid="delivery-weeks">
       {values.map((v, i) => (
         <li key={i} className="flex flex-col items-center gap-1">
           <span className="text-small text-ink-2 tnum">{v || ''}</span>
@@ -222,13 +222,18 @@ function DeliverySection({ product: p }: { product: ProductRow }) {
           Delivery <SourceLabel source="github" />
         </h2>
         {g.url && (
-          <a href={g.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-body" data-testid="github-link">
-            Open in GitHub <ArrowUpRightIcon width={14} height={14} />
-          </a>
+          <span className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <a href={g.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-body" data-testid="github-link">
+              Open in GitHub <ArrowUpRightIcon width={14} height={14} />
+            </a>
+            <a href={`${g.url.replace(/\/+$/, '')}/deployments`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-body" data-testid="github-deployments-link">
+              Deployments in GitHub <ArrowUpRightIcon width={14} height={14} />
+            </a>
+          </span>
         )}
       </div>
       <p className="mt-2 px-6 text-lead text-ink" data-testid="github-last-prod">
-        {g.lastProdDeploy ? `Last production deploy ${fmtDate(g.lastProdDeploy)}` : 'Never deployed to production'}
+        {g.lastProdDeploy ? `Last successful production deployment ${fmtDate(g.lastProdDeploy)}` : 'No successful production deployment yet'}
       </p>
       <p className="mt-1 flex flex-wrap items-center gap-x-2 px-6 text-small text-ink-3">
         <span>{g.repo} · furthest step</span> <PlatformLabel stage={stage} />
@@ -238,13 +243,14 @@ function DeliverySection({ product: p }: { product: ProductRow }) {
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-line px-6 py-4 text-small text-ink-3 tnum" data-testid="github-delivery">
         <span>
-          Last {d?.windowDays ?? 30} days: <span className="text-ink">{g.deploys30d}</span> deployments, <span className="text-ink">{g.prodDeploys30d}</span> in production
+          Last {d?.windowDays ?? 30} days: <span className="text-ink">{g.deploys30d}</span> {g.deploys30d === 1 ? 'deployment' : 'deployments'}, <span className="text-ink">{g.prodDeploys30d}</span> successful in production
         </span>
-        {repo && <span>{repo.prodDeploys} production {repo.prodDeploys === 1 ? 'deploy' : 'deploys'} ever</span>}
+        {repo && <span>{repo.prodDeploys} successful production {repo.prodDeploys === 1 ? 'deployment' : 'deployments'} ever</span>}
       </div>
       <div className="grid gap-px border-t border-line bg-line lg:grid-cols-2">
         <div className="bg-panel p-6">
-          <h3 className="mb-3 text-small font-medium text-ink-2">Deployments per week</h3>
+          <h3 className="text-small font-medium text-ink-2">Deployments per week</h3>
+          <p className="mt-1 mb-3 text-small text-ink-3" data-testid="delivery-weeks-scope">This repository, all environments, any result.</p>
           <WeekBars values={g.weekly} weeks={d?.weekly.map((w) => w.start) ?? []} />
         </div>
         <div className="min-w-0 bg-panel p-6">
@@ -282,7 +288,7 @@ function DeliverySection({ product: p }: { product: ProductRow }) {
       </div>
       {failing.length > 0 && (
         <p className="border-t border-line px-6 py-4 text-small text-ink-3" data-testid="delivery-failing">
-          Latest deployment failed: {failing.join(', ')}.{repo?.lastFailure && ` Last failure ${fmtDate(repo.lastFailure)}.`}
+          {failing.join('. ')}.{repo?.lastFailure && ` Last failure ${fmtDate(repo.lastFailure)}.`}
         </p>
       )}
     </section>
@@ -295,7 +301,7 @@ function platformSummary(s: Snapshot, p: ProductRow): string {
   if (p.nextdata) parts.push(`${p.nextdata.runtime}${p.nextdata.env && p.nextdata.runtime === 'Started' ? ` · ${p.nextdata.env}` : ''}`);
   const type = p.github?.classification?.[TYPE];
   if (type) parts.push(classLabel(s, TYPE, type)!);
-  if (p.github) parts.push(p.github.lastProdDeploy ? `prod deploy ${fmtDate(p.github.lastProdDeploy)}` : 'no prod deploy');
+  if (p.github) parts.push(p.github.lastProdDeploy ? `last successful production deployment ${fmtDate(p.github.lastProdDeploy)}` : 'no successful production deployment');
   return parts.join(', ');
 }
 

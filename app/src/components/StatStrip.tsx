@@ -29,7 +29,7 @@ const TITLE: Record<string, string> = {
   spec_score_median: 'Median finish-spec score',
   runtime_failing: 'Failing in NextData',
   no_prod_deploy: 'Never deployed to production',
-  prod_deploy_frequency: 'Production deploys per shipping product, 30 days',
+  prod_deploy_frequency: 'Successful production deployments per shipping product, 30 days',
   deploy_failure_rate: 'Deployment failure rate, 30 days',
 };
 const CAPTION: Record<string, (mv: MetricValue) => string> = {

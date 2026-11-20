@@ -1,5 +1,6 @@
 /* #/definitions  Generated from the registry carried in the snapshot. While the register has no gate dates, the
-   gate-based definitions (domain health, flags, gates, lifecycle stages, quarters) give way to the platform ones. */
+   gate-based definitions (domain health, flags, gates, lifecycle stages, quarters) give way to the platform ones.
+   What one deployment is, and what each deployment count covers, is shown in both modes when the GitHub extract is in. */
 
 import FlagBadge from '@/components/FlagBadge';
 import HealthBadge from '@/components/HealthBadge';
@@ -143,6 +144,24 @@ export default function DefinitionsView() {
               The ring around each product fills one segment per step reached. GitHub decides, never the register: a gate is a governance decision and the dashboard does not infer one from a deployment.
             </li>
           </ul>
+        </Section>
+      )}
+
+      {s.delivery && (
+        <Section id="deployments-h" title="Deployments">
+          <dl className="divide-y divide-line" data-testid="deployment-defs">
+            {[
+              ['Deployment', 'One deployment of a repository to one environment, as GitHub records it. One GitHub Actions workflow run can make more than one deployment, one for each environment. Environments are Dev, Validation and Production on the promotion path, and other environments such as the NextData dev cluster. The result is success, failure or error; a deployment without a result is still running.'],
+              ['Deployments per week', 'Every deployment started in the week, in all environments, with any result, including those still running. On the Delivery view: all counted repositories (tooling, template and test repositories are not counted). On a product page: that product\'s repository only. Weeks run Monday to Sunday in UTC.'],
+              [`Deployments, ${window} days`, `Deployments in the last ${window} days that have a result, in all environments. Deployments still running are not counted. "Failed, ${window} days" is the share of these that failed or ended in error.`],
+              ['Successful production deployment', 'A deployment to Production whose result is success. "Last successful production deployment", "successful in production" and "successful production deployments ever" count only these.'],
+            ].map(([term, rule]) => (
+              <div key={term} className="flex flex-col gap-1 px-6 py-4 sm:flex-row sm:gap-4">
+                <dt className="w-64 shrink-0 text-body font-semibold text-ink">{term}</dt>
+                <dd className="m-0 max-w-[68ch] text-body text-ink-2">{rule}</dd>
+              </div>
+            ))}
+          </dl>
         </Section>
       )}
 

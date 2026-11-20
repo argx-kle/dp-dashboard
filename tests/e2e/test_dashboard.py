@@ -408,7 +408,7 @@ def test_at_e2e_38_repository_filters_by_type_and_classification(gpage):
     gpage.goto(gpage.url.split("#")[0] + "#/delivery")
     gpage.wait_for_selector("[data-testid=del-repo-table]")
     headers = gpage.locator("[data-testid=del-repo-table] thead th").all_inner_texts()
-    assert [h.rstrip(" ↑↓") for h in headers] == ["Repository", "Team", "Status", "Type", "Classification", "Last production deploy", "Failed, 30 days"]
+    assert [h.rstrip(" ↑↓") for h in headers] == ["Repository", "Team", "Status", "Type", "Classification", "Last successful production deployment", "Failed, 30 days"]
     gpage.click("[data-testid=del-conf-C3]")
     gpage.wait_for_function("document.querySelector('[data-testid=del-repo-table]').dataset.count === '1'")
     assert "conf=C3" in gpage.url
@@ -509,7 +509,8 @@ def test_at_e2e_25_github_figures_match_their_lists(gpage):
         gpage.wait_for_selector("[data-testid=exec-view]")
     gpage.goto(gpage.url.split("#")[0] + "#/products/nxd:dp-ops-crmsys")
     block = gpage.wait_for_selector("[data-testid=platform-github]")
-    assert "Last production deploy" in block.inner_text()
+    assert "Last successful production deployment" in block.inner_text()
+    assert block.query_selector("[data-testid=github-deployments-link]").get_attribute("href").endswith("/edp-ops-dp-crmsys/deployments")
 
 
 @pytest.mark.skipif(not AXE.exists(), reason="axe-core not installed in app/node_modules")
@@ -558,7 +559,7 @@ def test_at_e2e_29_delivery_on_the_overview_and_product_page(gpage):
     assert order == ["readiness-strip", "delivery-summary"]  # the register has gates: Delivery sits beside readiness
     gpage.goto(gpage.url.split("#")[0] + "#/products/nxd:dp-ops-crmsys")
     facts = gpage.wait_for_selector("[data-testid=github-delivery]").inner_text()
-    assert "3 production deploys ever" in facts and "failed" not in facts
+    assert "3 successful production deployments ever" in facts and "failed" not in facts
 
 
 def test_at_e2e_30_delivery_fits_a_phone(browser, github_pack):
@@ -632,7 +633,7 @@ def test_at_e2e_33_product_page_leads_with_delivery(npage):
     npage.goto(npage.url.split("#")[0] + "#/products/nxd:dp-hcp-hcp-master")
     npage.wait_for_selector("[data-testid=platform-github]")
     assert npage.locator("text=Stage history").count() == 0
-    assert "Latest deployment failed: Dev deploys failing" in npage.inner_text("[data-testid=delivery-failing]")
+    assert npage.inner_text("[data-testid=delivery-failing]").startswith("Latest Dev deployment failed.")
     first = npage.evaluate("document.querySelector('[data-testid=product-view] section').dataset.testid")
     assert first == "platform-github"
     npage.goto(npage.url.split("#")[0] + "#/products/nxd:dp-ops-crmsys")
@@ -776,4 +777,40 @@ def test_at_e2e_43_dev_banner_wraps_without_overflow(browser, nogates_pack, widt
     )
     assert m["text"] == BANNER_TEXT
     assert m["sw"] <= m["cw"] and m["sh"] <= m["ch"], f"banner text clipped or overflowing: {m}"
+    ctx.close()
+
+
+# --- 1.4 Deployments wording: GitHub's noun "deployment", never "deploy" or "deploys" as a noun ------------------
+
+NOUN_ROUTES = BANNER_ROUTES + [
+    "#/products/nxd:dp-hcp-hcp-master",
+    "#/products/urn:dp:com:legacy-cube",
+    "#/delivery?all=1",
+    "#/products?metric=no_prod_deploy",
+    "#/products?metric=prod_deploy_frequency",
+    "#/products?metric=deploy_failure_rate",
+]
+# Every folded section opened, then the text a reader sees plus the labels a screen reader or tooltip shows.
+_SHOWN_TEXT = """() => {
+  document.querySelectorAll('details').forEach((d) => { d.open = true; });
+  const attrs = [...document.querySelectorAll('[aria-label],[title]')].flatMap((e) => [e.getAttribute('aria-label') || '', e.getAttribute('title') || '']);
+  return [document.body.innerText, ...attrs].join(' | ');
+}"""
+
+
+@pytest.mark.parametrize("mode", ["gates", "nogates"])
+@pytest.mark.parametrize("route", NOUN_ROUTES)
+def test_at_e2e_44_no_deploy_as_a_noun(request, browser, mode, route):
+    import re
+
+    pack_dir = request.getfixturevalue("github_pack" if mode == "gates" else "nogates_pack")
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
+    pg = ctx.new_page()
+    pg.goto((pack_dir / "out" / WEEK / "index.html").as_uri() + route)
+    pg.wait_for_selector("main [data-testid], main h1")
+    text = pg.evaluate(_SHOWN_TEXT)
+    found = sorted({m.group(0) for m in re.finditer(r"(?i)\bdeploys?\b", text)})
+    assert found == [], f"{route}: {found}"
+    if route == "#/definitions":
+        assert pg.locator("#deployments-h").count() == 1  # the Deployments definitions, in both modes
     ctx.close()

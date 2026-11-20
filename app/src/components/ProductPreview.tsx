@@ -22,8 +22,8 @@ interface Props {
 function Fact({ label, value, note }: { label: string; value: React.ReactNode; note?: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-1">
-      <dt className="shrink-0 text-small text-ink-3">{label}</dt>
-      <dd className="m-0 min-w-0 text-right text-body font-semibold text-ink">
+      <dt className="min-w-0 text-small text-pretty text-ink-3">{label}</dt>
+      <dd className="m-0 max-w-[60%] shrink-0 text-right text-body font-semibold text-ink">
         {value}
         {note && <span className="block text-small font-semibold text-sig-red">{note}</span>}
       </dd>
@@ -108,8 +108,8 @@ function PlatformFacts({ product: p, year }: { product: ProductRow; year: number
       )}
       <dl className="mt-3 border-t border-line pt-2">
         <Fact label="Platform stage" value={<PlatformLabel stage={platformStage(s, p)} className="text-body font-semibold text-ink" />} />
-        {g && <Fact label="Last production deploy" value={g.lastProdDeploy ? fmtShort(g.lastProdDeploy, year) : 'Never'} />}
-        {g && <Fact label="Deploys, 30 days" value={g.deploys30d ? `${g.deploys30d}, ${Math.round((g.failed30d / g.deploys30d) * 100)}% failed` : 'None'} />}
+        {g && <Fact label="Last successful production deployment" value={g.lastProdDeploy ? fmtShort(g.lastProdDeploy, year) : 'Never'} />}
+        {g && <Fact label="Deployments, 30 days" value={g.deploys30d ? `${g.deploys30d}, ${Math.round((g.failed30d / g.deploys30d) * 100)}% failed` : 'None'} />}
         {p.nextdata && <Fact label="NextData" value={`${p.nextdata.runtime}${p.nextdata.env && p.nextdata.runtime === 'Started' ? ` · ${p.nextdata.env}` : ''}`} />}
       </dl>
     </>

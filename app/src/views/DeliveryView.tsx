@@ -71,7 +71,7 @@ function Headline({ d }: { d: Delivery }) {
         testId="del-reached-prod"
         title="In production"
         value={String(t.reachedProd)}
-        caption={t.lastProdDeploy ? `latest ${fmtShort(t.lastProdDeploy)} · ${t.lastProdRepo}` : 'No repository has deployed to production yet'}
+        caption={t.lastProdDeploy ? `latest ${fmtShort(t.lastProdDeploy)} · ${t.lastProdRepo}` : 'No repository has a successful production deployment yet'}
         link={prod ? href.delivery({ env: prod }) : undefined}
       />
       <Tile testId="del-deploys" title={`Successful deployments, ${d.windowDays} days`} value={fmtValue(t.succeeded30d, 'count')} caption={`from ${t.active30d} of ${t.repos} repositories`} />
@@ -205,7 +205,7 @@ function WeeklyChart({ weeks }: { weeks: DeliveryWeek[] }) {
   const w = hover === null ? null : weeks[hover];
   return (
     <div ref={ref} className="relative">
-      <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} className="block" role="group" aria-label="Deployments per week, successful and other">
+      <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} className="block" role="group" aria-label="Deployments per week in all counted repositories, successful and other">
         {ticks.map((t) => (
           <g key={t}>
             <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke={C.line} />
@@ -222,7 +222,7 @@ function WeeklyChart({ weeks }: { weeks: DeliveryWeek[] }) {
               key={wk.week}
               tabIndex={0}
               role="img"
-              aria-label={`Week of ${fmtShort(wk.start)}: ${wk.succeeded} successful deployments of ${wk.deploys}, ${wk.prodSuccess} in production`}
+              aria-label={`Week of ${fmtShort(wk.start)}: ${wk.succeeded} successful deployments of ${wk.deploys}, ${wk.prodSuccess} successful in production`}
               onMouseEnter={() => setHover(i)}
               onMouseLeave={() => setHover(null)}
               onFocus={() => setHover(i)}
@@ -259,7 +259,10 @@ function Weekly({ d }: { d: Delivery }) {
   return (
     <section aria-labelledby="del-weekly-h" className="rounded-panel border border-line bg-panel p-6" data-testid="del-weekly">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <h2 id="del-weekly-h" className="text-heading font-semibold text-ink">Deployments per week</h2>
+        <div>
+          <h2 id="del-weekly-h" className="text-heading font-semibold text-ink">Deployments per week</h2>
+          <p className="mt-1 text-small text-ink-3" data-testid="del-weekly-scope">All counted repositories, all environments, any result.</p>
+        </div>
         <ul className="m-0 flex list-none flex-wrap gap-4 p-0 text-small text-ink-2">
           <li className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: OK }} />Successful</li>
           <li className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: OTHER }} />Failed or still running</li>
@@ -271,7 +274,7 @@ function Weekly({ d }: { d: Delivery }) {
       </div>
       <div className="sr-only">
         <table>
-          <caption>Deployments per week</caption>
+          <caption>Deployments per week, all counted repositories</caption>
           <thead><tr><th>Week</th><th>Deployments</th><th>Successful</th><th>Successful in production</th></tr></thead>
           <tbody>{d.weekly.map((w) => <tr key={w.week}><td>Week of {fmtShort(w.start)}</td><td>{w.deploys}</td><td>{w.succeeded}</td><td>{w.prodSuccess}</td></tr>)}</tbody>
         </table>
@@ -368,7 +371,7 @@ function stepLabel(d: Delivery, r: DeliveryRepo): string {
 }
 
 /* Every counted repository: team, how far it got (status), product type and data classification from its spec,
-   last production deploy and the share of its deployments that failed in the window. Filters for type and
+   last successful production deployment and the share of its deployments that failed in the window. Filters for type and
    classification sit above the table (#/delivery?ptype=DPT2&conf=C3; "none" = not linked in the spec). */
 function Repos({ d, params }: { d: Delivery; params: URLSearchParams }) {
   const s = useSnapshot();
@@ -473,7 +476,7 @@ function Repos({ d, params }: { d: Delivery; params: URLSearchParams }) {
               {head('status', 'Status')}
               {classified && head('type', 'Type')}
               {classified && head('conf', 'Classification')}
-              {head('lastProd', 'Last production deploy')}
+              {head('lastProd', 'Last successful production deployment')}
               {head('failed', `Failed, ${d.windowDays} days`, true)}
             </tr>
           </thead>

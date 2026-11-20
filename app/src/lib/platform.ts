@@ -63,7 +63,7 @@ const RUNTIME_FAILING = new Set(['Failed', 'Unreachable']);
 
 /** Why a product is failing now, one short reason per source; empty when nothing is. */
 export function failingReasons(s: Snapshot, p: ProductRow): string[] {
-  const out = (p.github?.failingNow ?? []).map((e) => `${envLabel(s, e)} deploys failing`);
+  const out = (p.github?.failingNow ?? []).map((e) => `Latest ${envLabel(s, e)} deployment failed`);
   if (p.nextdata && RUNTIME_FAILING.has(p.nextdata.runtime)) out.push(`${p.nextdata.runtime} in NextData`);
   return out;
 }

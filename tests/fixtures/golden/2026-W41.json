@@ -244,7 +244,7 @@
       {
         "id": "no_prod_deploy",
         "label": "Products never deployed to production",
-        "shortLabel": "No prod deploy",
+        "shortLabel": "No successful production deployment",
         "definition": "Active products whose GitHub repository has never deployed to production successfully. Counted over the active products that have a repository.",
         "levels": [
           "org",
@@ -257,8 +257,8 @@
       },
       {
         "id": "prod_deploy_frequency",
-        "label": "Median production deployments per shipping product (30 days)",
-        "shortLabel": "Prod deploys / 30 days",
+        "label": "Median successful production deployments per shipping product (30 days)",
+        "shortLabel": "Successful production deployments / 30 days",
         "definition": "Median number of successful production deployments in the last 30 days, over active products whose GitHub repository has deployed to production at least once. A product with no production deployment in the period counts as 0.",
         "levels": [
           "org",
@@ -273,7 +273,7 @@
       {
         "id": "deploy_failure_rate",
         "label": "Deployment failure rate (30 days)",
-        "shortLabel": "Deploy failure rate",
+        "shortLabel": "Deployment failure rate",
         "definition": "Share of deployments in the last 30 days, in every environment, that ended in failure or error. Uses the repositories of active products; deployments still running are not counted. The products listed had at least one failure.",
         "levels": [
           "org",

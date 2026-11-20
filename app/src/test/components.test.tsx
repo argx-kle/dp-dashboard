@@ -340,13 +340,18 @@ describe('GitHub', () => {
   it('shows the repository and its deployments on the product page', () => {
     wrap(<ProductView urn="nxd:dp-ops-crmsys" />, gs);
     const block = screen.getByTestId('platform-github');
-    expect(within(block).getByTestId('github-last-prod')).toHaveTextContent('Last production deploy');
-    expect(within(block).getByTestId('github-delivery')).toHaveTextContent('Last 30 days: 4 deployments, 2 in production');
+    expect(within(block).getByTestId('github-last-prod')).toHaveTextContent('Last successful production deployment');
+    expect(within(block).getByTestId('github-delivery')).toHaveTextContent('Last 30 days: 4 deployments, 2 successful in production');
+    expect(within(block).getByTestId('github-delivery')).toHaveTextContent('successful production deployments ever');
+    expect(within(block).getByTestId('delivery-weeks-scope')).toHaveTextContent('This repository, all environments, any result.');
+    expect(within(block).getByTestId('delivery-weeks')).toHaveAttribute('aria-label', expect.stringMatching(/^Deployments per week in this repository, last 12 weeks: /));
     expect(within(block).getByTestId('delivery-recent').querySelectorAll('tbody tr').length).toBe(6);
     expect(within(block).getByTestId('github-link')).toHaveAttribute('href', 'https://github.example/example-org/edp-ops-dp-crmsys');
+    expect(within(block).getByTestId('github-deployments-link')).toHaveAttribute('href', 'https://github.example/example-org/edp-ops-dp-crmsys/deployments');
+    expect(within(block).getByTestId('github-deployments-link')).toHaveTextContent('Deployments in GitHub');
     cleanup();
     wrap(<ProductView urn="nxd:dp-hcp-hcp-master" />, gs);
-    expect(screen.getByTestId('github-last-prod')).toHaveTextContent('Never deployed to production');
+    expect(screen.getByTestId('github-last-prod')).toHaveTextContent('No successful production deployment yet');
     cleanup();
     wrap(<ProductView urn="urn:dp:com:legacy-cube" />, gs); // not on NextData, but it has a repository
     expect(screen.getByTestId('platform-github')).toBeInTheDocument();
@@ -420,7 +425,7 @@ describe('Platform mode (no gate dates)', () => {
     wrap(<ProductView urn="nxd:dp-hcp-hcp-master" />, ng);
     expect(screen.queryByText(/Stage history/)).toBeNull();
     expect(screen.queryByText('Facts')).toBeNull();
-    expect(screen.getByTestId('delivery-failing')).toHaveTextContent('Latest deployment failed: Dev deploys failing.');
+    expect(screen.getByTestId('delivery-failing')).toHaveTextContent(/^Latest Dev deployment failed\./);
     expect(screen.getByRole('heading', { name: /Delivery/ })).toBeInTheDocument();
     expect(screen.getByText('reached 20 Sep')).toBeInTheDocument(); // validation, its first success
     expect(screen.getByText('in progress')).toBeInTheDocument(); // dev: deployed, never successful
@@ -438,6 +443,41 @@ describe('Platform mode (no gate dates)', () => {
     expect(screen.queryByText('Stages and the gates between them')).toBeNull();
     expect(screen.getByTestId('pstage-def-iac-apply-v')).toHaveTextContent('Validation');
     expect(screen.getByText('Delivery progress and reliability')).toBeInTheDocument();
+  });
+});
+
+describe('Deployments wording (1.4)', () => {
+  const TERMS = ['Deployment', 'Deployments per week', 'Deployments, 30 days', 'Successful production deployment'];
+  it.each([['gates', gs], ['platform', ng]] as const)('defines deployments on the Definitions page in %s mode', (_mode, snap) => {
+    wrap(<DefinitionsView />, snap);
+    const section = screen.getByRole('region', { name: 'Deployments' });
+    const defs = within(section).getByTestId('deployment-defs');
+    expect(within(defs).getAllByRole('term').map((t) => t.textContent)).toEqual(TERMS);
+    expect(defs).toHaveTextContent('One GitHub Actions workflow run can make more than one deployment');
+    expect(defs).toHaveTextContent('including those still running');
+    expect(defs).toHaveTextContent('Weeks run Monday to Sunday in UTC.');
+    expect(defs).toHaveTextContent('Deployments still running are not counted.');
+  });
+  it('has no Deployments section without the GitHub extract', () => {
+    wrap(<DefinitionsView />, s);
+    expect(screen.queryByRole('region', { name: 'Deployments' })).toBeNull();
+  });
+  it('says what each per-week chart counts, under its heading', () => {
+    wrap(<DeliveryView params={new URLSearchParams()} />, gs);
+    const weekly = screen.getByTestId('del-weekly');
+    expect(within(weekly).getByTestId('del-weekly-scope')).toHaveTextContent('All counted repositories, all environments, any result.');
+    expect(within(weekly).getByRole('group')).toHaveAttribute('aria-label', 'Deployments per week in all counted repositories, successful and other');
+    expect(weekly.querySelector('caption')).toHaveTextContent('Deployments per week, all counted repositories');
+    cleanup();
+    wrap(<ProductView urn="nxd:dp-ops-crmsys" />, ng);
+    expect(screen.getByTestId('delivery-weeks-scope')).toHaveTextContent('This repository, all environments, any result.');
+  });
+  it('never uses "deploy" as a noun in the delivery views', () => {
+    for (const ui of [<DeliveryView params={new URLSearchParams()} />, <ProductView urn="nxd:dp-ops-crmsys" />, <ProductView urn="nxd:dp-hcp-hcp-master" />, <DefinitionsView />, <ProductTable products={ng.products} />]) {
+      const { container } = wrap(ui, ng);
+      expect(container.textContent).not.toMatch(/\bdeploys?\b/i);
+      cleanup();
+    }
   });
 });
 
@@ -497,7 +537,7 @@ describe('Repositories and classification', () => {
   it('keeps the repository table to the key columns, with type and classification filters', () => {
     wrap(<DeliveryView params={new URLSearchParams()} />, gs);
     const table = screen.getByTestId('del-repo-table');
-    expect(within(table).getAllByRole('columnheader').map((th) => th.textContent?.replace(/ [↑↓]$/, ''))).toEqual(['Repository', 'Team', 'Status', 'Type', 'Classification', 'Last production deploy', 'Failed, 30 days']);
+    expect(within(table).getAllByRole('columnheader').map((th) => th.textContent?.replace(/ [↑↓]$/, ''))).toEqual(['Repository', 'Team', 'Status', 'Type', 'Classification', 'Last successful production deployment', 'Failed, 30 days']);
     const crm = table.querySelector('[data-repo=edp-ops-dp-crmsys]')!;
     expect(crm).toHaveTextContent('Production');
     expect(crm).toHaveTextContent('Source-aligned');

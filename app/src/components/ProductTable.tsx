@@ -77,8 +77,8 @@ export function productColumns(s: Snapshot, { showDomain, compact, highlight }: 
     cols.push({
       id: 'delivery',
       header: (
-        <span title="How far the product has got on the promotion path in GitHub, and its last production deployment">
-          Delivery<span className="block text-left text-small font-normal text-ink-3">furthest step · production</span>
+        <span title="How far the product has got on the promotion path in GitHub, and its last successful production deployment">
+          Delivery<span className="block text-left text-small font-normal text-ink-3">furthest step · last production success</span>
         </span>
       ),
       descFirst: true,
@@ -89,8 +89,8 @@ export function productColumns(s: Snapshot, { showDomain, compact, highlight }: 
           <PlatformLabel stage={platformStage(s, p)} className="text-body" />
           {p.github && (
             <span className="block text-small text-ink-3">
-              {p.github.lastProdDeploy ? `prod ${short(p.github.lastProdDeploy)}` : 'never in production'}
-              {p.github.failingNow.length > 0 && <span> · latest {p.github.failingNow.map((e) => envLabel(s, e)).join(', ')} deploy failed</span>}
+              {p.github.lastProdDeploy ? `last success in prod ${short(p.github.lastProdDeploy)}` : 'no success in production yet'}
+              {p.github.failingNow.length > 0 && <span> · latest {p.github.failingNow.map((e) => envLabel(s, e)).join(', ')} deployment failed</span>}
             </span>
           )}
         </span>
