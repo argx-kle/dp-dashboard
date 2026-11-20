@@ -35,4 +35,6 @@ out/
 htmlcov/
 test-results/
 playwright-report/
-.claude/
+.claude/*
+!.claude/agents/
+!.claude/skills/

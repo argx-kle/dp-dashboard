@@ -1,0 +1,26 @@
+# Delivery Dashboard
+
+Weekly executive dashboard of argenx data product delivery. Python pipeline (`dp`) turns inbox files into one
+self-contained `index.html`; React app in `app/`. Start with `README.md`, `PRODUCT.md`, `BOARD.md`.
+
+## Commands (Windows, Git Bash)
+
+- Setup once: see README "On Windows"; activate with `source .venv/Scripts/activate`.
+- Tests: `python -m pytest -q tests --ignore=tests/e2e`; `cd app && npm test`; e2e: `cd app && npm run build`, then
+  `python -m pytest -q tests/e2e`.
+- Build a pack: `dp build --inbox tests/fixtures/inbox-golden --week 2026-W41`; real data: `dp fetch-github`, `dp check`,
+  `dp build`, `dp approve`, `dp publish --week <week>` (see README).
+- Contract change: edit `schema/snapshot.schema.json` + `pipeline/contracts.py`, then `cd app && npm run gen:types`.
+
+## Guardrails
+
+- Real data never enters git (`inbox/`, `state/`, `out/`, `.publish/` are ignored). Fixtures use made-up values.
+- No individual tracking: no developer or admin logins, commit authors or emails in the inbox tables, snapshot or HTML.
+- Template size budget in `tests/e2e/test_dashboard.py` (ADR-001).
+- Real weeks have no gate dates: `hasGates()` in `app/src/lib/platform.ts` switches to platform mode. Support both.
+- GitHub access is read-only. Never push, open pull requests or publish to the CDP app without the user's go.
+
+## Roadmap work
+
+Roadmap items are delivered through the agent team: `/deliver <item>` (`.claude/skills/deliver/SKILL.md`,
+`docs/agent-team.md`). Decisions, dissent and test results go in `BOARD.md` ("Roadmap decisions").

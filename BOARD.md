@@ -26,6 +26,44 @@ Product-owner decisions, open items, contract changes and the status log. Newest
 | 2026-11-09 | Weeks are named by their date ("Week of 9 Nov 2026", axis labels "28 Sep"), never by their number. The repository table keeps the key columns: team, status, type, classification, last production deploy, failed share (no counts, no production deploy count, no sparkline). The finish-spec score is no longer shown (still computed). New: product type (source-aligned, aggregated, consumer-aligned) and data classification (C1–C4) from each repository's `nextdata/spec.py`, as filters on the repository table and the products list, a column in both, and a classification block on each product page with the glossary definitions. |
 | 2026-10-30 | GitHub becomes a platform source. The read-only extract moves into this repository as `dp fetch-github` (writes `inbox/github/`). Three readiness metrics: never deployed to production, production deploys per shipping product (30 days), deployment failure rate (30 days). The warning for production environments without protection rules was not taken (none has any today). |
 
+## Roadmap backlog
+
+Product development plan of 2026-11-20 (roles only, no names). Items are delivered with `/deliver <item>` through the
+agent team (`docs/agent-team.md`). Design principles: portfolio-level over task-level; automated platform telemetry over
+manual data; no individual-level tracking; ship early behind a clear "In Development" label.
+
+| # | Feature | Status | Note |
+| --- | --- | --- | --- |
+| 0.1 | Six business lifecycle stages | Done | ADR-003. Hidden on real weeks while no product has a gate date (platform mode). |
+| 0.2 | Domain health indicator | Done | ADR-003 pace rule. Shows Ahead / On track / Behind / Off track; the roadmap names three states (On Track / At Risk / Off Track): kept as built. |
+| 0.3 | Enterprise-wide domain scope | Done | Commercial, TechOps, R&D, G&A. |
+| 0.4 | Weekly delivery trend chart | Done | Go-lives per week (gates mode); deployments per week on the Delivery view. |
+| 0.5 | Structured input tables for the warehouse | In progress | Today file-based (inbox); no warehouse load in this repository. |
+| 0.6 | Hosting on the internal developer platform | In progress | CDP app `tech-delivery-dashboard-prod.argenx.io`, Okta, `dp publish`. |
+| 1.1 | Top-level domain filter, kept across tabs | Planned | |
+| 1.2 | Tabs: Executive Summary, Domain Deep Dive, Product Detail | Planned | No duplicated widgets. |
+| 1.3 | Ownership: domain lead per domain, Data Product Owner per product | Planned | From the register, `nextdata/spec.py` and the onboarding repository's `domain-owners.yaml`; display names only (user decision 2026-11-20). |
+| 1.4 | "Deployments per week" definition | Planned | User decision 2026-11-20: keep counting deployment runs (each install of a version in Dev, Validation or Production), fix the wording. The roadmap's "PRs / merges between branches" is not what is counted. |
+| 1.5 | Hexagon "hive" cluster visual | Planned | Readable at 100+ products. |
+| 1.6 | "In Development" banner | Planned | Every page. |
+| 1.7 | Data product interaction map | Planned | Cross-domain links visually distinct. |
+| 1.8 | Dependency parsing from repository spec files | Planned | Unparseable specs flagged, not skipped. |
+| 1b.1 | Classification filters: GxP, confidentiality, data integrity, product type | Fast-follow | All seven spec classification kinds are already read; confidentiality keeps the spec codes C1–C4 (user decision 2026-11-20). |
+| 1b.2 | Product type breakdown per domain | Fast-follow | |
+| 2.1 | Anonymized consumption metrics | Deferred | Until telemetry can filter out bots. |
+| 2.2 | Runtime query tracking | Deferred | Until stable telemetry pipelines exist. |
+| 2.3 | Infrastructure cost tracking | Deferred | Until the central FinOps data product is released. |
+| 2.4 | Target delivery dates and milestones | Deferred | Until an automated milestone source exists. |
+
+Out of scope: scraping Jira tickets and auditing granular checklists.
+
+## Roadmap decisions
+
+Logged by the Product Owner at the end of each `/deliver` item.
+
+| Date | Item | Decision | Dissent (Critic) | Lowest-confidence reflection | Test result |
+| --- | --- | --- | --- | --- | --- |
+
 ## Open items
 
 | Item | Owner | Note |
