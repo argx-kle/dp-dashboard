@@ -1,0 +1,103 @@
+"""AT-PUB: dp publish puts only signed-off weeks on the CDP app, on a branch, never straight to main."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+
+import pytest
+from click.testing import CliRunner
+
+from dp.cli import main
+from pipeline.inject import escape_for_script
+from pipeline.publish import PACK_PATH, PublishError, prepare, read_snapshot
+
+
+def _pack(path, week, status="approved", by="Program lead", extra=""):
+    sign = {"status": status} if status == "draft" else {"status": status, "approvedBy": by, "approvedAt": "2026-11-20T10:00:00+00:00"}
+    snapshot = escape_for_script(json.dumps({"weekId": week, "signOff": sign, "note": "</script> " + extra}))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f'<!doctype html><html><body><script type="application/json" id="snapshot">{snapshot}</script></body></html>', encoding="utf-8")
+    return path
+
+
+def _run(*args, cwd=None):
+    subprocess.run(list(args), cwd=cwd, check=True, capture_output=True)
+
+
+@pytest.fixture
+def app_remote(tmp_path, monkeypatch):
+    """A bare repository standing in for the CDP app, whose main serves a signed-off 2026-W46."""
+    for var in ("GIT_AUTHOR_NAME", "GIT_COMMITTER_NAME"):
+        monkeypatch.setenv(var, "Test")
+    for var in ("GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"):
+        monkeypatch.setenv(var, "test@example.com")
+    src = tmp_path / "src"
+    _run("git", "init", "--quiet", "-b", "main", str(src))
+    _pack(src / PACK_PATH, "2026-W46")
+    _run("git", "add", "-A", cwd=src)
+    _run("git", "commit", "--quiet", "-m", "W46", cwd=src)
+    bare = tmp_path / "app.git"
+    _run("git", "clone", "--quiet", "--bare", str(src), str(bare))
+    return str(bare)
+
+
+def test_at_pub_01_signed_off_week_is_committed_on_its_own_branch(tmp_path, app_remote):
+    pack = _pack(tmp_path / "out" / "2026-W47" / "index.html", "2026-W47")
+    checkout = tmp_path / "checkout"
+    prep = prepare(pack, "2026-W47", checkout, app_remote)
+    assert prep.changed and prep.branch == "publish/2026-W47" and prep.live_week == "2026-W46"
+    assert read_snapshot(checkout / PACK_PATH)["weekId"] == "2026-W47"
+    head = subprocess.run(["git", "-C", str(checkout), "log", "-1", "--format=%s%n%b"], capture_output=True, text=True).stdout
+    assert "Publish 2026-W47" in head and "Program lead" in head
+    # main of the app is untouched until someone merges the pull request
+    remote_main = subprocess.run(["git", "-C", app_remote, "show", f"main:{PACK_PATH.as_posix()}"], capture_output=True, text=True).stdout
+    assert "2026-W46" in remote_main
+
+
+def test_at_pub_02_drafts_templates_and_wrong_weeks_never_go_live(tmp_path, app_remote):
+    checkout = tmp_path / "checkout"
+    draft = _pack(tmp_path / "draft.html", "2026-W47", status="draft")
+    with pytest.raises(PublishError, match="draft"):
+        prepare(draft, "2026-W47", checkout, app_remote)
+    template = tmp_path / "template.html"
+    template.write_text('<script type="application/json" id="snapshot">{}</script>', encoding="utf-8")
+    with pytest.raises(PublishError, match="empty"):
+        prepare(template, None, checkout, app_remote)
+    other = _pack(tmp_path / "other.html", "2026-W45")
+    with pytest.raises(PublishError, match="not 2026-W47"):
+        prepare(other, "2026-W47", checkout, app_remote)
+    assert not checkout.exists()  # refused before anything was cloned
+
+
+def test_at_pub_03_an_older_week_or_the_demo_never_replaces_a_newer_signed_off_week_without_force(tmp_path, app_remote):
+    checkout = tmp_path / "checkout"
+    older = _pack(tmp_path / "older.html", "2026-W45")
+    with pytest.raises(PublishError, match="newer than 2026-W45"):
+        prepare(older, "2026-W45", checkout, app_remote)
+    demo = _pack(tmp_path / "demo.html", "2026-W47", status="draft")
+    with pytest.raises(PublishError, match="demo would replace"):
+        prepare(demo, None, checkout, app_remote, demo=True)
+    prep = prepare(demo, None, checkout, app_remote, demo=True, force=True)
+    assert prep.changed and prep.branch == "publish/demo-2026-W47"
+
+
+def test_at_pub_04_republishing_the_live_week_changes_nothing(tmp_path, app_remote):
+    checkout = tmp_path / "checkout"
+    live = subprocess.run(["git", "-C", app_remote, "show", f"main:{PACK_PATH.as_posix()}"], capture_output=True, text=True).stdout
+    same = tmp_path / "same.html"
+    same.write_text(live, encoding="utf-8", newline="")
+    prep = prepare(same, "2026-W46", checkout, app_remote)
+    assert not prep.changed
+    # a second run reuses the local copy
+    newer = _pack(tmp_path / "w47.html", "2026-W47")
+    assert prepare(newer, "2026-W47", checkout, app_remote).changed
+
+
+def test_at_pub_05_cli_needs_a_week_and_refuses_a_draft(tmp_path):
+    runner = CliRunner()
+    res = runner.invoke(main, ["publish"])
+    assert res.exit_code != 0 and "--week" in res.output
+    _pack(tmp_path / "out" / "2026-W47" / "index.html", "2026-W47", status="draft")
+    res = runner.invoke(main, ["publish", "--week", "2026-W47", "--out", str(tmp_path / "out"), "--checkout", str(tmp_path / "co")])
+    assert res.exit_code == 1 and "Not published" in res.output and "dp approve" in res.output

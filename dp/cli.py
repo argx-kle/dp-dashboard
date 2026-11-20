@@ -1,4 +1,4 @@
-"""dp: fetch-github, check, build, preview, approve."""
+"""dp: fetch-github, check, build, preview, approve, publish."""
 
 from __future__ import annotations
 
@@ -125,6 +125,41 @@ def fetch_github(inbox: Path, check_only: bool, repos: tuple[str, ...], workers:
         click.echo(f"  {t:<22}{len(result.tables[t]):>6} rows")
     if result.issues:
         click.echo(f"{len(result.issues)} requests were unavailable; see {folder / 'issues.csv'} (affected values are blank)")
+
+
+@main.command()
+@click.option("--week", default=None, help="The signed-off week to publish, e.g. 2026-W48")
+@click.option("--demo", is_flag=True, help="Publish demo/index.html (the made-up showcase) instead, to preview the design")
+@click.option("--dry-run", is_flag=True, help="Prepare the commit in the local copy only; push nothing")
+@click.option("--force", is_flag=True, help="Replace a newer signed-off week (or a signed-off week with the demo)")
+@click.option("--out", type=click.Path(path_type=Path), default=Path("out"), show_default=True)
+@click.option("--app-repo", default=None, help="The CDP app repository (default: argenxDataAI/cdp-apps-tech-delivery-dashboard)")
+@click.option("--checkout", type=click.Path(path_type=Path), default=Path(".publish") / "cdp-app", show_default=True, help="Local copy of the CDP app")
+def publish(week: str | None, demo: bool, dry_run: bool, force: bool, out: Path, app_repo: str | None, checkout: Path) -> None:
+    """Open a pull request that puts a signed-off week live on the CDP app."""
+    from pipeline.publish import APP_REPO, PublishError, prepare, push_and_open_pr
+
+    if not demo and not week:
+        raise click.UsageError("Give --week, or --demo")
+    if week:
+        parse_week(week)
+    repo = app_repo or APP_REPO
+    pack = Path("demo") / "index.html" if demo else out / week / "index.html"
+    try:
+        prep = prepare(pack, week, checkout, f"https://github.com/{repo}.git", demo=demo, force=force)
+        click.echo(f"dp publish · {pack} -> {repo} · live now: {prep.live_week or 'nothing'}")
+        if not prep.changed:
+            click.echo(f"{prep.week} is already the live pack; nothing to publish.")
+            return
+        if dry_run:
+            click.echo(f"Dry run: committed on {prep.branch} in {prep.checkout}; nothing pushed.")
+            return
+        url = push_and_open_pr(prep, repo)
+    except PublishError as exc:
+        click.echo(f"Not published: {exc}")
+        sys.exit(1)
+    click.echo(f"Pull request: {url}")
+    click.echo("Merging it deploys the pack (the CDP app's checks run first).")
 
 
 @main.command()

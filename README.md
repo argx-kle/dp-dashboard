@@ -50,10 +50,13 @@ dp check   --inbox inbox                          # read and validate the files;
 dp build   --inbox inbox --week 2026-W43          # draft pack in out/2026-W43/
 dp preview --week 2026-W43                        # open the draft in the browser
 dp approve --week 2026-W43 --by "Program lead"    # sign off: the footer shows who signed, the snapshot is kept in state/
+dp publish --week 2026-W43                        # open a pull request that puts the signed-off week live on the CDP app
 ```
 
 - `dp build` refuses to write a dashboard while any blocker exists. `dq-report.html` lists every problem with file, row and URN.
 - `dp approve` refuses if the inbox changed after the draft was built. Approved weeks in `state/` give the next week its "what changed" lines and the plan-slip history, so keep `state/` between runs.
+
+**Publishing to the CDP app.** The dashboard is served at `tech-delivery-dashboard-prod.argenx.io` (Okta sign-in) by `argenxDataAI/cdp-apps-tech-delivery-dashboard`, which serves one file, `app/pack/index.html`, and deploys every merge to its `main`. `dp publish --week <week>` checks the week is signed off, copies `out/<week>/index.html` there on a branch `publish/<week>` (in a local copy under `.publish/`, ignored by git), pushes the branch and opens the pull request; merging it deploys. It refuses a draft, a pack of another week, and an older week than the live one. `--dry-run` prepares the commit without pushing; `--demo` publishes `demo/index.html` (made-up values) to preview the design, and needs `--force` once a signed-off week is live. It uses the same GitHub CLI login as `dp fetch-github`. In the CDP app repository, everything outside `app/` belongs to the CDP platform: leave it alone, and do not use the app builder's publish, which replaces `app/` wholesale.
 - `dp --help` and `dp <command> --help` list every option.
 
 **GitHub connection.** `dp fetch-github` reads every `*-dp-*` repository of the `argenxDataAI` org (set in `registry/platform.yaml`), with its deployments and the classification terms linked in its `nextdata/spec.py` (product type, data classification and the rest of the data control framework), and only ever reads: the session refuses anything but GET requests and GraphQL queries. Once:
@@ -109,8 +112,8 @@ The end-to-end tests need the template and the test browser (`sh scripts/setup.s
 
 | Path | What |
 | --- | --- |
-| `dp/` | The `dp` command (fetch-github, check, build, preview, approve). |
-| `pipeline/` | Readers, lifecycle, data-quality checks, metric and flag functions, snapshot assembly, the data-quality report, the GitHub extract (`github_fetch.py`). |
+| `dp/` | The `dp` command (fetch-github, check, build, preview, approve, publish). |
+| `pipeline/` | Readers, lifecycle, data-quality checks, metric and flag functions, snapshot assembly, the data-quality report, the GitHub extract (`github_fetch.py`), publishing to the CDP app (`publish.py`). |
 | `registry/` | Metrics, flags, comment screening, domains, the product-to-domain map and the platform rules, as YAML. |
 | `schema/` | The snapshot contract between the pipeline and the app. |
 | `app/` | The one-file dashboard: React, TypeScript and Vite, built into `app/dist/template.html`. |

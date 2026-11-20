@@ -16,6 +16,7 @@ app/dist/
 inbox/
 state/
 out/
+.publish/
 
 # OS / editor
 .DS_Store

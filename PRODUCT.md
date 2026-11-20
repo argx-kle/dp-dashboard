@@ -23,7 +23,7 @@ The view is built from facts recorded in the product register and source systems
 
 ## Operating Context
 
-- Weekly cycle: DPOs update the register Mon to Wed; the program team runs `dp check` and `dp build` on Thursday; the program lead reviews and runs `dp approve` on Friday; the signed-off `index.html`, with its "what changed" lines, goes to the executive Teams channel. A one-page PDF export is planned but not built.
+- Weekly cycle: DPOs update the register Mon to Wed; the program team runs `dp check` and `dp build` on Thursday; the program lead reviews and runs `dp approve` on Friday; `dp publish` opens the pull request that puts the signed-off `index.html`, with its "what changed" lines, on the CDP app (`tech-delivery-dashboard-prod.argenx.io`, behind Okta), and merging it deploys. A one-page PDF export is planned but not built.
 - Release 1 is a single HTML file opened locally (no server); Release 2 hosts the same file behind Entra ID sign-in.
 - Drill-down questions in the meeting are answered from the same file: domain view, product list, product detail.
 
