@@ -20,6 +20,7 @@ dependencies = [
 dev = [
   "pytest>=8.2",
   "playwright>=1.45",
+  "fonttools[woff]>=4.50",  # scripts/subset_fonts.py, tests/acceptance/test_fonts.py
 ]
 
 [project.scripts]

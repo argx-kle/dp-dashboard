@@ -9,6 +9,7 @@
   font-style: normal;
   font-display: swap;
 }
+/* Subset to the characters set in it ("Delivery"): scripts/subset_fonts.py, guarded by tests/acceptance/test_fonts.py */
 @font-face {
   font-family: "Inria Serif";
   src: url("../assets/fonts/InriaSerif-Italic.woff2") format("woff2");

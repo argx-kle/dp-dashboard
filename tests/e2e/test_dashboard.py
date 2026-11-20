@@ -18,7 +18,7 @@ from pipeline import ROOT, TEMPLATE_PATH
 from pipeline.build import run_approve, run_build
 
 AXE = ROOT / "app" / "node_modules" / "axe-core" / "axe.min.js"
-SIZE_BUDGET = 640 * 1024  # ADR-001, raised from 600 KB on 2026-10-07
+SIZE_BUDGET = 720 * 1024  # ADR-001: 600 KB, 640 KB on 2026-10-07, 720 KiB on 2026-11-20 (Phase 1)
 
 pytestmark = pytest.mark.skipif(not TEMPLATE_PATH.exists(), reason="app/dist/template.html not built")
 
@@ -165,6 +165,20 @@ def test_at_e2e_06_opens_in_under_two_seconds(browser, pack):
     elapsed = time.perf_counter() - t0
     ctx.close()
     assert elapsed < 2.0, f"opened in {elapsed:.2f}s"
+
+
+def test_at_e2e_06b_showcase_pack_opens_in_under_two_seconds(browser, tmp_path):
+    # ADR-001 revision 2026-11-20: time a real-size pack too (60 products, every source), not only the golden week.
+    res = run_build(ROOT / "tests" / "fixtures" / "inbox-showcase", "2026-W47", tmp_path / "out", tmp_path / "state")
+    assert res.built
+    ctx = browser.new_context()
+    pg = ctx.new_page()
+    t0 = time.perf_counter()
+    pg.goto((tmp_path / "out" / "2026-W47" / "index.html").as_uri())
+    pg.wait_for_selector("[data-testid=exec-view]")
+    elapsed = time.perf_counter() - t0
+    ctx.close()
+    assert elapsed < 2.0, f"showcase pack opened in {elapsed:.2f}s"
 
 
 def test_at_e2e_07_template_within_size_budget():

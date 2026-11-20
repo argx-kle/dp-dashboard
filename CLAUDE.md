@@ -7,7 +7,8 @@ self-contained `index.html`; React app in `app/`. Start with `README.md`, `PRODU
 
 - Setup once: see README "On Windows"; activate with `source .venv/Scripts/activate`.
 - Tests: `python -m pytest -q tests --ignore=tests/e2e`; `cd app && npm test`; e2e: `cd app && npm run build`, then
-  `python -m pytest -q tests/e2e`.
+  `python -m pytest -q tests/e2e`. The e2e browser installs behind the corporate proxy with
+  `NODE_OPTIONS=--use-system-ca python -m playwright install chromium-headless-shell`.
 - Build a pack: `dp build --inbox tests/fixtures/inbox-golden --week 2026-W41`; real data: `dp fetch-github`, `dp check`,
   `dp build`, `dp approve`, `dp publish --week <week>` (see README).
 - Contract change: edit `schema/snapshot.schema.json` + `pipeline/contracts.py`, then `cd app && npm run gen:types`.
