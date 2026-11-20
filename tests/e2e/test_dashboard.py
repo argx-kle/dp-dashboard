@@ -677,3 +677,103 @@ def test_at_e2e_37_platform_views_fit_a_phone(browser, nogates_pack, route):
     pg.wait_for_selector("main [data-testid]")
     assert pg.evaluate("document.documentElement.scrollWidth") <= 390, route
     ctx.close()
+
+
+# --- 1.6 Development banner: every route, both modes, projector and phone width -------------------------------
+
+BANNER_TEXT = "In development. Views and definitions can change."
+BANNER_ROUTES = ["#/", "#/products", "#/products/nxd:dp-ops-crmsys", "#/domain/hcp", "#/delivery", "#/definitions", "#/nowhere"]
+
+
+@pytest.mark.parametrize("viewport", [(1400, 900), (390, 844)], ids=["1400", "390"])
+@pytest.mark.parametrize("mode", ["gates", "nogates"])
+@pytest.mark.parametrize("route", BANNER_ROUTES)
+def test_at_e2e_39_dev_banner_on_every_route(request, browser, mode, route, viewport):
+    pack_dir = request.getfixturevalue("github_pack" if mode == "gates" else "nogates_pack")
+    width, height = viewport
+    ctx = browser.new_context(viewport={"width": width, "height": height}, reduced_motion="reduce")
+    pg = ctx.new_page()
+    pg.goto((pack_dir / "out" / WEEK / "index.html").as_uri() + route)
+    pg.wait_for_selector("main [data-testid], main h1")
+    banner = pg.locator("[data-testid=dev-banner]")
+    assert banner.count() == 1
+    assert banner.is_visible()
+    assert banner.inner_text().strip() == BANNER_TEXT
+    box = banner.bounding_box()
+    header = pg.locator("header").bounding_box()
+    assert abs(box["y"]) <= 0.5, f"banner not at the top: {box}"
+    assert box["y"] + box["height"] <= header["y"] + 0.5, "banner sits above the header"
+    assert box["height"] <= 40, f"banner wraps to more than one line: {box['height']} px"
+    assert pg.evaluate("document.documentElement.scrollWidth") <= width, route
+    ctx.close()
+
+
+@pytest.mark.parametrize("width", [390, 1400])
+def test_at_e2e_40_platform_jump_clears_the_sticky_header(browser, github_pack, width):
+    ctx = browser.new_context(viewport={"width": width, "height": 844}, reduced_motion="reduce")
+    pg = ctx.new_page()
+    pg.goto((github_pack / "out" / WEEK / "index.html").as_uri() + "#/products/nxd:dp-ops-crmsys")
+    pg.click("[data-testid=platform-jump]")
+    pg.wait_for_timeout(200)
+    assert pg.evaluate("window.scrollY") > 0
+    top = pg.eval_on_selector("#platform-h", "e => e.getBoundingClientRect().top")
+    bottom = pg.eval_on_selector("header", "e => e.getBoundingClientRect().bottom")
+    assert top >= bottom, f"heading at {top} px hides under the header ending at {bottom} px"
+    ctx.close()
+
+
+def test_at_e2e_41_dev_banner_on_the_no_data_screen(browser):
+    """The bare template has no snapshot: the no-data screen still carries the banner, first in the page."""
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
+    pg = ctx.new_page()
+    pg.goto(TEMPLATE_PATH.as_uri())
+    pg.wait_for_selector("main h1")
+    assert pg.inner_text("main h1") == "This dashboard has no data"
+    banner = pg.locator("[data-testid=dev-banner]")
+    assert banner.count() == 1 and banner.is_visible()
+    assert banner.inner_text().strip() == BANNER_TEXT
+    assert banner.bounding_box()["y"] <= 0.5
+    ctx.close()
+
+
+@pytest.mark.parametrize("mode", ["gates", "nogates"])
+def test_at_e2e_42_dev_banner_prints_and_scrolls_away(request, browser, mode):
+    """Not sticky (it leaves the screen on scroll, the header stays at the top) and kept in print, light palette."""
+    pack_dir = request.getfixturevalue("github_pack" if mode == "gates" else "nogates_pack")
+    ctx = browser.new_context(viewport={"width": 1400, "height": 700}, reduced_motion="reduce")
+    pg = ctx.new_page()
+    pg.goto((pack_dir / "out" / WEEK / "index.html").as_uri() + "#/")
+    pg.wait_for_selector("[data-testid=exec-view]")
+    pg.evaluate("window.scrollTo(0, 400)")
+    pg.wait_for_timeout(100)
+    top = pg.eval_on_selector("[data-testid=dev-banner]", "e => e.getBoundingClientRect().bottom")
+    assert top <= 0, f"banner still on screen after scrolling: bottom at {top} px"
+    assert abs(pg.eval_on_selector("header", "e => e.getBoundingClientRect().top")) <= 0.5
+    pg.evaluate("window.scrollTo(0, 0)")
+    pg.emulate_media(media="print")
+    style = pg.eval_on_selector(
+        "[data-testid=dev-banner]",
+        "e => { const c = getComputedStyle(e); return {display: c.display, position: c.position, color: c.color, h: e.getBoundingClientRect().height}; }",
+    )
+    assert style["display"] != "none" and style["h"] > 0, style
+    assert style["position"] == "static", style
+    assert style["color"] == "rgb(0, 40, 52)", f"banner text not in the print ink: {style}"
+    ctx.close()
+
+
+@pytest.mark.parametrize("width", [320, 640])
+def test_at_e2e_43_dev_banner_wraps_without_overflow(browser, nogates_pack, width):
+    """At 320 px, and 640 px at 200% zoom (both 320 CSS px wide), the banner wraps inside the page and stays whole."""
+    ctx = browser.new_context(viewport={"width": width, "height": 800}, reduced_motion="reduce")
+    pg = ctx.new_page()
+    pg.goto((nogates_pack / "out" / WEEK / "index.html").as_uri() + "#/")
+    pg.wait_for_selector("[data-testid=exec-view]")
+    if width == 640:
+        pg.add_style_tag(content="html { zoom: 2 }")
+    m = pg.eval_on_selector(
+        "[data-testid=dev-banner]",
+        "e => ({sw: e.scrollWidth, cw: e.clientWidth, sh: e.scrollHeight, ch: e.clientHeight, text: e.innerText.trim()})",
+    )
+    assert m["text"] == BANNER_TEXT
+    assert m["sw"] <= m["cw"] and m["sh"] <= m["ch"], f"banner text clipped or overflowing: {m}"
+    ctx.close()

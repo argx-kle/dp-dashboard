@@ -4,6 +4,7 @@ import { FocusProvider } from '@/lib/focus';
 import { loadSnapshot } from '@/lib/snapshot';
 import { useRoute } from '@/lib/router';
 import type { Snapshot } from '@/types/snapshot';
+import DevBanner from '@/components/DevBanner';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ExecView from '@/views/ExecView';
@@ -21,10 +22,13 @@ export default function App() {
   }, []);
   if (error) {
     return (
-      <main className="mx-auto max-w-xl px-6 py-20">
-        <h1 className="text-title font-semibold text-ink">This dashboard has no data</h1>
-        <p className="mt-3 text-lead text-ink-2">{error}</p>
-      </main>
+      <>
+        <DevBanner />
+        <main className="mx-auto max-w-xl px-6 py-20">
+          <h1 className="text-title font-semibold text-ink">This dashboard has no data</h1>
+          <p className="mt-3 text-lead text-ink-2">{error}</p>
+        </main>
+      </>
     );
   }
   if (!snapshot) return <div className="min-h-screen bg-bg" aria-busy="true" />;
@@ -37,10 +41,11 @@ export default function App() {
   );
 }
 
-function Shell() {
+export function Shell() {
   const route = useRoute();
   return (
     <div className="min-h-screen">
+      <DevBanner />
       <Header route={route} />
       <main className="mx-auto max-w-[1440px] px-6 pt-8 lg:px-10" id="main">
         {route.view === 'exec' && <ExecView params={route.params} />}

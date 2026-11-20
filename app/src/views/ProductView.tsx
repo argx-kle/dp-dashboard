@@ -28,6 +28,15 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 }
 
 
+/* Jump to "On the platform" and leave its heading 16 px below the sticky header (measured now: it wraps at phone width). */
+function jumpToPlatform() {
+  const heading = document.getElementById('platform-h');
+  if (!heading) return;
+  const header = document.querySelector('header');
+  const offset = (header?.getBoundingClientRect().height ?? 0) + 16;
+  window.scrollTo({ top: window.scrollY + heading.getBoundingClientRect().top - offset });
+}
+
 /* NextData deployments, and the data control framework classification linked in the repository's spec. */
 function PlatformFacts({ product: p }: { product: ProductRow }) {
   const s = useSnapshot();
@@ -432,7 +441,8 @@ export default function ProductView({ urn }: { urn: string }) {
             {p.nextdata || p.github ? (
               <button
                 type="button"
-                onClick={() => document.getElementById('platform-h')?.scrollIntoView({ block: 'start' })}
+                onClick={jumpToPlatform}
+                data-testid="platform-jump"
                 className="cursor-pointer text-left text-link underline decoration-1 underline-offset-[3px] hover:text-clear"
               >
                 {platformSummary(s, p)}

@@ -33,7 +33,7 @@ The view is built from facts recorded in the product register and source systems
 - Views: executive overview, domain view, product list, product detail, delivery (when the GitHub extract is in the inbox), definitions.
 - Headline metrics (leadership-agreed): certified this quarter vs target, median time to production (G1→G4), median time to first consumer, median active users per live product. Medians show n; self-reported values are labelled; nulls show "—" with a reason.
 - Flags: Behind (domain), Overdue, Slipping, No DPO, Not updated, Unused, Pending URN. Health is judged per domain: a pace forecast against the quarter target (Ahead, On track, Behind, Off track; ADR-003). Products show their lifecycle stage; their flag-derived signal only ranks the Needs attention list.
-- Print stylesheet fits the executive overview on one A4 landscape page.
+- Print stylesheet: goal is the executive overview on one A4 landscape page; measured 2026-11-20 it takes 4 to 5 pages (roadmap 1.2 restores the goal).
 - Made-up values only in the repository; real inbox files are opened only by people.
 - Out of scope: gate checklists, rule-level validation detail, editing data in the app.
 

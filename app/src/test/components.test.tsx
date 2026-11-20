@@ -24,6 +24,8 @@ import DefinitionsView from '@/views/DefinitionsView';
 import DeliveryView, { DeliveryHealth, DeliverySummary } from '@/views/DeliveryView';
 import { filterProducts } from '@/lib/select';
 import Header from '@/components/Header';
+import { Shell } from '@/App';
+import { DEV_BANNER_TEXT } from '@/components/DevBanner';
 import { PlatformMark } from '@/components/StageMark';
 import { failingProducts, hasGates, platformStage, platformStages } from '@/lib/platform';
 import type { Snapshot } from '@/types/snapshot';
@@ -446,6 +448,48 @@ describe('Header notice', () => {
     cleanup();
     wrap(<Header route={{ view: 'exec' } as never} />);
     expect(screen.queryByTestId('notice')).toBeNull();
+  });
+});
+
+describe('Development banner', () => {
+  const shellAt = (hash: string, snap: Snapshot) => {
+    window.location.hash = hash;
+    return wrap(<Shell />, snap);
+  };
+  const expectBannerFirst = () => {
+    const banner = screen.getByTestId('dev-banner');
+    expect(banner).toHaveTextContent(/^In development\. Views and definitions can change\.$/);
+    expect(banner.textContent).toBe(DEV_BANNER_TEXT);
+    expect(banner.tagName).toBe('ASIDE');
+    expect(banner).toHaveAttribute('aria-label', 'Development status');
+    expect(banner.className).not.toMatch(/sticky|no-print|red/);
+    expect(banner.querySelector('button, svg')).toBeNull(); // no close control, no icon
+    const header = screen.getByRole('banner');
+    expect(banner.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    return banner;
+  };
+  it('sits above the header with gates, without gates and on an unknown address', () => {
+    for (const [hash, snap] of [
+      ['#/', gs],
+      ['#/', ng],
+      ['#/nowhere', s],
+    ] as const) {
+      shellAt(hash, snap);
+      expectBannerFirst();
+      expect(screen.getAllByTestId('dev-banner')).toHaveLength(1);
+      cleanup();
+    }
+    shellAt('#/nowhere', s);
+    expect(screen.getByText('Nothing at this address')).toBeInTheDocument();
+    cleanup();
+    window.location.hash = '';
+  });
+  it('shows together with the build notice', () => {
+    shellAt('#/', { ...s, notice: 'Scenario: register values are illustrative' } as Snapshot);
+    expectBannerFirst();
+    expect(screen.getByTestId('notice')).toHaveTextContent('Scenario: register values are illustrative');
+    cleanup();
+    window.location.hash = '';
   });
 });
 

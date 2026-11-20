@@ -45,7 +45,7 @@ manual data; no individual-level tracking; ship early behind a clear "In Develop
 | 1.3 | Ownership: domain lead per domain, Data Product Owner per product | Planned | From the register, `nextdata/spec.py` and the onboarding repository's `domain-owners.yaml`; display names only (user decision 2026-11-20). |
 | 1.4 | "Deployments per week" definition | Planned | User decision 2026-11-20: keep counting deployment runs (each install of a version in Dev, Validation or Production), fix the wording. The roadmap's "PRs / merges between branches" is not what is counted. |
 | 1.5 | Hexagon "hive" cluster visual | Planned | Readable at 100+ products. |
-| 1.6 | "In Development" banner | Planned | Every page. |
+| 1.6 | "In Development" banner | Done 2026-11-20 | Every page; non-sticky; release condition for sharing in Open items. |
 | 1.7 | Data product interaction map | Planned | Cross-domain links visually distinct. |
 | 1.8 | Dependency parsing from repository spec files | Planned | Unparseable specs flagged, not skipped. |
 | 1b.1 | Classification filters: GxP, confidentiality, data integrity, product type | Fast-follow | All seven spec classification kinds are already read; confidentiality keeps the spec codes C1–C4 (user decision 2026-11-20). |
@@ -63,14 +63,19 @@ Logged by the Product Owner at the end of each `/deliver` item.
 
 | Date | Item | Decision | Dissent (Critic) | Lowest-confidence reflection | Test result |
 | --- | --- | --- | --- | --- | --- |
+| 2026-11-20 | 1.6 "In Development" banner | Non-sticky strip "In development. Views and definitions can change." above the sticky header on every route and on the no-data screen, printed in the light palette, no close control; removal when the metric definitions are signed off and the CDP app is live for Data & AI leads (program lead, logged here). Sharing with Data & AI leads is a release condition, not a build criterion. Also fixes the existing jump to "On the platform", which hid the heading under the header. | The decision first gave no removal trigger (added). The one-page print claim was live guidance in three documents (corrected in this item). | Medium (Critic): whether QA's GitHub comparisons and readers can repeat the checks; (UX) the jump offset under wrapping and zoom (then tested 320–1400 px and 200% zoom). | Pass: 238 acceptance, 63 component, 98 e2e; template +527 B (629,516 of 737,280 B). Print: the overview takes 4 to 5 pages before and after; the banner adds a fifth page in platform mode. |
 | 2026-11-20 | 0 Size budget | Template budget 720 KiB (user's choice), ADR-001 revision with the layer table and open times; Inria Serif subset to "Delivery" now (−24,992 B), guarded by AT-FONT-01..03; showcase pack timed in e2e (< 2 s); each Phase 1 item reports its template delta, and an item is deferred rather than the budget raised again. | Open time and size are proven only for local `file://` opens and packs up to 1.36 MB, while Phase 1 will ship packs of about 1.45 MB or more opened through the CDP app. | Medium (Critic, Platform): the 4x-throttle margin (0.18 s) is checked once per phase, not per item; no timed open through the CDP app yet. | Pass: template 628,989 B of 737,280 B (85%); 238 acceptance, 61 component, 63 e2e. |
 
 ## Open items
 
 | Item | Owner | Note |
 | --- | --- | --- |
+| Risk (1.6): a printed overview runs to 4–5 pages and only page 1 carries the "In development" banner, so later pages circulate without the caveat. | UX (1.2) | 1.2's print test checks the page count and the caveat on every printed page. |
+| Risk (0): open time and size are proven only from `file://` and for packs up to 1.36 MB; executives open larger packs through the CDP app. | Platform | Timed CDP open per phase (ADR-001). |
+| Header tabs overflow at 320 px when the Delivery tab shows (WCAG 1.4.10, found in 1.6 testing). | UX (1.2) | In the criteria of 1.2. |
+| Release condition (1.6): share the CDP link with Data & AI leads only when their Okta assignment is confirmed and the CDP deploy works again. | Platform, program lead | |
 | Metric definitions sign-off (checkpoint H1) | PO, program lead, EDP Governance Lead | `docs/metric-definitions.md` is still a draft. |
-| PDF one-pager export | – | Not built. Until then, print the executive overview from the browser (it fits one A4 landscape page). |
+| PDF one-pager export | – | Not built. Until then, print the executive overview from the browser: it takes 4 to 5 A4 landscape pages (measured 2026-11-20), and only the first page carries the "In development" banner. A one-page print is in the criteria of 1.2. |
 | Freshness warning for inbox files | – | The definitions promised a warning for files older than 7 days (`SOURCE_STALE`); it was never built and was taken out of the definitions on 2026-10-07. Validation results already have `VAL_STALE`. |
 | Link colour | PO | Link Blue shares its hex with Data Blue (#74CBE5); see DESIGN.md. |
 | Past-quarter bars link to their products | A3 | Contract change request below (`TrendPoint.urns[]`). |
