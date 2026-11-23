@@ -9,7 +9,7 @@ import { hasGates, platformStage, platformStages } from '@/lib/platform';
 import { CloseIcon, SearchIcon } from '@/components/Icons';
 import { useSnapshot } from '@/lib/context';
 import { useDomainFilter } from '@/lib/domainFilter';
-import { domainParam, href } from '@/lib/router';
+import { href } from '@/lib/router';
 import { search, type Range } from '@/lib/search';
 import { productFields } from '@/lib/productSearch';
 import { areas, filterProducts, hasProducts } from '@/lib/select';
@@ -32,9 +32,9 @@ function Pill({ to, on, children }: { to: string; on: boolean; children: React.R
 
 export default function ProductsView({ params }: { params: URLSearchParams }) {
   const s = useSnapshot();
-  const { full } = useDomainFilter();
+  // The Shell's filter: a d that names no domain of the week is no filter, and leaves the address below.
+  const { full, id: domain } = useDomainFilter();
   const { products: filtered, chips, title } = filterProducts(s, params);
-  const domain = domainParam(params);
   const status = params.get('status') ?? undefined;
   const stage = params.get('stage') ?? undefined;
   const runtime = params.get('runtime') ?? undefined;

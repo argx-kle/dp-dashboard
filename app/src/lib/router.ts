@@ -36,10 +36,19 @@ export function domainParam(params: URLSearchParams): string | undefined {
   return params.get('d') || params.get('domain') || undefined;
 }
 
-/** The domain filter of the page on screen. */
+/* The week's domain ids, set by the Shell. A d that is not one of them (a typo, a domain no longer in the week)
+   counts as no filter everywhere: links do not carry it on. */
+let known: Set<string> | undefined;
+
+export function knownDomains(ids: string[]): void {
+  known = new Set(ids);
+}
+
+/** The domain filter of the page on screen, when it names a domain of the week. */
 function carried(): string | undefined {
   if (typeof window === 'undefined') return undefined;
-  return domainParam(parseHash(window.location.hash).params);
+  const d = domainParam(parseHash(window.location.hash).params);
+  return d && (!known || known.has(d)) ? d : undefined;
 }
 
 /** The same address with the domain filter set to id, or cleared when id is empty. */

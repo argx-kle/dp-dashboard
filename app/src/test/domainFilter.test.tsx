@@ -171,8 +171,10 @@ describe('picker and chip', () => {
     expect(picker.value).toBe('');
     const options = [...picker.options].map((o) => o.textContent);
     expect(options[0]).toBe('All domains');
-    expect(options).toContain('Unknown (no domain assigned) · 1 product, 2 repositories');
-    expect(options).toContain('HCP · 2 products, 3 repositories');
+    // One format every week, products only (repositories are a platform word).
+    expect(options).toContain('Unknown (no domain assigned) · 1 product');
+    expect(options).toContain('HCP · 2 products');
+    expect(options.every((o) => !/repositor/.test(o!))).toBe(true);
     expect(screen.queryByTestId('domain-chip')).toBeNull();
     expect(screen.queryByTestId('scope-tag')).toBeNull();
   });
@@ -183,6 +185,7 @@ describe('picker and chip', () => {
     await navigate(window.location.hash);
     expect(screen.getByTestId('domain-chip')).toHaveTextContent('Showing: HCP');
     expect((screen.getByLabelText('Domain') as HTMLSelectElement).value).toBe('hcp');
+    expect(screen.getByTestId('domain-picker')).toHaveAccessibleName('Domain');
     for (const tab of ['exec', 'products', 'delivery', 'definitions']) expect(parseHash(screen.getByTestId(`nav-${tab}`).getAttribute('href')!).params.get('d')).toBe('hcp');
     expect(screen.getAllByTestId('scope-tag').length).toBeGreaterThan(2);
     expect(screen.getAllByTestId('cluster-bubble')).toHaveLength(2);
@@ -227,9 +230,39 @@ describe('picker and chip', () => {
     expect(screen.getByTestId('definitions-view')).toBeTruthy();
     expect(screen.queryByTestId('scope-tag')).toBeNull();
   });
+  it('names Unknown short on the chip and in full on the headings', () => {
+    shell('#/?d=unknown', gs);
+    expect(screen.getByTestId('domain-chip')).toHaveTextContent(/^Showing: Unknown$/);
+    expect(screen.getAllByTestId('scope-tag')[0]).toHaveTextContent('Domain: Unknown (no domain assigned)');
+  });
+  it('says "no products yet" for a domain with repositories but no product', () => {
+    const noProduct = { ...gs, products: gs.products.filter((p) => p.domain !== 'unknown') } as Snapshot;
+    shell('#/', noProduct);
+    expect([...(screen.getByLabelText('Domain') as HTMLSelectElement).options].map((o) => o.textContent)).toContain('Unknown (no domain assigned) · no products yet');
+  });
+  it('Deployments per week says whose repositories it counts', () => {
+    shell('#/delivery?d=hcp', gs);
+    expect(screen.getByTestId('del-weekly-scope')).toHaveTextContent('Counted HCP repositories, all environments, any result.');
+    expect(screen.getByRole('group', { name: 'Deployments per week in counted HCP repositories, successful and other' })).toBeTruthy();
+    cleanup();
+    shell('#/delivery?d=unknown', gs);
+    expect(screen.getByTestId('del-weekly-scope')).toHaveTextContent('Counted repositories with no domain assigned');
+    cleanup();
+    shell('#/delivery?d=hcp', old);
+    expect(screen.getByTestId('del-weekly-scope')).toHaveTextContent('All counted repositories, all environments, any result.');
+  });
+  it('an empty filtered list keeps the domain and says so; an empty domain offers every domain', () => {
+    shell('#/products?d=hcp&stage=Ideation', s);
+    const keep = screen.getByRole('link', { name: 'Show all HCP products' });
+    expect(keep.getAttribute('href')).toBe('#/products?d=hcp');
+    cleanup();
+    shell('#/products?d=unknown', s);
+    expect(screen.getByRole('link', { name: 'Show all domains' }).getAttribute('href')).toBe('#/products');
+  });
   it('ignores an unknown domain id', () => {
     shell('#/?d=nowhere', s);
     expect(screen.queryByTestId('domain-chip')).toBeNull();
+    expect(href.products()).toBe('#/products'); // not carried on
     expect(screen.getAllByTestId('cluster-bubble')).toHaveLength(s.products.length);
   });
 });

@@ -14,7 +14,8 @@ import ScrollTable from '@/components/ScrollTable';
 import { ChevronDownIcon, ChevronUpIcon, SortIcon, TriangleIcon } from '@/components/Icons';
 import { useSnapshot } from '@/lib/context';
 import { fmtShort } from '@/lib/format';
-import { href } from '@/lib/router';
+import { href, withDomain } from '@/lib/router';
+import { useDomainFilter } from '@/lib/domainFilter';
 import { STATUS_ORDER, domainName } from '@/lib/select';
 import { nextSort, sortRows, type Column, type Sort } from '@/lib/table';
 import { STAGE_ORDER, gateLabel } from '@/lib/theme';
@@ -291,7 +292,7 @@ export default function ProductTable({ products, showDomain = true, compact = fa
             <td colSpan={cols.length} className="px-6 py-12 text-center text-body text-ink-3">
               {empty ?? (
                 <>
-                  No products match these filters. <a href={href.products()}>Show all products</a>.
+                  <EmptyFilter />
                 </>
               )}
             </td>
@@ -364,5 +365,24 @@ function GroupRow({ id, controls, shown, span, open, onToggle }: { id: string; c
         </div>
       </td>
     </tr>
+  );
+}
+
+/** The empty table's way out. Under the domain filter it keeps the domain and says so ("Show all HCP products"):
+    the header's clear button is the one place that drops the domain. A domain with no product at all offers that. */
+function EmptyFilter() {
+  const s = useSnapshot();
+  const { id, name } = useDomainFilter();
+  if (id && s.products.length === 0) {
+    return (
+      <>
+        No products in {name} this week. <a href={withDomain(window.location.hash, '')}>Show all domains</a>.
+      </>
+    );
+  }
+  return (
+    <>
+      No products match these filters. <a href={href.products()}>{id ? `Show all ${name} products` : 'Show all products'}</a>.
+    </>
   );
 }

@@ -91,8 +91,13 @@ export default function Header({ route }: { route: Route }) {
             Data Product <span className="font-accent font-normal italic text-clear">Delivery</span>
           </span>
         </a>
+        {/* From 1280 to 1439 px the line breaks after the week, so the domain picker fits the brand row. */}
         <span className="text-small text-ink-3" data-testid="last-updated">
-          Week of {weekOf(s.asOfDate)} · Updated <time dateTime={s.generatedAt}>{fmtDateTimeZone(s.generatedAt)}</time>
+          Week of {weekOf(s.asOfDate)}
+          <span className="xl:max-[1439px]:hidden"> · </span>
+          <span className="xl:max-[1439px]:block">
+            Updated <time dateTime={s.generatedAt}>{fmtDateTimeZone(s.generatedAt)}</time>
+          </span>
         </span>
         {s.notice && (
           <span className="max-w-[56ch] truncate rounded-full border border-line-strong px-3 py-1 text-small text-ink-2" title={s.notice} data-testid="notice">

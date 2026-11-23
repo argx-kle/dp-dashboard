@@ -214,7 +214,8 @@ export function filterProducts(s: Snapshot, params: URLSearchParams): Filter {
   }
   // The global domain filter (d) or the older Products parameter (domain). On a filtered page the snapshot is
   // already one domain (domainSnapshot); this still names it in the title.
-  const domain = params.get('d') || params.get('domain');
+  const asked = params.get('d') || params.get('domain');
+  const domain = asked && domainById(s, asked) ? asked : null; // an unknown domain is no filter, as in the Shell
   if (domain) {
     products = products.filter((p) => p.domain === domain);
     chips.push({ key: 'domain', label: domainLabel(s, domain) });

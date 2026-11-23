@@ -12,6 +12,7 @@ import ScrollTable from '@/components/ScrollTable';
 import { ScopeTag } from '@/components/DomainFilter';
 import { useSnapshot } from '@/lib/context';
 import { useDomainFilter } from '@/lib/domainFilter';
+import { isUnknownDomain } from '@/lib/select';
 import { fmtDateTimeZone, fmtShort, fmtValue, plural } from '@/lib/format';
 import { href } from '@/lib/router';
 import { C, SIGNALS } from '@/lib/theme';
@@ -193,7 +194,7 @@ export function DeliverySummary({ link = false }: { link?: boolean }) {
 }
 
 /* Deployments per week, stacked succeeded / failed, production successes marked above the bar. */
-function WeeklyChart({ weeks }: { weeks: DeliveryWeek[] }) {
+function WeeklyChart({ weeks, scope }: { weeks: DeliveryWeek[]; scope: string }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const H = 220;
@@ -209,7 +210,7 @@ function WeeklyChart({ weeks }: { weeks: DeliveryWeek[] }) {
   const w = hover === null ? null : weeks[hover];
   return (
     <div ref={ref} className="relative">
-      <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} className="block" role="group" aria-label="Deployments per week in all counted repositories, successful and other">
+      <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} className="block" role="group" aria-label={`Deployments per week in ${scope}, successful and other`}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke={C.line} />
@@ -259,13 +260,24 @@ function WeeklyChart({ weeks }: { weeks: DeliveryWeek[] }) {
   );
 }
 
+/** Which repositories a delivery figure counts: all of them, or, under the domain filter (with a domain split), the
+    domain's. */
+function useRepoScope(): string {
+  const { id, name, split, full } = useDomainFilter();
+  if (!id || !split) return 'all counted repositories';
+  const d = full.domains.find((x) => x.id === id);
+  return d && isUnknownDomain(d) ? 'counted repositories with no domain assigned' : `counted ${name} repositories`;
+}
+
 function Weekly({ d }: { d: Delivery }) {
+  const scope = useRepoScope();
+  const Scope = scope.charAt(0).toUpperCase() + scope.slice(1);
   return (
     <section aria-labelledby="del-weekly-h" className="rounded-panel border border-line bg-panel p-6" data-testid="del-weekly">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <div>
           <h2 id="del-weekly-h" className="text-heading font-semibold text-ink">Deployments per week<ScopeTag delivery className="ml-1 align-middle" /></h2>
-          <p className="mt-1 text-small text-ink-3" data-testid="del-weekly-scope">All counted repositories, all environments, any result.</p>
+          <p className="mt-1 text-small text-ink-3" data-testid="del-weekly-scope">{Scope}, all environments, any result.</p>
         </div>
         <ul className="m-0 flex list-none flex-wrap gap-4 p-0 text-small text-ink-2">
           <li className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: OK }} />Successful</li>
@@ -274,11 +286,11 @@ function Weekly({ d }: { d: Delivery }) {
         </ul>
       </div>
       <div className="mt-4">
-        <WeeklyChart weeks={d.weekly} />
+        <WeeklyChart weeks={d.weekly} scope={scope} />
       </div>
       <div className="sr-only">
         <table>
-          <caption>Deployments per week, all counted repositories</caption>
+          <caption>Deployments per week, {scope}</caption>
           <thead><tr><th>Week</th><th>Deployments</th><th>Successful</th><th>Successful in production</th></tr></thead>
           <tbody>{d.weekly.map((w) => <tr key={w.week}><td>Week of {fmtShort(w.start)}</td><td>{w.deploys}</td><td>{w.succeeded}</td><td>{w.prodSuccess}</td></tr>)}</tbody>
         </table>

@@ -3,8 +3,8 @@ import { SnapshotContext, useSnapshot } from '@/lib/context';
 import { DomainFilterContext, type DomainFilter } from '@/lib/domainFilter';
 import { FocusProvider } from '@/lib/focus';
 import { loadSnapshot } from '@/lib/snapshot';
-import { domainParam, useRoute } from '@/lib/router';
-import { domainById, domainLabel, domainSnapshot } from '@/lib/select';
+import { domainParam, href, knownDomains, useRoute } from '@/lib/router';
+import { domainById, domainLabel, domainName, domainSnapshot } from '@/lib/select';
 import type { Snapshot } from '@/types/snapshot';
 import DevBanner from '@/components/DevBanner';
 import Header from '@/components/Header';
@@ -51,9 +51,10 @@ const FILTERED = new Set(['exec', 'products', 'delivery']);
 export function Shell() {
   const route = useRoute();
   const full = useSnapshot();
+  knownDomains(full.domains.map((d) => d.id)); // before any link on the page is built
   const asked = domainParam(route.params);
   const id = asked && domainById(full, asked) ? asked : undefined;
-  const filter = useMemo<DomainFilter>(() => ({ id, label: id ? domainLabel(full, id) : undefined, full, split: !!full.delivery?.byDomain }), [full, id]);
+  const filter = useMemo<DomainFilter>(() => ({ id, label: id ? domainLabel(full, id) : undefined, name: id ? domainName(full, id) : undefined, full, split: !!full.delivery?.byDomain }), [full, id]);
   const view = useMemo(() => (id ? domainSnapshot(full, id) : full), [full, id]);
   return (
     <DomainFilterContext.Provider value={filter}>
@@ -72,7 +73,7 @@ export function Shell() {
               <div className="py-16">
                 <h1 className="text-title font-semibold text-ink">Nothing at this address</h1>
                 <p className="mt-2 text-lead text-ink-2">
-                  <code className="text-ink-3">{route.path}</code> is not a view. <a href="#/">Back to the executive overview</a>.
+                  <code className="text-ink-3">{route.path}</code> is not a view. <a href={href.exec()}>Back to the executive overview</a>.
                 </p>
               </div>
             )}

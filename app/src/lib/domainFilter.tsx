@@ -10,6 +10,8 @@ export interface DomainFilter {
   id?: string;
   /** Its label ("HCP", "Unknown (no domain assigned)"). */
   label?: string;
+  /** Its short name for the chip ("HCP", "Unknown"). */
+  name?: string;
   /** The whole snapshot, for the picker and for views that are not filtered. */
   full: Snapshot;
   /** The week's delivery has a per-domain split (Delivery.byDomain, from 2026-11-20). */
