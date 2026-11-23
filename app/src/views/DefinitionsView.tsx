@@ -68,9 +68,9 @@ function GateFlow() {
   );
 }
 
+/* Three states since 2026-11-23 (ADR-003 revision, roadmap 1.9); "ahead of pace" is a detail of On track. */
 const HEALTH_RULE: [Health, string][] = [
-  ['ahead', '110% or more of the expected number.'],
-  ['on-track', '90% to 109%.'],
+  ['on-track', '90% or more of the expected number. At 110% or more, or with a product live while none is due yet, the detail says "On track (ahead of pace)".'],
   ['at-risk', '70% to 89%.'],
   ['off-track', 'Below 70%.'],
   ['no-target', 'No target this quarter.'],
@@ -152,7 +152,7 @@ export default function DefinitionsView() {
           <dl className="divide-y divide-line" data-testid="deployment-defs">
             {[
               ['Deployment', 'One deployment of a repository to one environment, as GitHub records it. One GitHub Actions workflow run can make more than one deployment, one for each environment. Environments are Dev, Validation and Production on the promotion path, and other environments such as the NextData dev cluster. The result is success, failure or error; a deployment without a result is still running.'],
-              ['Deployments per week', 'Every deployment started in the week, in all environments, with any result, including those still running. On the Delivery view: all counted repositories (tooling, template and test repositories are not counted). On a product page: that product\'s repository only. Weeks run Monday to Sunday in UTC.'],
+              ['Successful deployments per week', 'The deployments started in the week whose result is success, split by the step of the promotion path where they ran: Dev, Validation and Production. Successful deployments in environments off the promotion path, such as the NextData dev cluster, show as "Other environments". Deployments that failed, ended in error or are still running are not counted; failures stay in the failure rate ("Failed, 30 days" and Deployment reliability). The steps and the other environments add up to the successful deployments of the week. On the Delivery view: all counted repositories (tooling, template and test repositories are not counted), or the repositories of the selected domain. On a product page: that product\'s repository only. Weeks run Monday to Sunday in UTC.'],
               [`Deployments, ${window} days`, `Deployments in the last ${window} days that have a result, in all environments. Deployments still running are not counted. "Failed, ${window} days" is the share of these that failed or ended in error.`],
               [`Successful deployments, ${window} days`, `Deployments in the last ${window} days whose result is success, in every environment.`],
               ['Successful production deployment', 'A deployment to Production whose result is success. "Last successful production deployment", "successful in production" and "successful production deployments ever" count only these.'],

@@ -13,7 +13,7 @@ import { fmtValue, plural, quarterEnd, quarterLabel } from '@/lib/format';
 import { healthOf, useQuarter } from '@/lib/quarter';
 import { href } from '@/lib/router';
 import { domainName, domainsNotOnTrack, inPlay } from '@/lib/select';
-import { HEALTH, HEALTH_COLUMNS, type Health } from '@/lib/theme';
+import { HEALTH, HEALTH_COLUMNS, healthLabel, type Health } from '@/lib/theme';
 import type { HealthItem, Snapshot } from '@/types/snapshot';
 
 const dp = (n: number) => plural(n, 'data product');
@@ -27,9 +27,10 @@ export function headline(h: HealthItem, quarter: string): { lead: string; expect
   return { lead: `${dp(h.certified)} live.`, expected: `${num(h.expected)} expected by today.`, target: `Quarter target: ${h.target} by ${quarterEnd(quarter)}.` };
 }
 
-/** One line for tooltips and the domain page: "At risk: 2 live, 2.8 expected by now, target 5." */
+/** One line for tooltips and the domain page: "At risk: 2 live, 3 expected by today, target 5." On track carries
+    its detail: "On track (ahead of pace): 2 live, 1 expected by today, target 2." */
 export function verdict(h: HealthItem, _closed?: boolean, quarter?: string): string {
-  const label = HEALTH[h.status as Health].label;
+  const label = healthLabel(h);
   if (h.target === null) return `${h.certified} live. No target.`;
   if (isResult(h)) return `${label}: ${h.certified} of ${h.target} live${quarter ? ` in ${quarterLabel(quarter)}` : ''}.`;
   return `${label}: ${h.certified} live, ${num(h.expected)} expected by today, target ${h.target}.`;
@@ -68,7 +69,7 @@ function StatusBoard({ closed }: { closed: boolean }) {
   const noTarget = domains.filter((d) => healthOf(s, d.id)?.status === 'no-target' && s.products.some((p) => p.domain === d.id));
   return (
     <div data-testid="status-board">
-      <div className={`grid grid-cols-1 gap-x-3 gap-y-5 sm:grid-cols-2 ${closed ? 'xl:grid-cols-3' : 'xl:grid-cols-4'}`}>
+      <div className="grid grid-cols-1 gap-x-3 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
         {columns.map((status, ci) => {
           const h = HEALTH[status];
           const items = domains.filter((d) => healthOf(s, d.id)?.status === status);
@@ -92,12 +93,13 @@ function StatusBoard({ closed }: { closed: boolean }) {
                     <li key={d.id}>
                       <a
                         href={href.domain(d.id)}
-                        title={`${d.name}: ${dh.certified} of ${t} live`}
-                        aria-label={`${d.name}: ${dh.certified} of ${t} live. ${HEALTH[status].label}`}
+                        title={`${d.name}: ${dh.certified} of ${t} live. ${healthLabel(dh)}`}
+                        aria-label={`${d.name}: ${dh.certified} of ${t} live. ${healthLabel(dh)}`}
                         className="relative flex h-8 items-center justify-between gap-2 overflow-hidden rounded-full border px-3 text-small no-underline transition-[filter] duration-150 hover:brightness-125"
                         style={{ borderColor: `color-mix(in srgb, ${h.color} 40%, transparent)`, background: `color-mix(in srgb, ${h.color} 6%, transparent)` }}
                         data-testid={`domain-health-${d.id}`}
                         data-health={status}
+                        data-ahead={dh.ahead ? 'true' : undefined}
                         data-done={done.toFixed(2)}
                       >
                         <span className="absolute inset-y-0 left-0" style={{ width: `${done * 100}%`, background: `color-mix(in srgb, ${h.color} ${dh.certified > t ? 38 : 28}%, transparent)` }} aria-hidden="true" data-testid="pill-fill" />
@@ -132,7 +134,9 @@ export default function QuarterSummary() {
   const forecast = org?.forecast ?? 0;
   const late = org?.late ?? 0;
   const target = org?.target ?? null;
-  const behind = domainsNotOnTrack(s).map((d) => d.id);
+  // Domains not on track, named by their health word (the BEHIND flag, "Behind", stays in the flag list).
+  const notOnTrack = domainsNotOnTrack(s);
+  const byWord = (closed ? ['below-target'] : ['off-track', 'at-risk']).map((st) => ({ st, ids: notOnTrack.filter((d) => d.status === st).map((d) => d.id) })).filter((g) => g.ids.length);
   const certUrns = s.metrics.find((m) => m.id === 'certified_qtd' && m.scope === 'org')?.urns?.length ?? 0;
   const lines = org ? headline(org, s.quarter) : null;
   const color = org ? HEALTH[org.status as Health].color : undefined;
@@ -171,9 +175,14 @@ export default function QuarterSummary() {
               {lines.target}
             </p>
           )}
-          {behind.length > 0 && (
-            <p className="mt-2 text-body text-pretty text-ink-2">
-              {names(s, behind)} {behind.length === 1 ? 'is' : 'are'} {closed ? 'below target' : 'behind'}.
+          {byWord.length > 0 && (
+            <p className="mt-2 text-body text-pretty text-ink-2" data-testid="quarter-not-on-track">
+              {byWord.map((g, i) => (
+                <span key={g.st}>
+                  {i > 0 && ' '}
+                  {names(s, g.ids)} {g.ids.length === 1 ? 'is' : 'are'} {HEALTH[g.st as Health].label.toLowerCase()}.
+                </span>
+              ))}
             </p>
           )}
         </div>

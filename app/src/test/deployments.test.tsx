@@ -50,10 +50,11 @@ describe('1.4 QA: deployment counts carry a defined label', () => {
     const terms = definedTerms(snap);
     wrap(<ProductView urn="nxd:dp-ops-crmsys" />, snap);
     const block = screen.getByTestId('platform-github');
-    expect(within(block).getByRole('heading', { level: 3, name: 'Deployments per week' })).toBeInTheDocument();
-    expect(terms).toContain('Deployments per week');
+    expect(within(block).getByRole('heading', { level: 3, name: 'Successful deployments per week' })).toBeInTheDocument();
+    expect(terms).toContain('Successful deployments per week');
+    expect(terms).not.toContain('Deployments per week');
     expect(terms).toContain('Successful production deployment');
-    expect(within(block).getByTestId('delivery-weeks-scope')).toHaveTextContent('This repository, all environments, any result.');
+    expect(within(block).getByTestId('delivery-weeks-scope')).toHaveTextContent('This repository; Dev, Validation and Production; failed and running deployments not counted.');
   });
 });
 

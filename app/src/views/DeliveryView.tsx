@@ -10,6 +10,7 @@ import { ArrowUpRightIcon } from '@/components/Icons';
 import SourceLabel from '@/components/SourceLabel';
 import ScrollTable from '@/components/ScrollTable';
 import { ScopeTag } from '@/components/DomainFilter';
+import StepWeekChart, { StepLegend, deliveryStepWeeks, stepWords } from '@/components/StepWeekChart';
 import { useSnapshot } from '@/lib/context';
 import { useDomainFilter } from '@/lib/domainFilter';
 import { isUnknownDomain } from '@/lib/select';
@@ -193,7 +194,8 @@ export function DeliverySummary({ link = false }: { link?: boolean }) {
   );
 }
 
-/* Deployments per week, stacked succeeded / failed, production successes marked above the bar. */
+/* Weeks built before 2026-11-23 only: deployments per week, stacked succeeded / failed, production successes marked
+   above the bar. */
 function WeeklyChart({ weeks, scope }: { weeks: DeliveryWeek[]; scope: string }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
@@ -269,8 +271,30 @@ function useRepoScope(): string {
   return d && isUnknownDomain(d) ? 'counted repositories with no domain assigned' : `counted ${name} repositories`;
 }
 
+/* Successful deployments per week, by step of the promotion path (1.4b). A week built before 2026-11-23 has no
+   split: the earlier chart of every deployment with any result stays, with a note. */
 function Weekly({ d }: { d: Delivery }) {
   const scope = useRepoScope();
+  const Scope = scope.charAt(0).toUpperCase() + scope.slice(1);
+  const steps = deliveryStepWeeks(d);
+  if (!steps) return <WeeklyAnyResult d={d} scope={scope} />;
+  return (
+    <section aria-labelledby="del-weekly-h" className="rounded-panel border border-line bg-panel p-6 print-break-avoid" data-testid="del-weekly" data-split="step">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <div>
+          <h2 id="del-weekly-h" className="text-heading font-semibold text-ink">Successful deployments per week<ScopeTag delivery className="ml-1 align-middle" /></h2>
+          <p className="mt-1 text-small text-ink-3" data-testid="del-weekly-scope">{Scope}; {stepWords(steps)}; failed and running deployments not counted.</p>
+        </div>
+        <StepLegend data={steps} testId="del-weekly" />
+      </div>
+      <div className="mt-4">
+        <StepWeekChart data={steps} scope={scope} testId="del-weekly-chart" />
+      </div>
+    </section>
+  );
+}
+
+function WeeklyAnyResult({ d, scope }: { d: Delivery; scope: string }) {
   const Scope = scope.charAt(0).toUpperCase() + scope.slice(1);
   return (
     <section aria-labelledby="del-weekly-h" className="rounded-panel border border-line bg-panel p-6" data-testid="del-weekly">
@@ -278,6 +302,7 @@ function Weekly({ d }: { d: Delivery }) {
         <div>
           <h2 id="del-weekly-h" className="text-heading font-semibold text-ink">Deployments per week<ScopeTag delivery className="ml-1 align-middle" /></h2>
           <p className="mt-1 text-small text-ink-3" data-testid="del-weekly-scope">{Scope}, all environments, any result.</p>
+          <p className="mt-1 text-small text-ink-3" data-testid="del-weekly-note">Split by step is not available for this week.</p>
         </div>
         <ul className="m-0 flex list-none flex-wrap gap-4 p-0 text-small text-ink-2">
           <li className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: OK }} />Successful</li>

@@ -145,6 +145,16 @@
   }
 }
 
+/* Successful deployments per week by step (StepWeekChart, roadmap 1.4b): the brand data tonal blues, Production the
+   strongest, other environments a de-emphasis grey. Each is at least 3:1 on the panel and on its hover (4.0:1 or
+   more); segments are split by a gap, so neighbours need not contrast with each other. */
+:root {
+  --chart-step-1: #2397b8;
+  --chart-step-2: #74cbe5;
+  --chart-step-3: #ddf2f9;
+  --chart-step-other: #848d9b;
+}
+
 /* Hive cells (HiveMap): the outline and level line take the stage colour (--hex-c); print darkens it so the light
    greens keep their contrast on white. */
 .hive-cell { --hex-edge: var(--hex-c); }
@@ -167,6 +177,11 @@
     --color-data-1: #2397b8;
     --color-data-2: #74cbe5;
     --color-track: #e6f2f6;
+    /* On white the ramp turns round: Production darkest, every step at least 3:1 on white. */
+    --chart-step-1: #2397b8;
+    --chart-step-2: #18687f;
+    --chart-step-3: #002834;
+    --chart-step-other: #848d9b;
   }
   html, body { background: #fff; }
   .no-print { display: none !important; }

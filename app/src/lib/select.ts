@@ -85,7 +85,17 @@ export function domainDelivery(d: Delivery, id: string): Delivery {
   const zero: DeliveryScope = {
     totals: { repos: 0, active30d: 0, deploys30d: 0, failed30d: 0, prodAttempts30d: 0, prodFailed30d: 0, reachedProd: 0, notInRegister: 0, brokenNow: 0, pathEnvs: 0, bypass30d: 0, prodCommits30d: 0, recoverySamples: 0, onboarded: 0, succeeded30d: 0 },
     envs: d.envs.map((e) => ({ ...e, repos: 0, deploys30d: 0, failed30d: 0 })),
-    weekly: d.weekly.map((w) => ({ ...w, deploys: 0, failed: 0, prodSuccess: 0, firstDeploys: 0, succeeded: 0 })),
+    // Every count zeroed, the 1.4b step split too (kept absent for a week built before it, so the view falls back).
+    weekly: d.weekly.map((w) => ({
+      ...w,
+      deploys: 0,
+      failed: 0,
+      prodSuccess: 0,
+      firstDeploys: 0,
+      succeeded: 0,
+      ...(w.byStep ? { byStep: Object.fromEntries(Object.keys(w.byStep).map((k) => [k, 0])) } : {}),
+      ...(w.succeededOther !== undefined ? { succeededOther: 0 } : {}),
+    })),
     teams: [],
   };
   const scope = d.byDomain[id] ?? zero;

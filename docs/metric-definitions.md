@@ -97,7 +97,7 @@ These feed the domain table, the map's rings and the BEHIND flag; they are not s
 | OVERDUE | Product (active) | `asOf > planned_next_gate_date + 14 days` and the planned gate is not yet passed. | Red |
 | SLIPPING | Product (active) | `planned_ga_date` moved later two or more times since its baseline (weekly snapshot comparison). | Orange |
 | UNUSED | Product (active) | Same rule as `certified_unused`. | Orange |
-| NO_DPO | Product (active) | G1 passed and no DPO. | Yellow |
+| NO_DPO | Product (active) | G1 passed and no named owner: none recorded, not confirmed, or only the onboarding default (changed 2026-11-23, item 1.3; see "Owners"). | Yellow |
 | NOT_UPDATED | Product (active) | `reviewed_on` older than 14 days. A product never reviewed is shown as "Not yet reported" instead (changed 2026-10-07: during onboarding every row would otherwise be flagged). | Yellow |
 | PENDING_URN | Product | URN starts with `pending:`. | Yellow |
 
@@ -109,17 +109,16 @@ Health is a forecast per domain, and for the organisation, per quarter (`snapsho
 - `expected` = target × `elapsed`, rounded to the nearest whole product (halves up), so the numbers on screen are the ones judged
 - `pace` = `certified_qtd` ÷ `expected`
 
-| Health | Current quarter |
+| Health (three states since 2026-11-23, ADR-003) | Current quarter |
 | --- | --- |
-| Ahead | pace ≥ 110% |
-| On track | 90% to 109% |
-| Behind (status key `at-risk`) | 70% to 89% |
+| On track | pace ≥ 90% |
+| At risk | 70% to 89% |
 | Off track | below 70% |
 | No target | no row in the Targets sheet for the quarter |
 
-While `expected` is 0 (less than half a product due: early in a quarter, or a small target) a domain with nothing certified is On track and one with something certified is Ahead; a target of 0 works the same way. A closed quarter has nothing left to be at risk of: it reads Above target (`certified > target`), Met target (=) or Below target (<). BEHIND on `certified_qtd` means at risk or off track (below target once closed). `forecast` (on plan by the quarter end) and `late` (go-live due by the quarter end, not on plan) stay in the snapshot as context for the summary; they no longer decide the health.
+`ahead` (a detail, not a state) is true when an On track domain has pace ≥ 110%, or something certified while `expected` is 0, so the app can show "On track (ahead of pace)". While `expected` is 0 (less than half a product due: early in a quarter, or a small target) a domain is On track; a target of 0 works the same way. Approved snapshots written before 2026-11-23 can hold the old fourth state `ahead`; it reads as On track. A closed quarter has nothing left to be at risk of: it reads Above target (`certified > target`), Met target (=) or Below target (<). BEHIND on `certified_qtd` means at risk or off track (below target once closed). `forecast` (on plan by the quarter end) and `late` (go-live due by the quarter end, not on plan) stay in the snapshot as context for the summary; they no longer decide the health.
 
-The executive summary gives one fact per line ("Behind. 11 data products live." / "13 expected by today." / "Quarter target: 23 by 31 December.") with a key that names every part of the ring (live, on plan, not planned, late, the expected-by-today tick), and a status board: one column per health, each domain a `certified/target` pill in its column. Health marks are icons in colour: trend up, green (ahead, above target); check, green (on track, met target); warning triangle, orange (at risk); stop sign, red (off track); trend down, red (below target). Each pill fills by certified ÷ target, and shows the numbers as **certified**/target. Health is not shown in "Products by domain": that section shows the products at one date.
+The executive summary gives one fact per line ("At risk. 11 data products live." / "13 expected by today." / "Quarter target: 23 by 31 December."), then names the domains not on track by their health word ("Market access and G&A are off track. TechOps is at risk."), with a key that names every part of the ring (live, on plan, not planned, late, the expected-by-today tick), and a status board: three columns, Off track, At risk and On track (Below, Met and Above target once closed), each domain a `certified/target` pill in its column. "On track (ahead of pace)" (`ahead`) is a detail, never a column or badge: in the pill's and the ring's tooltip, and beside the badge on the domain page. Where the health word is shown, the BEHIND flag's word "Behind" is not; the flag keeps its label in the flag list on the Definitions page (app side of 1.9, 2026-11-23). Health marks are icons in colour: trend up, green (above target); check, green (on track, met target); warning triangle, orange (at risk); stop sign, red (off track); trend down, red (below target). Each pill fills by certified ÷ target, and shows the numbers as **certified**/target. Health is not shown in "Products by domain": that section shows the products at one date.
 
 ## Quarter selector (added 2026-10-08)
 
@@ -161,14 +160,14 @@ The `#/delivery` view and the Delivery panel on the executive overview come from
 - **Counted repositories:** every `*-dp-*` repository except tooling and training teams (`exclude_teams`: gov, nxd and, since 2026-11-23 by user decision, training), template, test and placeholder names (the `exclude_*` rules in `registry/platform.yaml`) and crosswalk rows marked not counted. Training repositories are left out of every count the same way as tooling, with the reason "Training repository, not a business data product"; NextData products of the training team too. Excluded repositories are listed behind a toggle and left out of every total. Counted repositories that match no register product are tagged "Not in register".
 - **Promotion path:** `github.environments` in `registry/platform.yaml`, in order (Dev `iac-apply-d`, Validation `iac-apply-v`, Production `iac-apply-p`). A repository "reached" a step when at least one deployment there ended in success. Other environments count in the totals only.
 - **Window:** `(asOf − 30 days, asOf]`. Deployments are counted when they have an outcome; the failure rate is failure or error over those.
-- **Weekly:** the last 12 ISO weeks up to the as-of date, by the day each deployment started. "Successful" is every deployment whose outcome is success; the rest of the bar is "failed or still running", drawn in a neutral colour; production successes are marked above the bar.
+- **Weekly:** the last 12 ISO weeks up to the as-of date, by the day each deployment started. Since 2026-11-23 the chart shows successful deployments only, split by step of the promotion path (the by-step entry below). A week built before that keeps the earlier chart: "successful" is every deployment whose outcome is success, the rest of the bar is "failed or still running", drawn in a neutral colour, and production successes are marked above the bar.
 - **Deployments (wording since 2026-11-20):** the dashboard uses GitHub's noun "deployment" and never "deploy" as a noun. The Definitions page shows these five entries in both modes whenever the GitHub extract is in:
   - *Deployment:* one deployment of a repository to one environment, as GitHub records it. One GitHub Actions workflow run can make more than one deployment, one for each environment. Environments are Dev, Validation and Production on the promotion path, and other environments such as the NextData dev cluster. The result is success, failure or error; a deployment without a result is still running (pending).
-  - *Deployments per week:* every deployment started in the week, in all environments, with any result, including those still running. On the Delivery view: all counted repositories (tooling, template and test repositories are not counted). On a product page: that product's repository only. Weeks run Monday to Sunday in UTC.
+  - *Successful deployments per week (since 2026-11-23, item 1.4b):* the deployments started in the week whose result is success, split by the step of the promotion path where they ran: Dev, Validation and Production. Successful deployments in environments off the promotion path, such as the NextData dev cluster, show as "Other environments". Deployments that failed, ended in error or are still running are not counted; failures stay in the failure rate ("Failed, 30 days" and Deployment reliability). The steps and the other environments add up to the successful deployments of the week. On the Delivery view: all counted repositories (tooling, template and test repositories are not counted), or the repositories of the selected domain. On a product page: that product's repository only. Weeks run Monday to Sunday in UTC. A week built before 2026-11-23 has no split: it keeps the earlier chart of every deployment started in the week with its result, under the note "Split by step is not available for this week".
   - *Deployments, 30 days:* deployments in the window that have a result, in all environments. Deployments still running are not counted. "Failed, 30 days" is the share of these that failed or ended in error.
   - *Successful deployments, 30 days:* deployments in the window whose result is success, in every environment.
   - *Successful production deployment:* a deployment to Production whose result is success. "Last successful production deployment", "successful in production" and "successful production deployments ever" count only these (`lastProdDeploy`, `prodDeploys30d`, `prodDeploys`, `prodSuccess`).
-- **Successful deployments per week, by step (added 2026-11-23, item 1.4b; user decision 2026-11-22):** the deployments started in the week whose result is success, split by the step of the promotion path where they ran: Dev, Validation and Production (`github.environments` in `registry/platform.yaml`, in that order). Successful deployments in environments off the promotion path, such as the NextData dev cluster, are counted as "Other environments". Deployments that failed, ended in error or are still running are not counted; failures stay in the failure rate ("Failed, 30 days" and Deployment reliability). The steps and the other environments add up to the successful deployments of the week. Weeks run Monday to Sunday in UTC, by the day the deployment started. On the Delivery view: all counted repositories, or the repositories of the selected domain. On a product page: that product's repository only. Fields: `DeliveryWeek.byStep` (step id -> count) and `DeliveryWeek.succeededOther` (in `Delivery.weekly` and `Delivery.byDomain[*].weekly`); `GithubSummary.weeklyByStep` (step id -> 12 weekly counts, aligned with `weekly`) and `GithubSummary.weeklySucceededOther` (on `ProductRow.github`). Weeks built before 2026-11-23 do not have these fields. When the app side of 1.4b is in, this entry replaces *Deployments per week* in the five entries above, so the Definitions page keeps five entries.
+- **Successful deployments per week, by step (added 2026-11-23, item 1.4b; user decision 2026-11-22):** the deployments started in the week whose result is success, split by the step of the promotion path where they ran: Dev, Validation and Production (`github.environments` in `registry/platform.yaml`, in that order). Successful deployments in environments off the promotion path, such as the NextData dev cluster, are counted as "Other environments". Deployments that failed, ended in error or are still running are not counted; failures stay in the failure rate ("Failed, 30 days" and Deployment reliability). The steps and the other environments add up to the successful deployments of the week. Weeks run Monday to Sunday in UTC, by the day the deployment started. On the Delivery view: all counted repositories, or the repositories of the selected domain. On a product page: that product's repository only. Fields: `DeliveryWeek.byStep` (step id -> count) and `DeliveryWeek.succeededOther` (in `Delivery.weekly` and `Delivery.byDomain[*].weekly`); `GithubSummary.weeklyByStep` (step id -> 12 weekly counts, aligned with `weekly`) and `GithubSummary.weeklySucceededOther` (on `ProductRow.github`). Weeks built before 2026-11-23 do not have these fields. Since the app side of 1.4b (2026-11-23), *Successful deployments per week* replaces the earlier per-week entry in the five entries above, so the Definitions page keeps five entries. The chart (`app/src/components/StepWeekChart.tsx`) stacks one segment per step from the bottom in path order, Production in the strongest tone, then "Other environments" in a de-emphasis grey while any of the twelve weeks has one; the legend reads in that order, the week's total is above the bar and in the tooltip, and "Show as a table" lists week by step.
 - **Headline (since 2026-11-09, progress first):** repositories on the platform (counted repositories with a deployment, and how many had their first deployment in the last 4 weeks); teams building (team segments of the counted repositories, and how many have a repository in production); reached validation (counted repositories with a successful validation deployment); in production (counted repositories with a successful production deployment, ever, with the latest one); successful deployments in the window.
 - **Milestones (added 2026-11-09):** the first successful deployment of each counted repository in each step of the promotion path (`Delivery.milestones`). The overview lists the validation and production firsts, newest first, beside the platform map ("Recent milestones"; "Closest to production", the products at the validation step, while there are none). Momentum shows the running total of repositories on the platform over the 12 weeks, the first deployments per week and the validation or production firsts per week. A product page shows the day it first reached each step.
 - **By team:** repositories, how many reached each step after the first, and successful deployments in the window.
@@ -228,8 +227,46 @@ Which data product reads which (`snapshot.links`) and which team may read which 
 - **Furthest step (`onPath`):** for each end with a repository, the furthest step of the promotion path it reached with a successful deployment (`DeliveryRepo.reached`), as of the as-of date.
 - **Team access (`snapshot.grants`):** `<access_folder>/<owner team>/<product>.yaml` in the onboarding repository (`github.access_repo` in `registry/platform.yaml`), default branch. Each request gives the requesting team, the port and the environments; nothing else is read. A grant names a team, not a product, so it is not a link (`Link.source` keeps `grant` reserved). A grant is `GRANT_WITHOUT_INPUT` when no repository of the requesting team has a spec input of that product and port (information: the access can be for work that is not in a spec yet, or no longer used). Files with `requests: []` give no row.
 - **What cannot be read is flagged, never skipped:** a source whose url cannot be known (a name defined only at run time, a call that is not static, a template placeholder such as `<upstream-name>`), a spec that does not parse, or an access request file that is not valid YAML is a row of `github/spec_issues.csv` and a `SPEC_UNPARSED` warning (one per source, with file and line). Counted repositories with no `nextdata/spec.py` on the default branch or `main` are `SPEC_MISSING` (one line per EDP team). An extract made before 2026-11-22 has no `inputs.csv`: a `GH_FETCH` warning says so, and only register links show.
-- **Privacy:** the spec text is redacted before it is read (every `.user(...)` argument and every email address); parameter keys that name people (owner, consumers, users, admins, developers, members, emails) are never read; only producer name, port, input name, file and line leave the fetch. No login, email, CODEOWNERS file or member list is read.
+- **Privacy:** the spec text is redacted before it is read (every `.user(...)` argument and every email address); parameter keys that name people (owner, consumers, users, admins, developers, members, emails) are never read for dependencies (`EDP_OWNER_EMAIL` is read only by the owner rules, see "Owners"); only producer name, port, input name, file and line leave the fetch. The build checks again: an `inputs.csv` or `access.csv` row whose names carry a login or an email address is left out (`LINK_NAME_REJECTED`, 2026-11-23). No login, email, CODEOWNERS file or member list is read.
 - **Freshness:** the links are as fresh as the GitHub extract (`GH_STALE` after 7 days).
+
+## Owners (added 2026-11-23, item 1.3)
+
+One Data Product Owner per product (`ProductRow.dpo`, `dpoSource`, `ownerStatus`). Domain leads are not shown: no
+source in GitHub maps teams to domain leads (user decision 2026-11-22).
+
+- **Sources, first found wins (`dpoSource`):** `register` (the `dpo` column of the Products sheet, a display name),
+  `nextdata` (the owner of the product in the NextData catalog; placeholders such as "Unassigned" name nobody),
+  `spec` (the repository: `EDP_OWNER_EMAIL` of `nextdata/.nxd-params.json`, else the `owner().user(...)` or
+  `"data_product_owner"` value of `nextdata/spec.py`, both on the branch the spec is read from), then none.
+  `default` is a repository owner equal to the head of any team in the onboarding repository's `domain-owners.yaml`:
+  the onboarding workflow fills the owner with the team's head until the team names one.
+- **Status (`ownerStatus`):** `declared` (an owner is named; counts for "Owner named"); `default` (shown as
+  "Default owner (domain head)" with that email; not counted as named, so NO_DPO fires in gates mode and the
+  platform view counts it as a gap); `missing` (no owner recorded: none in any source, or the repository names a
+  GitHub login, an empty value or something that is not one email address); `not_confirmed` (a repository owner
+  that the validation tool marks Suspect, Drift, Unconfirmed or Unresolved; not shown; register owners are kept).
+- **What is shown:** a display name; else (user decision 2026-11-23, CLAUDE.md guardrail exception) the work email
+  of the owner declared in the repository or NextData. Never a GitHub login, never developers, admins, consumers or
+  an access list. `inbox/owner-names.yaml` (optional, never in git) maps a role to a display name:
+  `products: {<product URN or repository>: {name: <display name>, email: <the owner's email>}}`. An entry is used
+  only while its email is still the owner found this week; otherwise the email is shown and `OWNER_NAME_STALE`
+  says so. Names are read fresh from the sources every week and never carried forward from an earlier snapshot.
+- **Disagreement:** when the spec and `.nxd-params.json` name different emails, `.nxd-params.json` wins (it is what
+  the spec's `owner()` control uses) and `OWNER_MISMATCH` lists the repository in `dq-report.html` only.
+- **The fetch (`github/owners.csv`):** `repo_name`, `ref`, `source` (params or spec), `status` (declared, default,
+  login_like, not_email, empty, missing, no_spec), `owner_email` (written only for declared and default) and
+  `mismatch`. `fetch.csv` `owner_heads` is the number of team heads read from `domain-owners.yaml`
+  (`github.domain_owners` in `registry/platform.yaml`); the heads themselves stay in memory. Blank when the file
+  could not be read: `OWNER_HEADS_UNKNOWN`, and owners left at the default count as declared.
+- **Screening and the privacy scan:** a register owner, a name in `owner-names.yaml` or a NextData owner that
+  matches `registry/screening.yaml` (now with `login`, `argx-...`) is a blocker (`OWNER_SCREENING`); an owner
+  email is screened for everything but the email pattern. `dp build`, `dp approve` and `dp publish` scan the
+  snapshot and the HTML (`pipeline/privacy.py`): any email, @ sign or login outside the owner fields, or an email in
+  an owner field the build did not put there, is a blocker (`PRIVACY_SCAN`) and nothing is written, approved or
+  published.
+- **Freshness:** as fresh as the GitHub extract (`GH_STALE`) and the NextData export. An extract made before
+  2026-11-23 has no `owners.csv`: a `GH_FETCH` warning says so and no repository owner is shown.
 
 ## Without gate dates (added 2026-11-03)
 
@@ -244,7 +281,7 @@ For every scope (org and each domain) and each kind of input, the snapshot's `re
 | `gates` | Active products | At least one gate event |
 | `plans` | Active products without a G4 | A planned GA date |
 | `reviewed` | Active products | The DPO has reviewed the row at least once |
-| `dpo` | Active products | A DPO is named |
+| `dpo` | Active products | A DPO is named (`ownerStatus` declared; the onboarding default and an owner not confirmed do not count, 2026-11-23) |
 | `usage` | Live products | An active-users figure |
 | `consumers` | Live products | A first-consumer date |
 | `validation` | Active products (only when validation results are in the inbox) | A finish-spec score |
@@ -272,7 +309,9 @@ Up to three lines comparing the current snapshot with the last approved one: new
 | Blocker | Gate event for an unknown URN | `UNKNOWN_URN` |
 | Blocker | Domain not in `registry/domains.yaml` (Products, Targets or Capacity) | `UNKNOWN_DOMAIN` |
 | Blocker | Unparseable date or number | `BAD_VALUE` |
-| Blocker | DPO comment matches a screening pattern (email, phone, ID-like string) or term | `SCREENING` |
+| Blocker | DPO comment matches a screening pattern (email, phone, ID-like string, login) or term | `SCREENING` |
+| Blocker | An owner (register, `owner-names.yaml`, NextData or repository) matches a screening pattern or term; see "Owners". Added 2026-11-23 | `OWNER_SCREENING` |
+| Blocker | An email, @ sign or login outside the owner fields of the snapshot or the HTML (blocks `dp build`, `dp approve`, `dp publish`). Added 2026-11-23 | `PRIVACY_SCAN` |
 | Blocker | Snapshot fails schema validation | `SCHEMA` |
 | Warning | Gate event without evidence link | `NO_EVIDENCE` |
 | Warning | Active product without a plan for its next gate, or a plan for a gate already passed | `NO_PLAN`, `STALE_PLAN` |
@@ -284,6 +323,9 @@ Up to three lines comparing the current snapshot with the last approved one: new
 | Warning | NextData listing present but empty | `SOURCE_MISSING` |
 | Warning | NextData, validation, GitHub and crosswalk checks (see "Platform warnings" below) | `ND_*`, `VAL_*`, `GH_*`, `XWALK_*` |
 | Warning | A dependency declaration that cannot be read; counted repositories without a spec; an input naming no repository (see "Dependencies") | `SPEC_UNPARSED`, `SPEC_MISSING`, `SPEC_INPUT_UNKNOWN` |
+| Warning | Spec inputs or access requests in the extract whose names carry a login or an email address (hand edited, or an older extract): left out of `links` and `grants`, one line with the counts, no value. Added 2026-11-23 | `LINK_NAME_REJECTED` |
+| Warning | Products with no owner recorded (one line with the count); counted repositories that name a GitHub login as owner (count only); a stale or broken `owner-names.yaml` entry; team heads not read. See "Owners". Added 2026-11-23 | `OWNER_MISSING`, `OWNER_LOGIN_VALUE`, `OWNER_NAME_STALE`, `OWNER_NAMES`, `OWNER_HEADS_UNKNOWN` |
+| Report only | The spec and `.nxd-params.json` name different owners (in `dq-report.html`, never in the snapshot). Added 2026-11-23 | `OWNER_MISMATCH` |
 | Information | A team access request that no spec of the team uses (see "Dependencies"). Added 2026-11-22: information items need no action this week and are not counted as warnings | `GRANT_WITHOUT_INPUT` |
 
 ## Platform sources (added 2026-10-07)
@@ -296,7 +338,7 @@ Optional inbox files, read every week when present. They never block a pack: eve
 | `nextdata/*.csv` with a `parent` column | NextData domain tree; used only to check domain hygiene and that its counts reconcile with the listing | One row per domain |
 | `nextdata/*.csv` otherwise | NextData catalog lookup: name, domain, version, state, owner (later URN and ports) | One row per name |
 | `validation/*.xlsx` or `*.csv` | Repo validation tool results: finish-spec score, component scores, owner declared in the repository. Either the status inventory (a `keyid` column) or the audit workbook itself (a `Data product` column naming the audited folder, `name-version (copy)`, read as keyid and version; `Completeness score` is the score) | One row per keyid |
-| `github/*.csv` | `dp fetch-github` output: `repositories.csv` (with `dp_name`, the product's `EDP_DP_NAME`; `request_domain` and `nxd_domain`, the declared domains, added 2026-11-23), `deployments.csv`, `deployment_statuses.csv`, `specs.csv` (classification), `inputs.csv`, `spec_issues.csv` and `access.csv` (dependencies, added 2026-11-22), `fetch.csv` (when and from which org), `issues.csv` (requests GitHub did not answer) | One row per repository, deployment, status, term, input, issue or access request |
+| `github/*.csv` | `dp fetch-github` output: `repositories.csv` (with `dp_name`, the product's `EDP_DP_NAME`; `request_domain` and `nxd_domain`, the declared domains, added 2026-11-23), `deployments.csv`, `deployment_statuses.csv`, `specs.csv` (classification), `inputs.csv`, `spec_issues.csv` and `access.csv` (dependencies, added 2026-11-22), `owners.csv` (the owner each repository declares, added 2026-11-23), `fetch.csv` (when and from which org; `owner_heads`, added 2026-11-23), `issues.csv` (requests GitHub did not answer) | One row per repository, deployment, status, term, input, issue or access request |
 | `crosswalk.csv` | Program lead's decisions per name: product, counted or not, business domain (empty: use the product-to-domain map), display name, reviewed. Rows with `source` github link a repository to a product | One row per name |
 
 ### From names to products
@@ -335,7 +377,7 @@ Repositories of tooling and training teams (`gov`, `nxd`, `training`) and with n
 | Code | Rule |
 | --- | --- |
 | `ND_NOT_FOUND` | A counted name is in the listing but the catalog lookup returned NOT FOUND. |
-| `ND_NO_OWNER` | NextData records no owner (one line with the count). |
+| `ND_NO_OWNER` | Replaced on 2026-11-23 by `OWNER_MISSING` (see "Owners"): a product without a NextData owner can still have one in the register or its repository. |
 | `ND_DOMAIN` | Team-prefixed products registered under another NextData domain than their team domain `EDP/<TEAM>` (one line per team and domain). |
 | `ND_RECONCILE` | The domain tree's top-level counts do not add up to the number of deployments in the listing. |
 | `ND_DUPLICATE` | One product is deployed under two or more names (retire the older one). |

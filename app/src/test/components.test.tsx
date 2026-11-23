@@ -48,7 +48,7 @@ describe('QuarterSummary', () => {
     expect(screen.getByText('of 23 data products')).toBeInTheDocument();
     const lead = screen.getByTestId('quarter-verdict');
     expect(lead).toHaveAttribute('data-health', 'at-risk');
-    expect(lead).toHaveTextContent('Behind. 11 data products live.');
+    expect(lead).toHaveTextContent('At risk. 11 data products live.');
     expect(screen.getByTestId('quarter-expected')).toHaveTextContent('13 expected by today.');
     expect(screen.getByTestId('quarter-target')).toHaveTextContent('Quarter target: 23 by 31 December.');
     expect(screen.queryByTestId('quarter-key')).toBeNull(); // the ring names its parts on hover instead
@@ -77,8 +77,8 @@ describe('QuarterSummary', () => {
       patient: ['on-track', '1/2', 0.5],
       'revenue-vials': ['on-track', '1/1', 1],
       'medical-affairs': ['on-track', '1/2', 0.5],
-      hcp: ['ahead', '2/2', 1],
-      'r-and-d': ['ahead', '2/2', 1],
+      hcp: ['on-track', '2/2', 1],
+      'r-and-d': ['on-track', '2/2', 1],
     };
     for (const [id, [status, frac, done]] of Object.entries(expected)) {
       const pill = within(screen.getByTestId(`board-${status}`)).getByTestId(`domain-health-${id}`);
@@ -86,13 +86,14 @@ describe('QuarterSummary', () => {
       expect(Number(pill.getAttribute('data-done'))).toBeCloseTo(done, 2);
       expect(parseFloat(within(pill).getByTestId('pill-fill').style.width)).toBeCloseTo(done * 100, 0);
     }
-    expect(screen.getAllByText('live / target')).toHaveLength(4); // one visible, three keep the columns aligned
+    expect(screen.getAllByText('live / target')).toHaveLength(3); // one visible, two keep the columns aligned
     expect(within(screen.getByTestId('board-off-track')).getByRole('heading').querySelector('[data-icon=stop]')).not.toBeNull();
-    expect(within(screen.getByTestId('board-ahead')).getByRole('heading').querySelector('[data-icon=trend-up]')).not.toBeNull();
+    expect(within(screen.getByTestId('board-on-track')).getByRole('heading').querySelector('[data-icon=check]')).not.toBeNull();
+    expect(screen.queryByTestId('board-ahead')).toBeNull(); // three columns: ahead of pace is a detail of On track
     expect(screen.getByTestId('no-target')).toHaveTextContent('No target: Channel partner');
     expect(screen.queryByTestId('domain-health-logistics')).toBeNull(); // no products, no target
     expect(screen.queryByText(/TechOps · R&D/)).toBeNull();
-    expect(within(screen.getByTestId('board-at-risk')).getByRole('heading')).toHaveTextContent('Behind');
+    expect(within(screen.getByTestId('board-at-risk')).getByRole('heading')).toHaveTextContent('At risk');
   });
   it('reports a closed quarter as above, met or below target', () => {
     render(
@@ -347,8 +348,8 @@ describe('GitHub', () => {
     expect(within(block).getByTestId('github-last-prod')).toHaveTextContent('Last successful production deployment');
     expect(within(block).getByTestId('github-delivery')).toHaveTextContent('Last 30 days: 4 deployments, 2 successful in production');
     expect(within(block).getByTestId('github-delivery')).toHaveTextContent('successful production deployments ever');
-    expect(within(block).getByTestId('delivery-weeks-scope')).toHaveTextContent('This repository, all environments, any result.');
-    expect(within(block).getByTestId('delivery-weeks')).toHaveAttribute('aria-label', expect.stringMatching(/^Deployments per week in this repository, last 12 weeks: /));
+    expect(within(block).getByTestId('delivery-weeks-scope')).toHaveTextContent('This repository; Dev, Validation and Production; failed and running deployments not counted.');
+    expect(within(within(block).getByTestId('delivery-weeks')).getByRole('group', { name: 'Successful deployments per week in this repository, by step' })).toBeInTheDocument();
     expect(within(block).getByTestId('delivery-recent').querySelectorAll('tbody tr').length).toBe(6);
     expect(within(block).getByTestId('github-link')).toHaveAttribute('href', 'https://github.example/example-org/edp-ops-dp-crmsys');
     expect(within(block).getByTestId('github-deployments-link')).toHaveAttribute('href', 'https://github.example/example-org/edp-ops-dp-crmsys/deployments');
@@ -451,14 +452,15 @@ describe('Platform mode (no gate dates)', () => {
 });
 
 describe('Deployments wording (1.4)', () => {
-  const TERMS = ['Deployment', 'Deployments per week', 'Deployments, 30 days', 'Successful deployments, 30 days', 'Successful production deployment'];
+  const TERMS = ['Deployment', 'Successful deployments per week', 'Deployments, 30 days', 'Successful deployments, 30 days', 'Successful production deployment'];
   it.each([['gates', gs], ['platform', ng]] as const)('defines deployments on the Definitions page in %s mode', (_mode, snap) => {
     wrap(<DefinitionsView />, snap);
     const section = screen.getByRole('region', { name: 'Deployments' });
     const defs = within(section).getByTestId('deployment-defs');
     expect(within(defs).getAllByRole('term').map((t) => t.textContent)).toEqual(TERMS);
     expect(defs).toHaveTextContent('One GitHub Actions workflow run can make more than one deployment');
-    expect(defs).toHaveTextContent('including those still running');
+    expect(defs).toHaveTextContent('split by the step of the promotion path where they ran');
+    expect(defs).not.toHaveTextContent('with any result');
     expect(defs).toHaveTextContent('Weeks run Monday to Sunday in UTC.');
     expect(defs).toHaveTextContent('Deployments still running are not counted.');
   });
@@ -469,12 +471,12 @@ describe('Deployments wording (1.4)', () => {
   it('says what each per-week chart counts, under its heading', () => {
     wrap(<DeliveryView params={new URLSearchParams()} />, gs);
     const weekly = screen.getByTestId('del-weekly');
-    expect(within(weekly).getByTestId('del-weekly-scope')).toHaveTextContent('All counted repositories, all environments, any result.');
-    expect(within(weekly).getByRole('group')).toHaveAttribute('aria-label', 'Deployments per week in all counted repositories, successful and other');
-    expect(weekly.querySelector('caption')).toHaveTextContent('Deployments per week, all counted repositories');
+    expect(within(weekly).getByTestId('del-weekly-scope')).toHaveTextContent('All counted repositories; Dev, Validation and Production; failed and running deployments not counted.');
+    expect(within(weekly).getByRole('group', { name: 'Successful deployments per week in all counted repositories, by step' })).toBeInTheDocument();
+    expect(weekly.querySelector('caption')).toHaveTextContent('Successful deployments per week, all counted repositories, by step');
     cleanup();
     wrap(<ProductView urn="nxd:dp-ops-crmsys" />, ng);
-    expect(screen.getByTestId('delivery-weeks-scope')).toHaveTextContent('This repository, all environments, any result.');
+    expect(screen.getByTestId('delivery-weeks-scope')).toHaveTextContent('This repository; Dev, Validation and Production; failed and running deployments not counted.');
   });
   it('never uses "deploy" as a noun in the delivery views', () => {
     for (const ui of [<DeliveryView params={new URLSearchParams()} />, <ProductView urn="nxd:dp-ops-crmsys" />, <ProductView urn="nxd:dp-hcp-hcp-master" />, <DefinitionsView />, <ProductTable products={ng.products} />]) {

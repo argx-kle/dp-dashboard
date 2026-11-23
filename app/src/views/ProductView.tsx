@@ -8,6 +8,7 @@ import { PlatformLabel } from '@/components/StageMark';
 import StatusPips from '@/components/StatusPips';
 import FlagBadge from '@/components/FlagBadge';
 import SourceLabel from '@/components/SourceLabel';
+import StepWeekChart, { StepLegend, productStepWeeks, stepWords } from '@/components/StepWeekChart';
 import ProductLinks from '@/components/ProductLinks';
 import { OutsideNote } from '@/components/DomainFilter';
 import { ArrowLeftIcon, ArrowUpRightIcon } from '@/components/Icons';
@@ -152,7 +153,7 @@ const OUTCOME: Record<GithubDeploy['outcome'], { label: string; color: string }>
   pending: { label: 'No result yet', color: C.ink3 },
 };
 
-/** Deployments per week, the same twelve weeks as the Delivery view. */
+/** Weeks built before 2026-11-23 only: deployments per week, the same twelve weeks as the Delivery view. */
 function WeekBars({ values, weeks }: { values: number[]; weeks: string[] }) {
   const max = Math.max(1, ...values);
   return (
@@ -181,6 +182,7 @@ function DeliverySection({ product: p }: { product: ProductRow }) {
   const stage = platformStage(s, p);
   const failing = failingReasons(s, p).filter((r) => !r.endsWith('in NextData'));
   const firstOk = new Map((d?.milestones ?? []).filter((m) => m.repo === g.repo).map((m) => [m.env, m.at]));
+  const byStep = productStepWeeks(d, g);
   const steps: StepSpec[] = promotionPath(s).map((e, i) => {
     const r = byEnv.get(e.id);
     const b = broken.get(e.id);
@@ -250,11 +252,23 @@ function DeliverySection({ product: p }: { product: ProductRow }) {
         {repo && <span>{repo.prodDeploys} successful production {repo.prodDeploys === 1 ? 'deployment' : 'deployments'} ever</span>}
       </div>
       <div className="grid gap-px border-t border-line bg-line lg:grid-cols-2">
-        <div className="bg-panel p-6">
-          <h3 className="text-small font-medium text-ink-2">Deployments per week</h3>
-          <p className="mt-1 mb-3 text-small text-ink-3" data-testid="delivery-weeks-scope">This repository, all environments, any result.</p>
-          <WeekBars values={g.weekly} weeks={d?.weekly.map((w) => w.start) ?? []} />
-        </div>
+        {byStep ? (
+          <div className="min-w-0 bg-panel p-6" data-split="step">
+            <h3 className="text-small font-medium text-ink-2">Successful deployments per week</h3>
+            <p className="mt-1 mb-2 text-small text-ink-3" data-testid="delivery-weeks-scope">This repository; {stepWords(byStep)}; failed and running deployments not counted.</p>
+            <StepLegend data={byStep} testId="delivery-weeks" />
+            <div className="mt-3">
+              <StepWeekChart data={byStep} scope="this repository" testId="delivery-weeks" height={176} />
+            </div>
+          </div>
+        ) : (
+          <div className="bg-panel p-6">
+            <h3 className="text-small font-medium text-ink-2">Deployments per week</h3>
+            <p className="mt-1 text-small text-ink-3" data-testid="delivery-weeks-scope">This repository, all environments, any result.</p>
+            <p className="mt-1 mb-3 text-small text-ink-3" data-testid="delivery-weeks-note">Split by step is not available for this week.</p>
+            <WeekBars values={g.weekly} weeks={d?.weekly.map((w) => w.start) ?? []} />
+          </div>
+        )}
         <div className="min-w-0 bg-panel p-6">
           <h3 className="mb-3 text-small font-medium text-ink-2">Latest deployments</h3>
           {g.recent.length === 0 ? (

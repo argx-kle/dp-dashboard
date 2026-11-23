@@ -70,26 +70,33 @@ export const stagesShown = (products: { lifecycle: Stage }[]): Stage[] =>
   STAGE_ORDER.filter((st) => st !== 'Failed / retired' || products.some((p) => p.lifecycle === st));
 
 /* Domain health, a forecast for the current quarter (pace against what was expected by today) and a result
-   for a closed one. Computed by the pipeline (HealthItem). Each has an icon and a colour, always with its word. */
+   for a closed one. Computed by the pipeline (HealthItem). Each has an icon and a colour, always with its word.
+   Three states for the current quarter since 2026-11-23 (ADR-003 revision, roadmap 1.9): On track, At risk, Off
+   track. "Ahead of pace" is a detail of On track (HealthItem.ahead), never a state; a legacy "ahead" reads as On
+   track (healthState in lib/quarter). */
 export type Health = 'ahead' | 'on-track' | 'at-risk' | 'off-track' | 'above-target' | 'met-target' | 'below-target' | 'no-target';
 export type HealthIcon = 'trend-up' | 'check' | 'alert' | 'stop' | 'trend-down' | 'minus';
 
 export const HEALTH: Record<Health, { label: string; color: string; icon: HealthIcon; rank: number }> = {
   'off-track': { label: 'Off track', color: SIGNALS.red.color, icon: 'stop', rank: 4 },
   'below-target': { label: 'Below target', color: SIGNALS.red.color, icon: 'trend-down', rank: 4 },
-  'at-risk': { label: 'Behind', color: SIGNALS.orange.color, icon: 'alert', rank: 3 },
+  'at-risk': { label: 'At risk', color: SIGNALS.orange.color, icon: 'alert', rank: 3 },
   'on-track': { label: 'On track', color: SIGNALS.green.color, icon: 'check', rank: 2 },
   'met-target': { label: 'Met target', color: SIGNALS.green.color, icon: 'check', rank: 2 },
-  ahead: { label: 'Ahead', color: SIGNALS.green.color, icon: 'trend-up', rank: 1 },
+  ahead: { label: 'On track', color: SIGNALS.green.color, icon: 'check', rank: 2 }, // legacy, read as On track
   'above-target': { label: 'Above target', color: SIGNALS.green.color, icon: 'trend-up', rank: 1 },
   'no-target': { label: 'No target', color: C.ink3, icon: 'minus', rank: 0 },
 };
 
 /** The board's columns, most urgent first. */
 export const HEALTH_COLUMNS: Record<'open' | 'closed', Health[]> = {
-  open: ['off-track', 'at-risk', 'on-track', 'ahead'],
+  open: ['off-track', 'at-risk', 'on-track'],
   closed: ['below-target', 'met-target', 'above-target'],
 };
+
+/** The health word with its detail, for tooltips and the domain page: "On track (ahead of pace)". */
+export const healthLabel = (h: { status: string; ahead?: boolean }) =>
+  `${HEALTH[h.status as Health]?.label ?? h.status}${h.ahead && (h.status === 'on-track' || h.status === 'ahead') ? ' (ahead of pace)' : ''}`;
 
 /** A stage's colour for text: the ring colour, with Failed / retired's red lightened so small words stay readable. */
 export const stageText = (stage: Stage) => (stage === 'Failed / retired' ? 'color-mix(in srgb, #E55E5E 70%, #F2FAFC)' : STAGES[stage].color);

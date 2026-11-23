@@ -1503,3 +1503,226 @@ def test_at_e2e_65_register_only_week_and_empty_week(browser, pack, tmp_path):
     assert pg.wait_for_selector("[data-testid=dep-empty]").inner_text().startswith("No declared dependencies in this week's extract.")
     assert pg.locator("[data-testid=footer-dependencies]").count() == 1
     ctx.close()
+
+
+# --- 1.4b Successful deployments per week, by step: Delivery view and product page, both modes ---------------------
+
+_STEP_BARS = """(tid) => [...document.querySelectorAll(`[data-testid=${tid}-week]`)].map((g) => ({
+  total: Number(g.dataset.total),
+  segs: [...g.querySelectorAll('rect[data-step]')].map((r) => {
+    const b = r.getBoundingClientRect();
+    return { step: r.dataset.step, value: Number(r.dataset.value), top: b.top, bottom: b.bottom, h: b.height };
+  }),
+}))"""
+
+
+def _expected_steps(by_step: dict, other: int) -> dict:
+    return {k: v for k, v in {**by_step, "other": other}.items() if v}
+
+
+def _assert_bars(bars: list, weeks: list[tuple[dict, int]]) -> None:
+    """Each drawn week: its segments are the non-zero steps (bottom to top in path order, other last), split by a gap."""
+    assert len(bars) == len(weeks) == 12
+    for b, (by_step, other) in zip(bars, weeks):
+        expected = _expected_steps(by_step, other)
+        assert {s["step"]: s["value"] for s in b["segs"]} == expected
+        assert [s["step"] for s in b["segs"]] == [k for k in [*by_step, "other"] if k in expected]
+        assert b["total"] == sum(expected.values())
+        for s in b["segs"]:
+            assert s["h"] >= 1.5, s  # every non-zero step is visible
+        for lower, upper in zip(b["segs"], b["segs"][1:]):
+            assert lower["top"] - upper["bottom"] >= 1.5, (lower, upper)  # stacked upwards, with a gap
+
+
+@pytest.mark.parametrize("mode", ["gates", "nogates"])
+def test_at_e2e_66_successful_deployments_per_week_by_step(request, browser, mode):
+    pack_dir = request.getfixturevalue("github_pack" if mode == "gates" else "nogates_pack")
+    snap = _snapshot(pack_dir)
+    d = snap["delivery"]
+    ctx, pg, errors = _open(browser, pack_dir, "#/delivery")
+    assert pg.inner_text("#del-weekly-h").strip() == "Successful deployments per week"
+    scope = pg.inner_text("[data-testid=del-weekly-scope]")
+    assert scope.startswith("All counted repositories; Dev, Validation") and scope.endswith("failed and running deployments not counted.")
+    has_other = any(w["succeededOther"] for w in d["weekly"])
+    legend = pg.locator("[data-testid=del-weekly-legend] li").all_inner_texts()
+    assert legend == ["Dev", "Validation", "Production", *(["Other environments"] if has_other else [])]
+    bars = pg.evaluate(_STEP_BARS, "del-weekly-chart")
+    _assert_bars(bars, [(w["byStep"], w["succeededOther"]) for w in d["weekly"]])
+    assert [b["total"] for b in bars] == [w["succeeded"] for w in d["weekly"]]
+    assert pg.locator("[data-testid=del-weekly-note]").count() == 0
+    # Hover shows the total and each step.
+    busiest = max(range(12), key=lambda i: bars[i]["total"])
+    pg.hover(f"[data-testid=del-weekly-chart-week] >> nth={busiest}")
+    tip = pg.wait_for_selector("[data-testid=del-weekly] [role=tooltip]").inner_text()
+    assert f"{bars[busiest]['total']} successful deployment" in tip and "Production: " in tip
+    # The table equivalent: week by step, with the total.
+    pg.click("[data-testid=del-weekly-chart-table] summary")
+    rows = pg.locator("[data-testid=del-weekly-chart-table] tbody tr")
+    assert rows.count() == 12
+    assert rows.nth(busiest).locator("td").last.inner_text() == str(bars[busiest]["total"])
+
+    # A domain draws its own weeks (Delivery.byDomain), every domain of the split.
+    for dom, sc in d["byDomain"].items():
+        pg.goto(pg.url.split("#")[0] + f"#/delivery?d={dom}")
+        pg.wait_for_function(f"document.querySelector('[data-testid=domain-picker]').value === '{dom}'")
+        bars = pg.evaluate(_STEP_BARS, "del-weekly-chart")
+        _assert_bars(bars, [(w["byStep"], w["succeededOther"]) for w in sc["weekly"]])
+
+    # The product page: this repository's weeks.
+    for p in [p for p in snap["products"] if p.get("github")]:
+        g = p["github"]
+        pg.goto(pg.url.split("#")[0] + f"#/products/{p['urn']}")
+        pg.wait_for_selector("[data-testid=delivery-weeks]")
+        assert pg.locator("[data-testid=platform-github] h3", has_text="Successful deployments per week").count() == 1
+        bars = pg.evaluate(_STEP_BARS, "delivery-weeks")
+        _assert_bars(bars, [({e: v[i] for e, v in g["weeklyByStep"].items()}, g["weeklySucceededOther"][i]) for i in range(12)])
+        assert all(b["total"] <= n for b, n in zip(bars, g["weekly"])), p["urn"]  # successes only
+    assert errors == [], errors
+    ctx.close()
+
+
+def _rgb(css: str) -> tuple[int, ...]:
+    import re
+
+    return tuple(int(x) for x in re.findall(r"\d+", css)[:3])
+
+
+def _contrast(a: tuple, b: tuple) -> float:
+    def lum(c):
+        c = [x / 255 for x in c]
+        c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+    la, lb = lum(a), lum(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+_STEP_COLOURS = """() => {
+  const probe = (v) => { const s = document.createElement('span'); s.style.color = `var(${v})`; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; };
+  const fills = {};
+  for (const r of document.querySelectorAll('[data-testid=del-weekly-chart-week] rect[data-step]')) fills[r.dataset.step] = getComputedStyle(r).fill;
+  return {
+    steps: ['--chart-step-1', '--chart-step-2', '--chart-step-3', '--chart-step-other'].map(probe),
+    panel: getComputedStyle(document.querySelector('[data-testid=del-weekly]')).backgroundColor,
+    raised: probe('--color-panel-2'),
+    fills,
+  };
+}"""
+
+
+@pytest.mark.parametrize("media", ["screen", "print"])
+def test_at_e2e_67_step_colours_keep_3_to_1_and_production_is_strongest(browser, github_pack, media):
+    """WCAG 1.4.11: segments are split by a gap of the panel, so each step colour needs 3:1 on the panel (and on the
+    hovered week's raised panel on screen). Production has the strongest contrast; print turns the ramp round."""
+    ctx, pg, errors = _open(browser, github_pack, "#/delivery")
+    pg.emulate_media(media=media)
+    got = pg.evaluate(_STEP_COLOURS)
+    panel = _rgb(got["panel"])
+    ratios = [_contrast(_rgb(c), panel) for c in got["steps"]]
+    assert min(ratios) >= 3, (media, got["steps"], ratios)
+    if media == "screen":
+        assert min(_contrast(_rgb(c), _rgb(got["raised"])) for c in got["steps"]) >= 3
+    assert ratios[2] == max(ratios[:3]), "Production has the strongest tone"
+    assert _rgb(got["fills"]["iac-apply-p"]) == _rgb(got["steps"][2])
+    assert errors == [], errors
+    ctx.close()
+
+
+@pytest.mark.skipif(not AXE.exists(), reason="axe-core not installed in app/node_modules")
+@pytest.mark.parametrize("mode", ["gates", "nogates"])
+@pytest.mark.parametrize("route", ["#/delivery", "#/delivery?d=hcp", "#/products/nxd:dp-ops-crmsys"])
+def test_at_e2e_68_axe_on_the_step_chart_with_table_and_tooltip_open(request, browser, mode, route):
+    pack_dir = request.getfixturevalue("github_pack" if mode == "gates" else "nogates_pack")
+    ctx, pg, errors = _open(browser, pack_dir, route)
+    tid = "delivery-weeks" if "products" in route else "del-weekly-chart"
+    pg.wait_for_selector(f"[data-testid={tid}]")
+    pg.click(f"[data-testid={tid}-table] summary")
+    pg.focus(f"[data-testid={tid}-week] >> nth=11")
+    pg.wait_for_selector("[role=tooltip]")
+    _axe(pg)
+    assert errors == [], errors
+    ctx.close()
+
+
+@pytest.mark.parametrize("width", [320, 390])
+@pytest.mark.parametrize("route", ["#/delivery", "#/products/nxd:dp-ops-crmsys"])
+def test_at_e2e_69_step_chart_fits_a_phone(browser, nogates_pack, width, route):
+    """The chart, its legend and its open table stay inside the screen (the table scrolls inside its panel). At 320 px
+    the header tabs are wider than the screen before 1.4b, so the page-width check is at 390 px only."""
+    ctx, pg, errors = _open(browser, nogates_pack, route, width=width, height=844)
+    tid = "delivery-weeks" if "products" in route else "del-weekly-chart"
+    pg.click(f"[data-testid={tid}-table] summary")
+    if width >= 390:
+        assert pg.evaluate("document.documentElement.scrollWidth") <= width, route
+    for sel in [f"[data-testid={tid}] svg", f"[data-testid={tid}-table]", f"[data-testid={tid.replace('-chart', '')}-legend]"]:
+        box = pg.locator(sel).bounding_box()
+        assert box["x"] >= 0 and box["x"] + box["width"] <= width, (sel, box)
+    assert errors == [], errors
+    ctx.close()
+
+
+def test_at_e2e_70_a_week_built_before_the_split_keeps_the_earlier_chart(browser, github_pack, tmp_path):
+    from pipeline.inject import inject
+
+    snap = _snapshot(github_pack)
+    d = snap["delivery"]
+    for w in [*d["weekly"], *(w for sc in d["byDomain"].values() for w in sc["weekly"])]:
+        w.pop("byStep", None)
+        w.pop("succeededOther", None)
+    for p in snap["products"]:
+        if p.get("github"):
+            p["github"].pop("weeklyByStep", None)
+            p["github"].pop("weeklySucceededOther", None)
+    old = tmp_path / "old.html"
+    old.write_text(inject(TEMPLATE_PATH.read_text(encoding="utf-8"), json.dumps(snap)), encoding="utf-8")
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
+    pg = ctx.new_page()
+    errors: list[str] = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    for route in ["#/delivery", "#/delivery?d=hcp"]:
+        pg.goto(old.as_uri() + route)
+        pg.wait_for_selector("[data-testid=del-weekly]")
+        assert pg.inner_text("[data-testid=del-weekly-note]") == "Split by step is not available for this week."
+        assert pg.inner_text("#del-weekly-h").startswith("Deployments per week")  # then the domain tag, if any
+        assert pg.locator("[data-testid=del-week]").count() == 12
+    pg.goto(old.as_uri() + "#/products/nxd:dp-ops-crmsys")
+    assert pg.wait_for_selector("[data-testid=delivery-weeks-note]").inner_text() == "Split by step is not available for this week."
+    assert errors == [], errors
+    ctx.close()
+
+
+# --- 1.9 Domain health in three states: On track, At risk, Off track; "ahead of pace" is a detail --------------------
+
+
+@pytest.fixture(scope="module")
+def showcase_page(tmp_path_factory) -> Path:
+    from pipeline.inject import inject
+
+    snap = json.loads((ROOT / "tests" / "fixtures" / "showcase" / "2026-W47.json").read_text(encoding="utf-8"))
+    path = tmp_path_factory.mktemp("health") / "showcase.html"
+    path.write_text(inject(TEMPLATE_PATH.read_text(encoding="utf-8"), json.dumps(snap)), encoding="utf-8")
+    return path
+
+
+def test_at_e2e_71_three_health_columns_and_ahead_as_a_detail(browser, showcase_page):
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
+    pg = ctx.new_page()
+    errors: list[str] = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.goto(showcase_page.as_uri() + "#/")
+    pg.wait_for_selector("[data-testid=status-board]")
+    cols = pg.evaluate("[...document.querySelectorAll('[data-testid=status-board] section')].map(s => s.dataset.testid)")
+    assert cols == ["board-off-track", "board-at-risk", "board-on-track"]
+    assert pg.locator("[data-testid=board-at-risk] h3").inner_text().startswith("At risk")
+    pill = pg.locator("[data-testid=board-on-track] [data-testid=domain-health-hcp]")
+    assert pill.get_attribute("title").endswith("On track (ahead of pace)")
+    assert pg.locator("[data-testid=quarter-verdict]").inner_text().startswith("At risk.")
+    assert "behind" not in pg.locator("[data-testid=quarter-not-on-track]").inner_text().lower()
+    pg.goto(showcase_page.as_uri() + "#/domain/hcp")
+    assert pg.wait_for_selector("[data-testid=domain-ahead]").inner_text() == "(ahead of pace)"
+    _axe(pg)
+    pg.goto(showcase_page.as_uri() + "#/")
+    pg.wait_for_selector("[data-testid=status-board]")
+    _axe(pg)
+    assert errors == [], errors
+    ctx.close()

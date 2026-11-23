@@ -240,16 +240,16 @@ describe('picker and chip', () => {
     shell('#/', noProduct);
     expect([...(screen.getByLabelText('Domain') as HTMLSelectElement).options].map((o) => o.textContent)).toContain('Unknown (no domain assigned) · no products yet');
   });
-  it('Deployments per week says whose repositories it counts', () => {
+  it('Successful deployments per week says whose repositories it counts', () => {
     shell('#/delivery?d=hcp', gs);
-    expect(screen.getByTestId('del-weekly-scope')).toHaveTextContent('Counted HCP repositories, all environments, any result.');
-    expect(screen.getByRole('group', { name: 'Deployments per week in counted HCP repositories, successful and other' })).toBeTruthy();
+    expect(screen.getByTestId('del-weekly-scope')).toHaveTextContent('Counted HCP repositories; Dev, Validation and Production; failed and running deployments not counted.');
+    expect(screen.getByRole('group', { name: 'Successful deployments per week in counted HCP repositories, by step' })).toBeTruthy();
     cleanup();
     shell('#/delivery?d=unknown', gs);
     expect(screen.getByTestId('del-weekly-scope')).toHaveTextContent('Counted repositories with no domain assigned');
     cleanup();
     shell('#/delivery?d=hcp', old);
-    expect(screen.getByTestId('del-weekly-scope')).toHaveTextContent('All counted repositories, all environments, any result.');
+    expect(screen.getByTestId('del-weekly-scope')).toHaveTextContent('All counted repositories; Dev, Validation and Production; failed and running deployments not counted.');
   });
   it('an empty filtered list keeps the domain and says so; an empty domain offers every domain', () => {
     shell('#/products?d=hcp&stage=Ideation', s);

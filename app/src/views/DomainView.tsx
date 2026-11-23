@@ -17,6 +17,7 @@ import { href, withDomain } from '@/lib/router';
 import { healthOf } from '@/lib/quarter';
 import { domainById, metricValue } from '@/lib/select';
 import { hasGates } from '@/lib/platform';
+import { healthLabel } from '@/lib/theme';
 import { crossCounts, depGraph } from '@/lib/deps';
 
 export default function DomainView({ id }: { id: string }) {
@@ -52,7 +53,12 @@ export default function DomainView({ id }: { id: string }) {
               <h1 id="domain-h" className="text-title font-semibold text-ink">
                 {d.name}
               </h1>
-              {h && <HealthBadge status={h.status} size="md" />}
+              {h && <HealthBadge status={h.status} size="md" title={healthLabel(h)} />}
+              {h?.ahead && h.status === 'on-track' && (
+                <span className="text-body text-ink-3" data-testid="domain-ahead">
+                  (ahead of pace)
+                </span>
+              )}
             </div>
             <p className="mt-1 text-body text-ink-3">
               {d.area !== d.name ? `${d.area} · ` : ''}
