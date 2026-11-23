@@ -51,9 +51,10 @@ export function domainCounts(s: Snapshot, items: ProductRow[], platform: boolean
 }
 
 /** The domain label's third line (1.10): product types from the spec, "5 source · 2 aggregated · 1 consumer", plus
-    "type not in spec: n" for products without one. Empty when no product has a type. */
+    "type not in spec: n" for products whose repository has none. Counted over products with a repository, like the
+    Products page's "Not in spec" (a product without a repository has no spec to read). Empty when no product has a type. */
 export function typeParts(s: Snapshot, items: ProductRow[]): string[] {
-  const types = items.map((p) => p.github?.classification?.[TYPE]);
+  const types = items.filter((p) => p.github).map((p) => p.github?.classification?.[TYPE]);
   if (!types.some(Boolean)) return [];
   const codes = classKind(s, TYPE)?.codes ?? [];
   const known = new Set(codes.map((c) => c.code));
