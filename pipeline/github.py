@@ -6,6 +6,7 @@ belongs to a register product, first hit wins:
 2. the repository's data_product_urn custom property equals the register URN;
 3. dp-<team>-x-y, x-y or x-y-nxd is the last segment of the register URN, or a NextData name of its platform product.
 Tooling teams and names matching any exclude_patterns entry (registry/platform.yaml) are not counted, as for NextData names.
+Every repository, counted or not, also gets a business domain (assign_domains; docs/metric-definitions.md, "Delivery").
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from pathlib import Path
 
 from pipeline.contracts import DQItem, SourceStatus
 from pipeline.readers.github import FAILED, GhDeployment, GithubRepo, GithubRun, read_github
-from pipeline.registry import PlatformConfig
+from pipeline.registry import DomainRegistry, PlatformConfig
 
 FOLDER = "github"
 WINDOW_DAYS = 30
@@ -73,6 +74,7 @@ class GithubMatch:
     unmatched: list[GithubRepo] = field(default_factory=list)  # counted repositories with no register product
     duplicates: list[tuple[GithubRepo, str, GithubRepo]] = field(default_factory=list)  # (repo, urn, the repo the product kept)
     ignored: dict[str, str] = field(default_factory=dict)  # repo -> reason it is not counted
+    domain: dict[str, tuple[str, str]] = field(default_factory=dict)  # repo -> (domain id, domain source), every repository
 
 
 def _product_names(pc) -> list[str]:
@@ -127,6 +129,82 @@ def match_repos(run: GithubRun, products: list, crosswalk: dict, cfg: PlatformCo
             out.duplicates.append((repo, urn, kept))
     out.unmatched.sort(key=lambda r: r.name)
     return out
+
+
+# ---------------------------------------------------------------------------
+# Business domain
+# ---------------------------------------------------------------------------
+
+_WHERE = {
+    "crosswalk": ("crosswalk.csv", "the crosswalk"),
+    "product-domains.yaml": ("registry/product-domains.yaml", "registry/product-domains.yaml"),
+    "name rule": ("registry/platform.yaml", "a name rule in registry/platform.yaml"),
+    "team": ("registry/platform.yaml", "team_domains in registry/platform.yaml"),
+    "default": ("registry/platform.yaml", "default_domain in registry/platform.yaml"),
+}
+
+
+def assign_domains(run: GithubRun, match: GithubMatch, products: list, resolution, crosswalk: dict, cfg: PlatformConfig, domains: DomainRegistry) -> list[DQItem]:
+    """Fills match.domain for every repository, counted or not; returns GH_UNKNOWN_DOMAIN warnings.
+
+    First hit wins, with the domain-rule labels of pipeline/platform.py business_domain():
+    1. crosswalk: the crosswalk row with source github and a domain;
+    2. register: the register product the repository belongs to (match_repos, a second repository included);
+    3. a NextData product with one of the repository's names (pipeline/github.py repo_names): its domain and
+       its own rule (crosswalk, product-domains.yaml, name rule, team), unless no rule decided it (default);
+    4. product-domains.yaml, by any of the repository's names;
+    5. name rule, on the canonical name dp-<team>-<rest>;
+    6. team (team_domains);
+    7. default (default_domain).
+    A domain name that is not in registry/domains.yaml is a GH_UNKNOWN_DOMAIN warning and the next step decides.
+    products: ProductCtx list; resolution: pipeline.platform.Resolution or None.
+    """
+    register = {pc.urn: pc.domain for pc in products}
+    urn_of = {r.name: urn for urn, r in match.by_urn.items()} | {r.name: urn for r, urn, _ in match.duplicates}
+    unknown: dict[tuple[str, str, str], list[str]] = {}  # (file, where, name) -> repositories
+
+    def pick(raw: str | None, source: str, repo: str, where: str | None = None) -> str | None:
+        if not raw:
+            return None
+        d = domains.resolve(raw)
+        if d is None:
+            file, text = _WHERE.get(source, ("registry/platform.yaml", source))
+            unknown.setdefault((file, where or text, raw), []).append(repo)
+            return None
+        return d.id
+
+    for repo in sorted(run.repos.values(), key=lambda r: r.name):
+        team, names = repo_names(repo.name)
+        found: tuple[str, str] | None = None
+        xw = crosswalk.get(("github", repo.name))
+        if xw is not None and (d := pick(xw.domain, "crosswalk", repo.name)):
+            found = (d, "crosswalk")
+        if found is None and register.get(urn_of.get(repo.name, "")):
+            found = (register[urn_of[repo.name]], "register")
+        if found is None and resolution is not None:
+            key = next((resolution.lookup[n] for n in names if n in resolution.lookup), None)
+            pp = resolution.products.get(key) if key else None
+            if pp is not None and pp.domain_rule != "default" and (d := pick(pp.domain, pp.domain_rule, repo.name, f"the NextData product {pp.key} ({pp.domain_rule})")):
+                found = (d, pp.domain_rule)
+        if found is None:
+            hit = next((n for n in names if n in cfg.product_domains), None)
+            if hit and (d := pick(cfg.product_domains[hit], "product-domains.yaml", repo.name)):
+                found = (d, "product-domains.yaml")
+        if found is None:
+            rule = next((r for r in cfg.domain_rules if r.matches(names[0])), None)
+            if rule and (d := pick(rule.domain, "name rule", repo.name)):
+                found = (d, "name rule")
+        if found is None and team in cfg.team_domains and (d := pick(cfg.team_domains[team], "team", repo.name)):
+            found = (d, "team")
+        if found is None:
+            found = (pick(cfg.default_domain, "default", repo.name) or "unknown", "default")
+        match.domain[repo.name] = found
+
+    issues = []
+    for (file, where, raw), repos in sorted(unknown.items()):
+        many = len(repos) != 1
+        issues.append(DQItem("warning", "GH_UNKNOWN_DOMAIN", f"Domain {raw!r} from {where} is not in registry/domains.yaml; the next rule decides the domain of {len(repos)} repositor{'ies' if many else 'y'}: {', '.join(repos)}", file=file))
+    return issues
 
 
 # ---------------------------------------------------------------------------

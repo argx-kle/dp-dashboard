@@ -480,6 +480,12 @@ export interface Delivery {
    * Names of the classification kinds and codes (registry/platform.yaml github.classification), in display order. Added 2026-11-09.
    */
   classification?: ClassificationKind[];
+  /**
+   * Per business domain id (a snapshot.domains id; unknown included) with at least one counted repository, in the order of snapshot.domains: the same totals, environments, weeks and teams over that domain's counted repositories (DeliveryRepo.domain). Every counted repository is in exactly one domain, so the integer totals add up to Delivery.totals. broken, bypass and milestones stay organisation lists: filter them by the repository's domain. Added 2026-11-20.
+   */
+  byDomain?: {
+    [k: string]: DeliveryScope;
+  };
 }
 export interface DeliveryEnv {
   /**
@@ -549,6 +555,10 @@ export interface DeliveryTotals {
    */
   recoveryHours30d?: number;
   /**
+   * Recoveries the median of recoveryHours30d is taken over; the app hides a median of fewer than 3. Added 2026-11-20.
+   */
+  recoverySamples: number;
+  /**
    * Counted repositories with at least one deployment
    */
   onboarded: number;
@@ -603,6 +613,14 @@ export interface DeliveryRepo {
   name: string;
   url?: string;
   team?: string;
+  /**
+   * Business domain id (a snapshot.domains id; unknown when no rule decides), for every repository, counted or not. Added 2026-11-20.
+   */
+  domain: string;
+  /**
+   * Which rule decided the domain, first hit wins: the crosswalk (source github; for a NextData product also its own crosswalk row), the register product, registry/product-domains.yaml, a name rule, the team, the default. Added 2026-11-20.
+   */
+  domainSource: "crosswalk" | "register" | "product-domains.yaml" | "name rule" | "team" | "default";
   /**
    * The register product the repository belongs to; absent when it matches none
    */
@@ -695,4 +713,19 @@ export interface ClassificationCode {
   code: string;
   label: string;
   definition: string;
+}
+/**
+ * Delivery figures over one set of counted repositories (one business domain). Added 2026-11-20.
+ */
+export interface DeliveryScope {
+  totals: DeliveryTotals;
+  /**
+   * The organisation's environments (Delivery.envs) in the same order, rows with zero kept
+   */
+  envs: DeliveryEnv[];
+  /**
+   * Aligned with Delivery.weekly
+   */
+  weekly: DeliveryWeek[];
+  teams: DeliveryTeam[];
 }

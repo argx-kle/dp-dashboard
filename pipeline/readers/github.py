@@ -61,7 +61,7 @@ def _time(value: str) -> datetime | None:
         t = datetime.fromisoformat((value or "").strip().replace("Z", "+00:00"))
     except ValueError:
         return None
-    return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+    return (t if t.tzinfo else t.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
 
 
 def read_github(folder: Path) -> tuple[GithubRun | None, list[DQItem]]:

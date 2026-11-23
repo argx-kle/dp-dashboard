@@ -243,7 +243,7 @@
       },
       {
         "id": "no_prod_deploy",
-        "label": "Products never deployed to production",
+        "label": "Products with no successful production deployment",
         "shortLabel": "No successful production deployment",
         "definition": "Active products whose GitHub repository has never deployed to production successfully. Counted over the active products that have a repository.",
         "levels": [

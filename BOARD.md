@@ -35,21 +35,22 @@ manual data; no individual-level tracking; ship early behind a clear "In Develop
 | # | Feature | Status | Note |
 | --- | --- | --- | --- |
 | 0.1 | Six business lifecycle stages | Done | ADR-003. Hidden on real weeks while no product has a gate date (platform mode). |
-| 0.2 | Domain health indicator | Done | ADR-003 pace rule. Shows Ahead / On track / Behind / Off track; the roadmap names three states (On Track / At Risk / Off Track): kept as built. |
+| 0.2 | Domain health indicator | Done; rework planned (1.9) | ADR-003 pace rule. Shows Ahead / On track / Behind / Off track. User decision 2026-11-22: use the roadmap's three states (see 1.9). |
 | 0.3 | Enterprise-wide domain scope | Done | Commercial, TechOps, R&D, G&A. |
 | 0.4 | Weekly delivery trend chart | Done | Go-lives per week (gates mode); deployments per week on the Delivery view. |
 | 0.5 | Structured input tables for the warehouse | In progress | Today file-based (inbox); no warehouse load in this repository. |
 | 0.6 | Hosting on the internal developer platform | In progress | CDP app `tech-delivery-dashboard-prod.argenx.io`, Okta, `dp publish`. |
-| 1.1 | Top-level domain filter, kept across tabs | Planned | |
+| 1.1 | Top-level domain filter, kept across tabs | In progress | Data half done 2026-11-22 (every repository has a domain; `Delivery.byDomain`). App side next. 27 counted real repositories still fall under Unknown. |
 | 1.2 | Tabs: Executive Summary, Domain Deep Dive, Product Detail | Planned | No duplicated widgets. |
 | 1.3 | Ownership: domain lead per domain, Data Product Owner per product | Planned | From the register, `nextdata/spec.py` and the onboarding repository's `domain-owners.yaml`; display names only (user decision 2026-11-20). |
-| 1.4 | "Deployments per week" definition | Planned | User decision 2026-11-20: keep counting deployment runs (each install of a version in Dev, Validation or Production), fix the wording. The roadmap's "PRs / merges between branches" is not what is counted. |
+| 1.4 | "Deployments per week" definition | Done 2026-11-22 | User decision 2026-11-20: keep counting deployment runs (each install of a version in Dev, Validation or Production), fix the wording. The roadmap's "PRs / merges between branches" is not what is counted. |
 | 1.5 | Hexagon "hive" cluster visual | Planned | Readable at 100+ products. |
 | 1.6 | "In Development" banner | Done 2026-11-20 | Every page; non-sticky; release condition for sharing in Open items. |
 | 1.7 | Data product interaction map | Planned | Cross-domain links visually distinct. |
 | 1.8 | Dependency parsing from repository spec files | Planned | Unparseable specs flagged, not skipped. |
-| 1b.1 | Classification filters: GxP, confidentiality, data integrity, product type | Fast-follow | All seven spec classification kinds are already read; confidentiality keeps the spec codes C1–C4 (user decision 2026-11-20). |
-| 1b.2 | Product type breakdown per domain | Fast-follow | |
+| 1.9 | Domain health in three states: On Track / At Risk / Off Track | Planned | User decision 2026-11-22 (was four states, ADR-003); needs an ADR-003 revision. Health shows only where gate dates exist (gates mode). |
+| 1.10 | Product type breakdown per domain (was 1b.2) | Planned | User decision 2026-11-22: pulled into Phase 1. Source-aligned / Aggregated / Consumer-aligned counts per domain block, from the spec classification. |
+| 1b.1 | Classification filters: GxP, confidentiality, data integrity, product type | Fast-follow | Product type and confidentiality filters already exist on the Products view; 1b.1 makes them global (with 1.1) and adds GxP and data integrity. Confidentiality keeps the spec codes C1–C4 (user decision 2026-11-20). |
 | 2.1 | Anonymized consumption metrics | Deferred | Until telemetry can filter out bots. |
 | 2.2 | Runtime query tracking | Deferred | Until stable telemetry pipelines exist. |
 | 2.3 | Infrastructure cost tracking | Deferred | Until the central FinOps data product is released. |
@@ -63,6 +64,7 @@ Logged by the Product Owner at the end of each `/deliver` item.
 
 | Date | Item | Decision | Dissent (Critic) | Lowest-confidence reflection | Test result |
 | --- | --- | --- | --- | --- | --- |
+| 2026-11-22 | 1.4 "Deployments per week" definition | Keep counting GitHub deployments (one install of a version in one environment, any result), user decision 2026-11-20; label every chart with what it counts and every success-only count with "successful". The stakeholder roadmap's "PRs / merges between branches" is not what is counted (no pull request or merge data is fetched; pull requests would carry author logins). QA fixes: "Successful deployments, 30 days" defined in both modes; "No successful production deployment" and "Median successful production deployments per shipping product" titles; deployment days converted to UTC. Open: the user is asked (2026-11-22) whether to switch the weekly chart to successful deployments split by Dev / Validation / Production. | The count includes environments off the promotion path (NextData dev cluster), which the user's wording did not name. | Medium (QA): whether executives read "deployment" as a release without the subtext. | Pass after fixes: acceptance all pass (AT-DEP-01..13 new), app 77/77, e2e all pass; template +2,641 B (632,157 of 737,280 B before the fixes). |
 | 2026-11-20 | 1.6 "In Development" banner | Non-sticky strip "In development. Views and definitions can change." above the sticky header on every route and on the no-data screen, printed in the light palette, no close control; removal when the metric definitions are signed off and the CDP app is live for Data & AI leads (program lead, logged here). Sharing with Data & AI leads is a release condition, not a build criterion. Also fixes the existing jump to "On the platform", which hid the heading under the header. | The decision first gave no removal trigger (added). The one-page print claim was live guidance in three documents (corrected in this item). | Medium (Critic): whether QA's GitHub comparisons and readers can repeat the checks; (UX) the jump offset under wrapping and zoom (then tested 320–1400 px and 200% zoom). | Pass: 238 acceptance, 63 component, 98 e2e; template +527 B (629,516 of 737,280 B). Print: the overview takes 4 to 5 pages before and after; the banner adds a fifth page in platform mode. |
 | 2026-11-20 | 0 Size budget | Template budget 720 KiB (user's choice), ADR-001 revision with the layer table and open times; Inria Serif subset to "Delivery" now (−24,992 B), guarded by AT-FONT-01..03; showcase pack timed in e2e (< 2 s); each Phase 1 item reports its template delta, and an item is deferred rather than the budget raised again. | Open time and size are proven only for local `file://` opens and packs up to 1.36 MB, while Phase 1 will ship packs of about 1.45 MB or more opened through the CDP app. | Medium (Critic, Platform): the 4x-throttle margin (0.18 s) is checked once per phase, not per item; no timed open through the CDP app yet. | Pass: template 628,989 B of 737,280 B (85%); 238 acceptance, 61 component, 63 e2e. |
 
@@ -95,6 +97,7 @@ Logged by the Product Owner at the end of each `/deliver` item.
 | 2026-11-09 | A1 | `GithubSummary` and `DeliveryRepo` gain optional `classification` (kind → code); `Delivery` gains optional `classification[]` (`ClassificationKind`, `ClassificationCode`: the names and definitions). `dp fetch-github` writes `github/specs.csv`. Additive. | Accepted (PO asked for type and classification), schema 1.0 |
 | 2026-11-09 | A1 | Snapshot adds optional `notice`; `Delivery` gains `milestones[]` (`DeliveryMilestone`: repo, urn, env, at); `DeliveryTotals` gains `succeeded30d`; `DeliveryWeek` gains `succeeded`; `DeliveryTeam` gains `succeeded30d` and `reached` (repositories per step). Additive. | Accepted (progress first), schema 1.0 |
 | 2026-11-03 | A1 | `GithubSummary` gains `reached`, `failingNow`, `recent[]` (`GithubDeploy`) and `weekly`; `Delivery` gains `broken[]` (`DeliveryBroken`) and `bypass[]` (`DeliveryBypass`); `DeliveryTotals` gains `brokenNow`, `pathEnvs`, `bypass30d`, `prodCommits30d`, `recoveryHours30d`, `onboarded`; `DeliveryWeek` gains `firstDeploys`; `DeliveryRepo` gains `reached` and `failingNow`. Additive. | Accepted (platform first), schema 1.0 |
+| 2026-11-20 | A1 | `DeliveryRepo` gains `domain` (a domain id) and `domainSource` (crosswalk, register, product-domains.yaml, name rule, team, default); `Delivery` gains optional `byDomain` (domain id -> `DeliveryScope`: totals, envs, weekly, teams); `DeliveryTotals` gains `recoverySamples`. Additive. | Accepted (item 1.1 domain filter), schema 1.0 |
 
 ## Status log
 

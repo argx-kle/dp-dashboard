@@ -319,7 +319,21 @@
         "broken": { "type": "array", "items": { "$ref": "#/definitions/DeliveryBroken" }, "description": "Counted repositories and path environments whose latest deployment failed, longest-failing first. Added 2026-11-03." },
         "bypass": { "type": "array", "items": { "$ref": "#/definitions/DeliveryBypass" }, "description": "Successful production deployments in the window whose commit was never deployed to validation successfully before, newest first. Added 2026-11-03." },
         "milestones": { "type": "array", "items": { "$ref": "#/definitions/DeliveryMilestone" }, "description": "The first successful deployment of each counted repository in each step of the promotion path, newest first. Added 2026-11-09." },
-        "classification": { "type": "array", "items": { "$ref": "#/definitions/ClassificationKind" }, "description": "Names of the classification kinds and codes (registry/platform.yaml github.classification), in display order. Added 2026-11-09." }
+        "classification": { "type": "array", "items": { "$ref": "#/definitions/ClassificationKind" }, "description": "Names of the classification kinds and codes (registry/platform.yaml github.classification), in display order. Added 2026-11-09." },
+        "byDomain": { "type": "object", "additionalProperties": { "$ref": "#/definitions/DeliveryScope" }, "description": "Per business domain id (a snapshot.domains id; unknown included) with at least one counted repository, in the order of snapshot.domains: the same totals, environments, weeks and teams over that domain's counted repositories (DeliveryRepo.domain). Every counted repository is in exactly one domain, so the integer totals add up to Delivery.totals. broken, bypass and milestones stay organisation lists: filter them by the repository's domain. Added 2026-11-20." }
+      }
+    },
+    "DeliveryScope": {
+      "title": "DeliveryScope",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["totals", "envs", "weekly", "teams"],
+      "description": "Delivery figures over one set of counted repositories (one business domain). Added 2026-11-20.",
+      "properties": {
+        "totals": { "$ref": "#/definitions/DeliveryTotals" },
+        "envs": { "type": "array", "items": { "$ref": "#/definitions/DeliveryEnv" }, "description": "The organisation's environments (Delivery.envs) in the same order, rows with zero kept" },
+        "weekly": { "type": "array", "items": { "$ref": "#/definitions/DeliveryWeek" }, "description": "Aligned with Delivery.weekly" },
+        "teams": { "type": "array", "items": { "$ref": "#/definitions/DeliveryTeam" } }
       }
     },
     "ClassificationKind": {
@@ -400,7 +414,7 @@
       "title": "DeliveryTotals",
       "type": "object",
       "additionalProperties": false,
-      "required": ["repos", "active30d", "deploys30d", "failed30d", "prodAttempts30d", "prodFailed30d", "reachedProd", "notInRegister", "brokenNow", "pathEnvs", "bypass30d", "prodCommits30d", "onboarded", "succeeded30d"],
+      "required": ["repos", "active30d", "deploys30d", "failed30d", "prodAttempts30d", "prodFailed30d", "reachedProd", "notInRegister", "brokenNow", "pathEnvs", "bypass30d", "prodCommits30d", "recoverySamples", "onboarded", "succeeded30d"],
       "properties": {
         "repos": { "type": "integer", "minimum": 0, "description": "Counted repositories" },
         "active30d": { "type": "integer", "minimum": 0, "description": "Of those, with a deployment in the window" },
@@ -417,6 +431,7 @@
         "bypass30d": { "type": "integer", "minimum": 0, "description": "Production commits in the window never deployed to validation successfully before" },
         "prodCommits30d": { "type": "integer", "minimum": 0, "description": "Distinct commits deployed to production successfully in the window" },
         "recoveryHours30d": { "type": "number", "minimum": 0, "description": "Median hours from a failed deployment in the window to the next successful one in the same repository and environment" },
+        "recoverySamples": { "type": "integer", "minimum": 0, "description": "Recoveries the median of recoveryHours30d is taken over; the app hides a median of fewer than 3. Added 2026-11-20." },
         "onboarded": { "type": "integer", "minimum": 0, "description": "Counted repositories with at least one deployment" },
         "succeeded30d": { "type": "integer", "minimum": 0, "description": "Deployments in the window whose outcome is success. Added 2026-11-09." }
       }
@@ -468,11 +483,13 @@
       "title": "DeliveryRepo",
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "envs", "prodDeploys", "deploys30d", "failed30d", "weekly", "failingNow"],
+      "required": ["name", "domain", "domainSource", "envs", "prodDeploys", "deploys30d", "failed30d", "weekly", "failingNow"],
       "properties": {
         "name": { "type": "string" },
         "url": { "type": "string" },
         "team": { "type": "string" },
+        "domain": { "type": "string", "description": "Business domain id (a snapshot.domains id; unknown when no rule decides), for every repository, counted or not. Added 2026-11-20." },
+        "domainSource": { "type": "string", "enum": ["crosswalk", "register", "product-domains.yaml", "name rule", "team", "default"], "description": "Which rule decided the domain, first hit wins: the crosswalk (source github; for a NextData product also its own crosswalk row), the register product, registry/product-domains.yaml, a name rule, the team, the default. Added 2026-11-20." },
         "urn": { "type": "string", "description": "The register product the repository belongs to; absent when it matches none" },
         "excluded": { "type": "string", "description": "Why the repository is not counted (tooling, template, test, crosswalk)" },
         "envs": { "type": "array", "items": { "$ref": "#/definitions/RepoEnv" }, "description": "Environments it has deployed to, in the order of Delivery.envs" },

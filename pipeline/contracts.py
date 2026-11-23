@@ -285,6 +285,7 @@ class DeliveryTotals(_Model):
     bypass30d: int
     prodCommits30d: int
     recoveryHours30d: float | None = None
+    recoverySamples: int
     onboarded: int
     succeeded30d: int
 
@@ -317,10 +318,15 @@ class RepoEnv(_Model):
     failed30d: int
 
 
+DomainSource = Literal["crosswalk", "register", "product-domains.yaml", "name rule", "team", "default"]
+
+
 class DeliveryRepo(_Model):
     name: str
     url: str | None = None
     team: str | None = None
+    domain: str
+    domainSource: DomainSource
     urn: str | None = None
     excluded: str | None = None
     envs: list[RepoEnv]
@@ -370,6 +376,13 @@ class ClassificationKind(_Model):
     codes: list[ClassificationCode]
 
 
+class DeliveryScope(_Model):
+    totals: DeliveryTotals
+    envs: list[DeliveryEnv]
+    weekly: list[DeliveryWeek]
+    teams: list[DeliveryTeam]
+
+
 class Delivery(_Model):
     fetchedAt: str
     org: str | None = None
@@ -383,6 +396,7 @@ class Delivery(_Model):
     bypass: list[DeliveryBypass]
     milestones: list[DeliveryMilestone]
     classification: list[ClassificationKind] | None = None
+    byDomain: dict[str, DeliveryScope] | None = None
 
 
 class ReportingItem(_Model):
@@ -511,4 +525,4 @@ class Snapshot(_Model):
 
 
 # Fields that stay in the JSON even when null (required + nullable in the schema).
-NULLABLE_REQUIRED = {MetricValue: {"value"}, TrendPoint: {"target"}, HealthItem: {"target", "expected", "pace"}}
+NULLABLE_REQUIRED = {MetricValue: ("value",), TrendPoint: ("target",), HealthItem: ("pace", "expected", "target")}  # tuples: a fixed key order in the JSON

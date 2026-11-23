@@ -35,6 +35,7 @@ MODELS = {
     "DeliveryTotals": contracts.DeliveryTotals,
     "DeliveryWeek": contracts.DeliveryWeek,
     "DeliveryTeam": contracts.DeliveryTeam,
+    "DeliveryScope": contracts.DeliveryScope,
     "RepoEnv": contracts.RepoEnv,
     "DeliveryRepo": contracts.DeliveryRepo,
     "ReportingItem": contracts.ReportingItem,

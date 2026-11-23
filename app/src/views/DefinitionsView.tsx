@@ -154,6 +154,7 @@ export default function DefinitionsView() {
               ['Deployment', 'One deployment of a repository to one environment, as GitHub records it. One GitHub Actions workflow run can make more than one deployment, one for each environment. Environments are Dev, Validation and Production on the promotion path, and other environments such as the NextData dev cluster. The result is success, failure or error; a deployment without a result is still running.'],
               ['Deployments per week', 'Every deployment started in the week, in all environments, with any result, including those still running. On the Delivery view: all counted repositories (tooling, template and test repositories are not counted). On a product page: that product\'s repository only. Weeks run Monday to Sunday in UTC.'],
               [`Deployments, ${window} days`, `Deployments in the last ${window} days that have a result, in all environments. Deployments still running are not counted. "Failed, ${window} days" is the share of these that failed or ended in error.`],
+              [`Successful deployments, ${window} days`, `Deployments in the last ${window} days whose result is success, in every environment.`],
               ['Successful production deployment', 'A deployment to Production whose result is success. "Last successful production deployment", "successful in production" and "successful production deployments ever" count only these.'],
             ].map(([term, rule]) => (
               <div key={term} className="flex flex-col gap-1 px-6 py-4 sm:flex-row sm:gap-4">
@@ -171,7 +172,6 @@ export default function DefinitionsView() {
             {[
               ['Repositories onboarded', 'Counted repositories with at least one deployment. A repository counts as onboarded in the week of its first deployment.'],
               ['Milestone', 'The first successful deployment of a repository in a step of the promotion path. Recent milestones lists the validation and production firsts, newest first.'],
-              [`Successful deployments, ${window} days`, `Deployments in the last ${window} days whose result is success, in every environment.`],
               ['Failing now (reliability)', 'A repository and step of the promotion path whose latest deployment with a result failed or ended in error. It stays failing until a later deployment there succeeds. A product is also failing now when NextData reports it Failed or Unreachable.'],
               [`Production without validation, ${window} days`, `Commits deployed to production successfully in the last ${window} days that had no earlier successful deployment to validation in the same repository. Commits are matched exactly: a production deployment of a different commit (for example a merge commit) counts here even if its changes were validated.`],
               [`Time to recover, ${window} days`, `The median time from a failed deployment in the last ${window} days to the next successful deployment in the same repository and environment. Failures that were never followed by a success are not counted.`],

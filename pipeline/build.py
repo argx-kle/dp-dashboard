@@ -43,6 +43,7 @@ from pipeline.github import (
     RECENT,
     GithubMatch,
     GithubSources,
+    assign_domains,
     failed,
     failing_streaks,
     in_window,
@@ -154,6 +155,7 @@ def run_check(inbox_dir: Path, as_of: date, regs: Registries | None = None) -> t
             issues.extend(run_platform_checks(ctx, res, platform, as_of))
         if github.run is not None:
             match = match_repos(github.run, ctx.products, platform.crosswalk or {}, regs.platform)
+            issues.extend(assign_domains(github.run, match, ctx.products, res, platform.crosswalk or {}, regs.platform, regs.domains))
             ctx.has_github = True
             for pc in ctx.products:
                 pc.github = match.by_urn.get(pc.urn)
@@ -354,7 +356,7 @@ def assemble(ctx: MetricContext, check: CheckResult, week_id: str, regs: Registr
         health=past_health + compute_health(ctx),
         weekly=compute_weekly(ctx),
         quarters=quarters,
-        delivery=compute_delivery(check.github.run, check.github_match, regs.platform, ctx.as_of) if check.github and check.github_match else None,
+        delivery=compute_delivery(check.github.run, check.github_match, regs.platform, ctx.as_of, regs.domains.ids) if check.github and check.github_match else None,
     )
     data = to_json_dict(snapshot)
     data["changes"] = compute_changes(data, previous)

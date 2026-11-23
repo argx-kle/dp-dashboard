@@ -447,7 +447,7 @@ describe('Platform mode (no gate dates)', () => {
 });
 
 describe('Deployments wording (1.4)', () => {
-  const TERMS = ['Deployment', 'Deployments per week', 'Deployments, 30 days', 'Successful production deployment'];
+  const TERMS = ['Deployment', 'Deployments per week', 'Deployments, 30 days', 'Successful deployments, 30 days', 'Successful production deployment'];
   it.each([['gates', gs], ['platform', ng]] as const)('defines deployments on the Definitions page in %s mode', (_mode, snap) => {
     wrap(<DefinitionsView />, snap);
     const section = screen.getByRole('region', { name: 'Deployments' });

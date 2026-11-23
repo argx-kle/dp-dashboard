@@ -285,7 +285,7 @@
       },
       {
         "id": "no_prod_deploy",
-        "label": "Products never deployed to production",
+        "label": "Products with no successful production deployment",
         "shortLabel": "No successful production deployment",
         "definition": "Active products whose GitHub repository has never deployed to production successfully. Counted over the active products that have a repository.",
         "levels": [
@@ -2952,6 +2952,12 @@
     },
     {
       "severity": "warning",
+      "rule": "GH_NO_DOMAIN",
+      "message": "1 counted ops repository matches no domain rule; it shows under Unknown (set a domain in the crosswalk, source github, or in registry/product-domains.yaml): edp-ops-dp-orphan_feed",
+      "file": "github/repositories.csv"
+    },
+    {
+      "severity": "warning",
       "rule": "ND_DUPLICATE",
       "message": "Deployed under 2 names: crmsys, dp-ops-crmsys",
       "urn": "nxd:dp-ops-crmsys",
@@ -3823,9 +3829,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q1",
@@ -3836,9 +3842,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q1",
@@ -3849,9 +3855,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q1",
@@ -3862,9 +3868,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q1",
@@ -3875,9 +3881,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q1",
@@ -3888,9 +3894,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q1",
@@ -3901,9 +3907,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q1",
@@ -3914,9 +3920,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q1",
@@ -3927,9 +3933,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q1",
@@ -3940,9 +3946,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q1",
@@ -3953,9 +3959,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q1",
@@ -3966,9 +3972,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q2",
@@ -3979,9 +3985,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q2",
@@ -3992,9 +3998,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q2",
@@ -4005,9 +4011,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q2",
@@ -4018,9 +4024,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q2",
@@ -4031,9 +4037,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q2",
@@ -4044,9 +4050,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q2",
@@ -4057,9 +4063,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q2",
@@ -4070,9 +4076,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q2",
@@ -4083,9 +4089,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q2",
@@ -4096,9 +4102,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q2",
@@ -4109,9 +4115,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q2",
@@ -4122,9 +4128,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q3",
@@ -4135,9 +4141,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q3",
@@ -4148,9 +4154,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q3",
@@ -4161,9 +4167,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q3",
@@ -4174,9 +4180,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q3",
@@ -4187,9 +4193,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q3",
@@ -4200,9 +4206,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q3",
@@ -4213,9 +4219,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q3",
@@ -4226,9 +4232,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q3",
@@ -4239,9 +4245,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q3",
@@ -4252,9 +4258,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q3",
@@ -4265,9 +4271,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q3",
@@ -4278,9 +4284,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q4",
@@ -4330,9 +4336,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q4",
@@ -4343,9 +4349,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q4",
@@ -4356,9 +4362,9 @@
       "forecast": 1,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q4",
@@ -4369,9 +4375,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q4",
@@ -4395,9 +4401,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q4",
@@ -4408,9 +4414,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q4",
@@ -4421,9 +4427,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     },
     {
       "quarter": "2026-Q4",
@@ -4434,9 +4440,9 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "pace": null,
       "expected": null,
-      "target": null,
-      "pace": null
+      "target": null
     }
   ],
   "weekly": [
@@ -9091,6 +9097,7 @@
       "bypass30d": 3,
       "prodCommits30d": 3,
       "recoveryHours30d": 24.0,
+      "recoverySamples": 1,
       "onboarded": 6,
       "succeeded30d": 6
     },
@@ -9267,6 +9274,8 @@
         "name": "edp-claims-dp-rx_claims",
         "url": "https://github.example/example-org/edp-claims-dp-rx_claims",
         "team": "claims",
+        "domain": "market-access",
+        "domainSource": "register",
         "urn": "nxd:dp-claims-rx-claims",
         "envs": [],
         "prodDeploys": 0,
@@ -9292,6 +9301,8 @@
         "name": "edp-hcp-dp-hcp_master",
         "url": "https://github.example/example-org/edp-hcp-dp-hcp_master",
         "team": "hcp",
+        "domain": "hcp",
+        "domainSource": "register",
         "urn": "nxd:dp-hcp-hcp-master",
         "envs": [
           {
@@ -9338,6 +9349,8 @@
         "name": "edp-hcp-dp-survey_test",
         "url": "https://github.example/example-org/edp-hcp-dp-survey_test",
         "team": "hcp",
+        "domain": "hcp",
+        "domainSource": "name rule",
         "excluded": "Test",
         "envs": [],
         "prodDeploys": 0,
@@ -9363,6 +9376,8 @@
         "name": "edp-nxd-dp-template",
         "url": "https://github.example/example-org/edp-nxd-dp-template",
         "team": "nxd",
+        "domain": "unknown",
+        "domainSource": "default",
         "excluded": "Platform tooling, not a business data product",
         "envs": [
           {
@@ -9398,6 +9413,8 @@
         "name": "edp-ops-dp-crmsys",
         "url": "https://github.example/example-org/edp-ops-dp-crmsys",
         "team": "ops",
+        "domain": "hcp",
+        "domainSource": "register",
         "urn": "nxd:dp-ops-crmsys",
         "envs": [
           {
@@ -9445,6 +9462,8 @@
         "name": "edp-ops-dp-legacy_cube",
         "url": "https://github.example/example-org/edp-ops-dp-legacy_cube",
         "team": "ops",
+        "domain": "revenue-vials",
+        "domainSource": "register",
         "urn": "urn:dp:com:legacy-cube",
         "envs": [
           {
@@ -9480,6 +9499,8 @@
         "name": "edp-ops-dp-orphan_feed",
         "url": "https://github.example/example-org/edp-ops-dp-orphan_feed",
         "team": "ops",
+        "domain": "unknown",
+        "domainSource": "default",
         "envs": [
           {
             "env": "iac-apply-p",
@@ -9514,6 +9535,8 @@
         "name": "edp-patient-dp-crmsys",
         "url": "https://github.example/example-org/edp-patient-dp-crmsys",
         "team": "patient",
+        "domain": "hcp",
+        "domainSource": "register",
         "urn": "nxd:dp-ops-crmsys",
         "envs": [
           {
@@ -9549,6 +9572,8 @@
         "name": "edp-patient-dp-journey_insights",
         "url": "https://github.example/example-org/edp-patient-dp-journey_insights",
         "team": "patient",
+        "domain": "patient",
+        "domainSource": "register",
         "urn": "nxd:dp-patient-journey-insights",
         "envs": [
           {
@@ -9587,6 +9612,8 @@
         "name": "edp-patient-dp-pj_app",
         "url": "https://github.example/example-org/edp-patient-dp-pj_app",
         "team": "patient",
+        "domain": "unknown",
+        "domainSource": "register",
         "urn": "nxd:hubservice-nxd",
         "envs": [],
         "prodDeploys": 0,
@@ -9847,6 +9874,927 @@
           }
         ]
       }
-    ]
+    ],
+    "byDomain": {
+      "patient": {
+        "totals": {
+          "repos": 1,
+          "active30d": 1,
+          "deploys30d": 1,
+          "failed30d": 0,
+          "prodAttempts30d": 0,
+          "prodFailed30d": 0,
+          "reachedProd": 0,
+          "notInRegister": 0,
+          "brokenNow": 0,
+          "pathEnvs": 1,
+          "bypass30d": 0,
+          "prodCommits30d": 0,
+          "recoverySamples": 0,
+          "onboarded": 1,
+          "succeeded30d": 1
+        },
+        "envs": [
+          {
+            "id": "iac-apply-d",
+            "label": "Dev",
+            "prod": false,
+            "path": true,
+            "repos": 1,
+            "deploys30d": 1,
+            "failed30d": 0
+          },
+          {
+            "id": "iac-apply-v",
+            "label": "Validation",
+            "prod": false,
+            "path": true,
+            "repos": 0,
+            "deploys30d": 0,
+            "failed30d": 0
+          },
+          {
+            "id": "iac-apply-p",
+            "label": "Production",
+            "prod": true,
+            "path": true,
+            "repos": 0,
+            "deploys30d": 0,
+            "failed30d": 0
+          }
+        ],
+        "weekly": [
+          {
+            "week": "2026-W30",
+            "start": "2026-07-20",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W31",
+            "start": "2026-07-27",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W32",
+            "start": "2026-08-03",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W33",
+            "start": "2026-08-10",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W34",
+            "start": "2026-08-17",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W35",
+            "start": "2026-08-24",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W36",
+            "start": "2026-08-31",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W37",
+            "start": "2026-09-07",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W38",
+            "start": "2026-09-14",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W39",
+            "start": "2026-09-21",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W40",
+            "start": "2026-09-28",
+            "deploys": 1,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 1,
+            "succeeded": 1
+          },
+          {
+            "week": "2026-W41",
+            "start": "2026-10-05",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          }
+        ],
+        "teams": [
+          {
+            "team": "patient",
+            "label": "Patient team",
+            "repos": 1,
+            "deploys30d": 1,
+            "failed30d": 0,
+            "reachedProd": 0,
+            "succeeded30d": 1,
+            "reached": {
+              "iac-apply-d": 1,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            }
+          }
+        ]
+      },
+      "hcp": {
+        "totals": {
+          "repos": 3,
+          "active30d": 3,
+          "deploys30d": 7,
+          "failed30d": 3,
+          "prodAttempts30d": 3,
+          "prodFailed30d": 1,
+          "reachedProd": 1,
+          "notInRegister": 0,
+          "lastProdDeploy": "2026-10-05",
+          "lastProdRepo": "edp-ops-dp-crmsys",
+          "brokenNow": 2,
+          "pathEnvs": 5,
+          "bypass30d": 2,
+          "prodCommits30d": 2,
+          "recoveryHours30d": 24.0,
+          "recoverySamples": 1,
+          "onboarded": 3,
+          "succeeded30d": 4
+        },
+        "envs": [
+          {
+            "id": "iac-apply-d",
+            "label": "Dev",
+            "prod": false,
+            "path": true,
+            "repos": 1,
+            "deploys30d": 3,
+            "failed30d": 2
+          },
+          {
+            "id": "iac-apply-v",
+            "label": "Validation",
+            "prod": false,
+            "path": true,
+            "repos": 1,
+            "deploys30d": 1,
+            "failed30d": 0
+          },
+          {
+            "id": "iac-apply-p",
+            "label": "Production",
+            "prod": true,
+            "path": true,
+            "repos": 1,
+            "deploys30d": 3,
+            "failed30d": 1
+          }
+        ],
+        "weekly": [
+          {
+            "week": "2026-W30",
+            "start": "2026-07-20",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W31",
+            "start": "2026-07-27",
+            "deploys": 1,
+            "failed": 0,
+            "prodSuccess": 1,
+            "firstDeploys": 1,
+            "succeeded": 1
+          },
+          {
+            "week": "2026-W32",
+            "start": "2026-08-03",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W33",
+            "start": "2026-08-10",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W34",
+            "start": "2026-08-17",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W35",
+            "start": "2026-08-24",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W36",
+            "start": "2026-08-31",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W37",
+            "start": "2026-09-07",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W38",
+            "start": "2026-09-14",
+            "deploys": 1,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 1,
+            "succeeded": 1
+          },
+          {
+            "week": "2026-W39",
+            "start": "2026-09-21",
+            "deploys": 1,
+            "failed": 0,
+            "prodSuccess": 1,
+            "firstDeploys": 0,
+            "succeeded": 1
+          },
+          {
+            "week": "2026-W40",
+            "start": "2026-09-28",
+            "deploys": 3,
+            "failed": 2,
+            "prodSuccess": 0,
+            "firstDeploys": 1,
+            "succeeded": 1
+          },
+          {
+            "week": "2026-W41",
+            "start": "2026-10-05",
+            "deploys": 3,
+            "failed": 1,
+            "prodSuccess": 1,
+            "firstDeploys": 0,
+            "succeeded": 1
+          }
+        ],
+        "teams": [
+          {
+            "team": "hcp",
+            "label": "HCP team",
+            "repos": 1,
+            "deploys30d": 2,
+            "failed30d": 1,
+            "reachedProd": 0,
+            "succeeded30d": 1,
+            "reached": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 1,
+              "iac-apply-p": 0
+            }
+          },
+          {
+            "team": "ops",
+            "label": "Source systems",
+            "repos": 1,
+            "deploys30d": 4,
+            "failed30d": 1,
+            "reachedProd": 1,
+            "succeeded30d": 3,
+            "reached": {
+              "iac-apply-d": 1,
+              "iac-apply-v": 0,
+              "iac-apply-p": 1
+            }
+          },
+          {
+            "team": "patient",
+            "label": "Patient team",
+            "repos": 1,
+            "deploys30d": 1,
+            "failed30d": 1,
+            "reachedProd": 0,
+            "succeeded30d": 0,
+            "reached": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            }
+          }
+        ]
+      },
+      "market-access": {
+        "totals": {
+          "repos": 1,
+          "active30d": 0,
+          "deploys30d": 0,
+          "failed30d": 0,
+          "prodAttempts30d": 0,
+          "prodFailed30d": 0,
+          "reachedProd": 0,
+          "notInRegister": 0,
+          "brokenNow": 0,
+          "pathEnvs": 0,
+          "bypass30d": 0,
+          "prodCommits30d": 0,
+          "recoverySamples": 0,
+          "onboarded": 0,
+          "succeeded30d": 0
+        },
+        "envs": [
+          {
+            "id": "iac-apply-d",
+            "label": "Dev",
+            "prod": false,
+            "path": true,
+            "repos": 0,
+            "deploys30d": 0,
+            "failed30d": 0
+          },
+          {
+            "id": "iac-apply-v",
+            "label": "Validation",
+            "prod": false,
+            "path": true,
+            "repos": 0,
+            "deploys30d": 0,
+            "failed30d": 0
+          },
+          {
+            "id": "iac-apply-p",
+            "label": "Production",
+            "prod": true,
+            "path": true,
+            "repos": 0,
+            "deploys30d": 0,
+            "failed30d": 0
+          }
+        ],
+        "weekly": [
+          {
+            "week": "2026-W30",
+            "start": "2026-07-20",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W31",
+            "start": "2026-07-27",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W32",
+            "start": "2026-08-03",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W33",
+            "start": "2026-08-10",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W34",
+            "start": "2026-08-17",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W35",
+            "start": "2026-08-24",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W36",
+            "start": "2026-08-31",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W37",
+            "start": "2026-09-07",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W38",
+            "start": "2026-09-14",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W39",
+            "start": "2026-09-21",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W40",
+            "start": "2026-09-28",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W41",
+            "start": "2026-10-05",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          }
+        ],
+        "teams": [
+          {
+            "team": "claims",
+            "label": "Claims team",
+            "repos": 1,
+            "deploys30d": 0,
+            "failed30d": 0,
+            "reachedProd": 0,
+            "succeeded30d": 0,
+            "reached": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            }
+          }
+        ]
+      },
+      "revenue-vials": {
+        "totals": {
+          "repos": 1,
+          "active30d": 0,
+          "deploys30d": 0,
+          "failed30d": 0,
+          "prodAttempts30d": 0,
+          "prodFailed30d": 0,
+          "reachedProd": 1,
+          "notInRegister": 0,
+          "lastProdDeploy": "2026-07-01",
+          "lastProdRepo": "edp-ops-dp-legacy_cube",
+          "brokenNow": 0,
+          "pathEnvs": 1,
+          "bypass30d": 0,
+          "prodCommits30d": 0,
+          "recoverySamples": 0,
+          "onboarded": 1,
+          "succeeded30d": 0
+        },
+        "envs": [
+          {
+            "id": "iac-apply-d",
+            "label": "Dev",
+            "prod": false,
+            "path": true,
+            "repos": 0,
+            "deploys30d": 0,
+            "failed30d": 0
+          },
+          {
+            "id": "iac-apply-v",
+            "label": "Validation",
+            "prod": false,
+            "path": true,
+            "repos": 0,
+            "deploys30d": 0,
+            "failed30d": 0
+          },
+          {
+            "id": "iac-apply-p",
+            "label": "Production",
+            "prod": true,
+            "path": true,
+            "repos": 1,
+            "deploys30d": 0,
+            "failed30d": 0
+          }
+        ],
+        "weekly": [
+          {
+            "week": "2026-W30",
+            "start": "2026-07-20",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W31",
+            "start": "2026-07-27",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W32",
+            "start": "2026-08-03",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W33",
+            "start": "2026-08-10",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W34",
+            "start": "2026-08-17",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W35",
+            "start": "2026-08-24",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W36",
+            "start": "2026-08-31",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W37",
+            "start": "2026-09-07",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W38",
+            "start": "2026-09-14",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W39",
+            "start": "2026-09-21",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W40",
+            "start": "2026-09-28",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W41",
+            "start": "2026-10-05",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          }
+        ],
+        "teams": [
+          {
+            "team": "ops",
+            "label": "Source systems",
+            "repos": 1,
+            "deploys30d": 0,
+            "failed30d": 0,
+            "reachedProd": 1,
+            "succeeded30d": 0,
+            "reached": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 1
+            }
+          }
+        ]
+      },
+      "unknown": {
+        "totals": {
+          "repos": 2,
+          "active30d": 1,
+          "deploys30d": 1,
+          "failed30d": 0,
+          "prodAttempts30d": 1,
+          "prodFailed30d": 0,
+          "reachedProd": 1,
+          "notInRegister": 1,
+          "lastProdDeploy": "2026-10-01",
+          "lastProdRepo": "edp-ops-dp-orphan_feed",
+          "brokenNow": 0,
+          "pathEnvs": 1,
+          "bypass30d": 1,
+          "prodCommits30d": 1,
+          "recoverySamples": 0,
+          "onboarded": 1,
+          "succeeded30d": 1
+        },
+        "envs": [
+          {
+            "id": "iac-apply-d",
+            "label": "Dev",
+            "prod": false,
+            "path": true,
+            "repos": 0,
+            "deploys30d": 0,
+            "failed30d": 0
+          },
+          {
+            "id": "iac-apply-v",
+            "label": "Validation",
+            "prod": false,
+            "path": true,
+            "repos": 0,
+            "deploys30d": 0,
+            "failed30d": 0
+          },
+          {
+            "id": "iac-apply-p",
+            "label": "Production",
+            "prod": true,
+            "path": true,
+            "repos": 1,
+            "deploys30d": 1,
+            "failed30d": 0
+          }
+        ],
+        "weekly": [
+          {
+            "week": "2026-W30",
+            "start": "2026-07-20",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W31",
+            "start": "2026-07-27",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W32",
+            "start": "2026-08-03",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W33",
+            "start": "2026-08-10",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W34",
+            "start": "2026-08-17",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W35",
+            "start": "2026-08-24",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W36",
+            "start": "2026-08-31",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W37",
+            "start": "2026-09-07",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W38",
+            "start": "2026-09-14",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W39",
+            "start": "2026-09-21",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          },
+          {
+            "week": "2026-W40",
+            "start": "2026-09-28",
+            "deploys": 1,
+            "failed": 0,
+            "prodSuccess": 1,
+            "firstDeploys": 1,
+            "succeeded": 1
+          },
+          {
+            "week": "2026-W41",
+            "start": "2026-10-05",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0
+          }
+        ],
+        "teams": [
+          {
+            "team": "ops",
+            "label": "Source systems",
+            "repos": 1,
+            "deploys30d": 1,
+            "failed30d": 0,
+            "reachedProd": 1,
+            "succeeded30d": 1,
+            "reached": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 1
+            }
+          },
+          {
+            "team": "patient",
+            "label": "Patient team",
+            "repos": 1,
+            "deploys30d": 0,
+            "failed30d": 0,
+            "reachedProd": 0,
+            "succeeded30d": 0,
+            "reached": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            }
+          }
+        ]
+      }
+    }
   }
 }

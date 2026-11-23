@@ -141,7 +141,8 @@ def run_platform_checks(ctx, res, src, as_of: date) -> list[DQItem]:
 
 
 def run_github_checks(ctx, match, run, as_of: date) -> list[DQItem]:
-    """Register against GitHub: Live without a production deployment, repositories missing on the register, a stale extract.
+    """Register against GitHub: Live without a production deployment, repositories missing on the register or with no
+    domain rule, a stale extract.
 
     ctx is the MetricContext with repositories attached; match the GithubMatch; run the GithubRun.
     """
@@ -157,6 +158,15 @@ def run_github_checks(ctx, match, run, as_of: date) -> list[DQItem]:
     for team, names in sorted(by_team.items()):
         many = len(names) != 1
         issues.append(DQItem("warning", "GH_NOT_IN_REGISTER", f"{len(names)} {team} repositor{'ies match' if many else 'y matches'} no product on the Products sheet (link or exclude in the crosswalk, source github): {', '.join(names)}", file="github/repositories.csv"))
+    no_domain: dict[str, list[str]] = defaultdict(list)
+    for name, (_, source) in sorted(match.domain.items()):
+        if source == "default" and name not in match.ignored:
+            no_domain[repo_names(name)[0] or "no team"].append(name)
+    default = ctx.domains.resolve(ctx.platform_cfg.default_domain) if ctx.platform_cfg else None
+    shown = default.name if default else "Unknown"
+    for team, names in sorted(no_domain.items()):
+        many = len(names) != 1
+        issues.append(DQItem("warning", "GH_NO_DOMAIN", f"{len(names)} counted {team} repositor{'ies match' if many else 'y matches'} no domain rule; {'they show' if many else 'it shows'} under {shown} (set a domain in the crosswalk, source github, or in registry/product-domains.yaml): {', '.join(names)}", file="github/repositories.csv"))
     for repo, urn, kept in match.duplicates:
         issues.append(DQItem("warning", "GH_DUPLICATE", f"Repository {repo.name} also matches this product, which uses {kept.name}; its deployments are not counted", urn=urn, file="github/repositories.csv"))
     fetched = run.fetched_at.date()

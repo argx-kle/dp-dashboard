@@ -159,7 +159,7 @@
 # From the GitHub extract (dp fetch-github). Production is the environment named in registry/platform.yaml
 # (github.prod_environments); a deployment's outcome is its latest success, failure or error status.
 - id: no_prod_deploy
-  label: Products never deployed to production
+  label: Products with no successful production deployment
   short_label: No successful production deployment
   definition: Active products whose GitHub repository has never deployed to production successfully. Counted over the active products that have a repository.
   levels: [org, domain]
