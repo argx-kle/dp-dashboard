@@ -70,8 +70,8 @@ def test_at_del_03_promotion_path_in_configured_order(delivery):
 def test_at_del_04_twelve_weeks_up_to_the_as_of_week(delivery):
     weeks = delivery["weekly"]
     assert len(weeks) == 12 and weeks[0]["week"] == "2026-W30" and weeks[-1]["week"] == "2026-W41"
-    assert weeks[-1] == {"week": "2026-W41", "start": "2026-10-05", "deploys": 3, "failed": 1, "prodSuccess": 1, "firstDeploys": 0, "succeeded": 1}
-    assert weeks[-2] == {"week": "2026-W40", "start": "2026-09-28", "deploys": 5, "failed": 2, "prodSuccess": 1, "firstDeploys": 3, "succeeded": 3}
+    assert weeks[-1] == {"week": "2026-W41", "start": "2026-10-05", "deploys": 3, "failed": 1, "prodSuccess": 1, "firstDeploys": 0, "succeeded": 1, "byStep": {"iac-apply-d": 0, "iac-apply-v": 0, "iac-apply-p": 1}, "succeededOther": 0}
+    assert weeks[-2] == {"week": "2026-W40", "start": "2026-09-28", "deploys": 5, "failed": 2, "prodSuccess": 1, "firstDeploys": 3, "succeeded": 3, "byStep": {"iac-apply-d": 2, "iac-apply-v": 0, "iac-apply-p": 1}, "succeededOther": 0}
 
 
 def test_at_del_05_teams(delivery):

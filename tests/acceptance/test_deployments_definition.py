@@ -4,6 +4,9 @@ Decision (2026-11-20): the dashboard counts GitHub deployments (one install of a
 commits, pull requests or merges between branches. Rules: docs/metric-definitions.md, "Delivery", the
 "Deployments" entries; the same text is on the Definitions page (app/src/views/DefinitionsView.tsx).
 
+Item 1.4b (user decision 2026-11-22): the weekly chart switches to successful deployments split by step of the
+promotion path (DeliveryWeek.byStep / succeededOther, GithubSummary.weeklyByStep / weeklySucceededOther), AT-DEP-14..21.
+
 Each test here would fail if a count were commits, pull requests or workflow runs instead of deployments, or if a
 count did not cover what its definition says. The extract is made up and written by the test itself
 (as of 2026-10-09, Friday of 2026-W41; week of 5 Oct = 2026-10-05..11; window (2026-09-09, 2026-10-09]).
@@ -15,13 +18,13 @@ import csv
 import inspect
 import re
 import shutil
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import pytest
 import yaml
 
-from conftest import PLATFORM_INBOX, WEEK
+from conftest import FIXTURES, PLATFORM_INBOX, WEEK
 from pipeline import github_fetch
 from pipeline.build import run_build
 from pipeline.github import weekly_counts, weeks
@@ -195,6 +198,13 @@ def test_at_dep_10_successful_production_counts_only_production_successes(snap):
 
 # --- Wording: the definitions never say commit, pull request or merge for a deployment count -----------------
 
+ANY_RESULT_PHRASE = "every deployment started in the week, in all environments, with any result, including those still running"
+BY_STEP_PHRASES = (
+    "whose result is success, split by the step of the promotion path where they ran",
+    "deployments that failed, ended in error or are still running are not counted",
+    "the steps and the other environments add up to the successful deployments of the week",
+)
+
 NOT_A_DEPLOYMENT = re.compile(r"\b(commits?|pull requests?|PRs?|merges?|merged|merging)\b", re.I)
 
 
@@ -206,7 +216,8 @@ def _doc_deployment_entries() -> str:
 
 def test_at_dep_11_definitions_never_call_a_deployment_a_commit_pr_or_merge():
     doc = _doc_deployment_entries()
-    assert doc.count("  - *") == 5, "five entries: Deployment, Deployments per week, Deployments, 30 days, Successful deployments, 30 days, Successful production deployment"
+    # 1.4b: when the app side lands, "Successful deployments per week, by step" replaces "Deployments per week"
+    assert doc.count("  - *") == 5, "five entries: Deployment, Deployments per week (by step after 1.4b), Deployments, 30 days, Successful deployments, 30 days, Successful production deployment"
     assert not NOT_A_DEPLOYMENT.search(doc), NOT_A_DEPLOYMENT.search(doc)
     view = (ROOT / "app" / "src" / "views" / "DefinitionsView.tsx").read_text(encoding="utf-8")
     section = view.split('title="Deployments"', 1)[1].split("</Section>", 1)[0]
@@ -223,10 +234,15 @@ def test_at_dep_12_docs_and_definitions_page_say_the_same_thing():
     view = (ROOT / "app" / "src" / "views" / "DefinitionsView.tsx").read_text(encoding="utf-8")
     section = view.split('title="Deployments"', 1)[1].split("</Section>", 1)[0]
     norm = lambda s: re.sub(r"\s+", " ", s.replace("\\'", "'").replace("${window}", "30")).lower()  # noqa: E731
+    # 1.4b: the per-week entry is the by-step one once the Definitions page has it, and then the docs entry must be too
+    by_step = BY_STEP_PHRASES[0] in norm(section)
+    per_week = BY_STEP_PHRASES if by_step else (ANY_RESULT_PHRASE,)
+    if by_step:
+        assert ANY_RESULT_PHRASE not in norm(doc) and ANY_RESULT_PHRASE not in norm(section)
     for phrase in (
         "one deployment of a repository to one environment, as github records it",
         "one github actions workflow run can make more than one deployment, one for each environment",
-        "every deployment started in the week, in all environments, with any result, including those still running",
+        *per_week,
         "tooling, template and test repositories are not counted",
         "weeks run monday to sunday in utc",
         "deployments still running are not counted",
@@ -243,3 +259,138 @@ def test_at_dep_13_success_only_metrics_say_successful():
         assert "successful" in metrics[mid]["definition"].lower()
         for key in ("label", "short_label"):
             assert "success" in metrics[mid][key].lower(), (mid, key, metrics[mid][key])
+
+
+# --- 1.4b "Successful deployments per week, by step" -------------------------------------------------------------
+
+STEPS = ["iac-apply-d", "iac-apply-v", "iac-apply-p"]  # registry/platform.yaml github.environments, in order
+# Added to the made-up extract for the by-step cases: an off-path success, two UTC week boundaries, one still running
+EXTRA = [
+    (SAMPLE, "x1", "nxd-dev", "c2", "2026-10-07T09:00:00Z", "success"),  # off the path: other environments, week of 5 Oct
+    (SAMPLE, "x2", "iac-apply-v", "c3", "2026-10-05T01:00:00+02:00", "success"),  # Sunday 23:00 UTC: week of 28 Sep
+    ("edp-ops-dp-alpha_feed", "x3", "iac-apply-d", "z2", "2026-10-04T23:30:00-01:00", "success"),  # Monday 00:30 UTC: week of 5 Oct
+    (SAMPLE, "x4", "iac-apply-p", "c2", "2026-10-08T10:00:00Z", ""),  # still running
+]
+
+
+@pytest.fixture(scope="module")
+def snap_x(tmp_path_factory) -> dict:
+    return _build(tmp_path_factory.mktemp("by-step"), lambda folder: _extract(folder, DEPLOYMENTS + EXTRA))
+
+
+def _step_sum(w: dict) -> int:
+    return sum(w["byStep"].values()) + w["succeededOther"]
+
+
+def _scopes(snap: dict) -> list[tuple[str, list[dict]]]:
+    d = snap["delivery"]
+    return [("org", d["weekly"]), *((dom, sc["weekly"]) for dom, sc in d["byDomain"].items())]
+
+
+def test_at_dep_14_every_week_has_every_step_in_path_order(snap, snap_x):
+    for s in (snap, snap_x):
+        for scope, weeks_ in _scopes(s):
+            assert len(weeks_) == 12, scope
+            for w in weeks_:
+                assert list(w["byStep"]) == STEPS, (scope, w["week"])  # zero steps kept
+        for p in s["products"]:
+            if p.get("github"):
+                g = p["github"]
+                assert list(g["weeklyByStep"]) == STEPS
+                assert all(len(v) == len(g["weekly"]) == 12 for v in g["weeklyByStep"].values())
+                assert len(g["weeklySucceededOther"]) == 12
+
+
+def test_at_dep_15_steps_plus_other_equal_succeeded_org_and_each_domain(snap, snap_x):
+    for s in (snap, snap_x):
+        d = s["delivery"]
+        assert len(d["byDomain"]) >= 2
+        for scope, weeks_ in _scopes(s):
+            for w in weeks_:
+                assert _step_sum(w) == w["succeeded"], (scope, w["week"])
+                assert w["byStep"]["iac-apply-p"] == w["prodSuccess"], (scope, w["week"])
+        for i, w in enumerate(d["weekly"]):  # each counted repository is in one domain: the domains add up to the org
+            for e in STEPS:
+                assert w["byStep"][e] == sum(sc["weekly"][i]["byStep"][e] for sc in d["byDomain"].values())
+            assert w["succeededOther"] == sum(sc["weekly"][i]["succeededOther"] for sc in d["byDomain"].values())
+
+
+def _expected_successes(repo: str, deployments) -> list[int]:
+    """Successful deployments of one repository per week, straight from the made-up rows (not through the pipeline)."""
+    out = [0] * 12
+    for r, _i, _e, _sha, t, state in deployments:
+        day = datetime.fromisoformat(t.replace("Z", "+00:00")).astimezone(timezone.utc).date()
+        for i, m in enumerate(weeks(AS_OF)):
+            if r == repo and state == "success" and day <= AS_OF and 0 <= (day - m).days < 7:
+                out[i] += 1
+    return out
+
+
+def test_at_dep_16_steps_plus_other_equal_successes_for_each_product(snap, snap_x):
+    for s, deployments in ((snap, DEPLOYMENTS), (snap_x, DEPLOYMENTS + EXTRA)):
+        products = [p for p in s["products"] if p.get("github")]
+        assert products
+        for p in products:
+            g = p["github"]
+            per_week = [sum(g["weeklyByStep"][e][i] for e in STEPS) + g["weeklySucceededOther"][i] for i in range(12)]
+            assert per_week == _expected_successes(g["repo"], deployments), p["urn"]
+            assert all(x <= n for x, n in zip(per_week, g["weekly"]))
+
+
+def test_at_dep_17_failures_errors_and_running_are_not_counted(snap):
+    w = _week(snap, "2026-10-05")
+    # d1 Dev, d2 Validation, d4 and a1 Production; not d3 (failure), d5 (error) or d6 (still running)
+    assert (w["byStep"], w["succeededOther"]) == ({"iac-apply-d": 1, "iac-apply-v": 1, "iac-apply-p": 2}, 0)
+    g = _github(snap)
+    assert ({e: v[-1] for e, v in g["weeklyByStep"].items()}, g["weeklySucceededOther"][-1]) == ({"iac-apply-d": 1, "iac-apply-v": 1, "iac-apply-p": 1}, 0)
+    assert g["weekly"][-1] == 6  # the deployments with any result are unchanged
+
+
+def test_at_dep_18_off_path_successes_go_to_other(snap_x):
+    w = _week(snap_x, "2026-10-05")
+    assert w["succeededOther"] == 1  # x1 in nxd-dev; the error d5 there is not counted
+    assert "nxd-dev" not in w["byStep"]
+    assert w["byStep"] == {"iac-apply-d": 2, "iac-apply-v": 1, "iac-apply-p": 2}  # x3 joins Dev; x4 still running is out
+    assert _github(snap_x)["weeklySucceededOther"][-1] == 1
+
+
+def test_at_dep_19_by_step_weeks_are_utc_monday_to_sunday(snap_x):
+    # x2 at 01:00 Monday +02:00 is Sunday 23:00 UTC: week of 28 Sep; x3 at 23:30 Sunday -01:00 is Monday 00:30 UTC
+    prev = _week(snap_x, "2026-09-28")
+    assert prev["byStep"] == {"iac-apply-d": 1, "iac-apply-v": 1, "iac-apply-p": 0}  # d7 (Sunday 23:59:59 UTC) and x2
+    assert [v[-2] for v in _github(snap_x)["weeklyByStep"].values()] == [1, 1, 0]
+    assert _week(snap_x, "2026-10-05")["byStep"]["iac-apply-d"] == 2  # d1 and x3
+
+
+def test_at_dep_20_by_step_holds_on_the_github_fixture(tmp_path):
+    """The richer fixture (tests/fixtures/github): several domains and products, every scope adds up."""
+    inbox = tmp_path / "inbox"
+    shutil.copytree(PLATFORM_INBOX, inbox)
+    shutil.copytree(FIXTURES / "github", inbox / "github")
+    res = run_build(inbox, WEEK, tmp_path / "out", tmp_path / "state", template_path=tmp_path / "none")
+    assert res.built
+    s = res.snapshot
+    for scope, weeks_ in _scopes(s):
+        for w in weeks_:
+            assert _step_sum(w) == w["succeeded"], (scope, w["week"])
+    run, _ = read_github(inbox / "github")
+    products = [p for p in s["products"] if p.get("github")]
+    assert len(products) >= 2
+    for p in products:
+        g = p["github"]
+        deps = [d for d in run.repos[g["repo"]].deployments if d.day <= AS_OF and d.outcome == "success"]
+        for e in STEPS:
+            assert g["weeklyByStep"][e] == weekly_counts([d for d in deps if d.env == e], weeks(AS_OF)), (p["urn"], e)
+        assert g["weeklySucceededOther"] == weekly_counts([d for d in deps if d.env not in STEPS], weeks(AS_OF)), p["urn"]
+
+
+def test_at_dep_21_the_by_step_definition_is_written_down():
+    """docs/metric-definitions.md defines the by-step count and names its fields (the app side follows in 1.4b)."""
+    text = (ROOT / "docs" / "metric-definitions.md").read_text(encoding="utf-8")
+    entry = text.split("Successful deployments per week, by step", 1)[1].split("\n- **", 1)[0]
+    norm = re.sub(r"\s+", " ", entry).lower()
+    for phrase in (*BY_STEP_PHRASES, "weeks run monday to sunday in utc", "other environments"):
+        assert phrase in norm, phrase
+    for name in ("DeliveryWeek.byStep", "DeliveryWeek.succeededOther", "GithubSummary.weeklyByStep", "GithubSummary.weeklySucceededOther"):
+        assert name in entry, name
+    assert not NOT_A_DEPLOYMENT.search(entry), NOT_A_DEPLOYMENT.search(entry)

@@ -248,6 +248,16 @@ def weekly_counts(deps: list[GhDeployment], mondays: list[date]) -> list[int]:
     return [sum(1 for d in deps if m <= d.day < m + timedelta(days=7)) for m in mondays]
 
 
+def weekly_by_step(deps: list[GhDeployment], mondays: list[date], cfg: PlatformConfig) -> tuple[dict[str, list[int]], list[int]]:
+    """Successful deployments per week (aligned with mondays) in each step of the promotion path, in path order with
+    zero weeks kept, and the successful ones in environments off the path. Failed, errored and still running
+    deployments are not counted, so the steps plus the other environments add up to the week's successes."""
+    ok = [d for d in deps if d.outcome == "success"]
+    steps = list(cfg.github_environments)
+    by_step = {e: weekly_counts([d for d in ok if d.env == e], mondays) for e in steps}
+    return by_step, weekly_counts([d for d in ok if d.env not in by_step], mondays)
+
+
 def _known(repo: GithubRepo, as_of: date) -> list[GhDeployment]:
     """Deployments up to the as-of date that have an outcome, oldest first."""
     return sorted((d for d in repo.deployments if d.day <= as_of and d.outcome != "pending"), key=lambda d: d.created_at)

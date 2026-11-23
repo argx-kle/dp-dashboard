@@ -329,6 +329,16 @@ export interface GithubSummary {
    */
   weekly: number[];
   /**
+   * Successful deployments per week, per step of the promotion path (a Delivery.envs id with path true, e.g. iac-apply-d -> 12 counts), every step in path order, each list aligned with weekly. Failed, errored and still running deployments are not counted. Added 2026-11-23 (item 1.4b).
+   */
+  weeklyByStep?: {
+    [k: string]: number[];
+  };
+  /**
+   * Successful deployments per week in environments off the promotion path, aligned with weekly; with weeklyByStep it adds up to the week's successful deployments. Added 2026-11-23 (item 1.4b).
+   */
+  weeklySucceededOther?: number[];
+  /**
    * Data control framework terms linked in the repository's nextdata/spec.py, kind -> code (e.g. confidentiality -> C3); names in Delivery.classification. Added 2026-11-09.
    */
   classification?: {
@@ -598,6 +608,16 @@ export interface DeliveryWeek {
    * Deployments started in the week whose outcome is success. Added 2026-11-09.
    */
   succeeded: number;
+  /**
+   * Of succeeded, per step of the promotion path (a Delivery.envs id with path true, e.g. iac-apply-d), every step in path order, zero kept. Failed, errored and still running deployments are not counted. Added 2026-11-23 (item 1.4b).
+   */
+  byStep?: {
+    [k: string]: number;
+  };
+  /**
+   * Of succeeded, deployments in environments off the promotion path (such as the NextData dev cluster), so the byStep values plus succeededOther equal succeeded. Added 2026-11-23 (item 1.4b).
+   */
+  succeededOther?: number;
 }
 export interface DeliveryTeam {
   /**

@@ -256,6 +256,8 @@ class GithubSummary(_Model):
     failingNow: list[str]
     recent: list[GithubDeploy]
     weekly: list[int]
+    weeklyByStep: dict[str, list[int]] | None = None
+    weeklySucceededOther: list[int] | None = None
     classification: dict[str, str] | None = None
 
 
@@ -298,6 +300,8 @@ class DeliveryWeek(_Model):
     prodSuccess: int
     firstDeploys: int
     succeeded: int
+    byStep: dict[str, int] | None = None
+    succeededOther: int | None = None
 
 
 class DeliveryTeam(_Model):

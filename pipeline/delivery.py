@@ -139,6 +139,7 @@ def _scope(counted: Counted, envs: list[str], mondays: list[date], cfg: Platform
     weekly = []
     for m in mondays:
         week = [d for _, deps, _ in counted for d in deps if m <= d.day < m + timedelta(days=7)]
+        ok = [d for d in week if d.outcome == "success"]
         weekly.append(
             DeliveryWeek(
                 week=week_of(m),
@@ -147,7 +148,9 @@ def _scope(counted: Counted, envs: list[str], mondays: list[date], cfg: Platform
                 failed=sum(1 for d in week if d.outcome in FAILED),
                 prodSuccess=sum(1 for d in week if d.env in prod and d.outcome == "success"),
                 firstDeploys=sum(1 for f in first_deploy if m <= f < m + timedelta(days=7)),
-                succeeded=sum(1 for d in week if d.outcome == "success"),
+                succeeded=len(ok),
+                byStep={e: sum(1 for d in ok if d.env == e) for e in cfg.github_environments},
+                succeededOther=sum(1 for d in ok if d.env not in cfg.github_environments),
             )
         )
 

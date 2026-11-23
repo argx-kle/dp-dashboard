@@ -297,6 +297,8 @@
         "failingNow": { "type": "array", "items": { "type": "string" }, "description": "Path environments whose latest deployment with an outcome failed" },
         "recent": { "type": "array", "items": { "$ref": "#/definitions/GithubDeploy" }, "description": "The last 10 deployments up to the as-of date, newest first" },
         "weekly": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "Deployments per week over the last 12 ISO weeks, oldest first" },
+        "weeklyByStep": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "integer", "minimum": 0 } }, "description": "Successful deployments per week, per step of the promotion path (a Delivery.envs id with path true, e.g. iac-apply-d -> 12 counts), every step in path order, each list aligned with weekly. Failed, errored and still running deployments are not counted. Added 2026-11-23 (item 1.4b)." },
+        "weeklySucceededOther": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "Successful deployments per week in environments off the promotion path, aligned with weekly; with weeklyByStep it adds up to the week's successful deployments. Added 2026-11-23 (item 1.4b)." },
         "classification": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Data control framework terms linked in the repository's nextdata/spec.py, kind -> code (e.g. confidentiality -> C3); names in Delivery.classification. Added 2026-11-09." }
       }
     },
@@ -458,7 +460,9 @@
         "failed": { "type": "integer", "minimum": 0 },
         "prodSuccess": { "type": "integer", "minimum": 0 },
         "firstDeploys": { "type": "integer", "minimum": 0, "description": "Counted repositories whose first deployment falls in the week" },
-        "succeeded": { "type": "integer", "minimum": 0, "description": "Deployments started in the week whose outcome is success. Added 2026-11-09." }
+        "succeeded": { "type": "integer", "minimum": 0, "description": "Deployments started in the week whose outcome is success. Added 2026-11-09." },
+        "byStep": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 }, "description": "Of succeeded, per step of the promotion path (a Delivery.envs id with path true, e.g. iac-apply-d), every step in path order, zero kept. Failed, errored and still running deployments are not counted. Added 2026-11-23 (item 1.4b)." },
+        "succeededOther": { "type": "integer", "minimum": 0, "description": "Of succeeded, deployments in environments off the promotion path (such as the NextData dev cluster), so the byStep values plus succeededOther equal succeeded. Added 2026-11-23 (item 1.4b)." }
       }
     },
     "DeliveryTeam": {

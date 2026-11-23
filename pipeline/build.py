@@ -53,6 +53,7 @@ from pipeline.github import (
     prod_successes,
     reached,
     recent,
+    weekly_by_step,
     weekly_counts,
     weeks,
 )
@@ -270,6 +271,7 @@ def _github_summary(pc: ProductCtx, ctx: MetricContext) -> GithubSummary:
     repo, cfg, as_of = pc.github, ctx.platform_cfg, ctx.as_of
     deps = recent(repo, as_of)
     upto = sorted((d for d in repo.deployments if d.day <= as_of), key=lambda d: d.created_at, reverse=True)
+    by_step, other = weekly_by_step(upto, weeks(as_of), cfg)
     return GithubSummary(
         repo=repo.name,
         url=repo.url,
@@ -281,6 +283,8 @@ def _github_summary(pc: ProductCtx, ctx: MetricContext) -> GithubSummary:
         failingNow=[s.env for s in failing_streaks(repo, cfg, as_of)],
         recent=[GithubDeploy(env=d.env, at=d.created_at.isoformat(timespec="seconds").replace("+00:00", "Z"), outcome=d.outcome) for d in upto[:RECENT]],
         weekly=weekly_counts(upto, weeks(as_of)),
+        weeklyByStep=by_step,
+        weeklySucceededOther=other,
         classification=dict(repo.classification) or None,
     )
 
