@@ -219,6 +219,11 @@ export default function DependenciesView({ params }: { params: URLSearchParams }
         <section className="rounded-panel border border-line bg-panel px-6 py-10 text-center" data-testid="dep-empty">
           <p className="text-lead text-ink">{domain ? `No declared dependencies for ${domainName} products in this week's extract.` : "No declared dependencies in this week's extract."}</p>
           <p className="mt-2 text-small text-ink-3">A dependency shows here once a spec declares an input from another data product, or the register names one.</p>
+          {graph.hidden.length > 0 && (
+            <p className="mt-1 text-small text-ink-3" data-testid="dep-hidden">
+              {graph.hidden.length === 1 ? '1 link of repositories that are not counted (tooling, template, test) is hidden.' : `${graph.hidden.length} links of repositories that are not counted (tooling, template, test) are hidden.`}
+            </p>
+          )}
         </section>
       ) : (
         <>

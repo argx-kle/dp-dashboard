@@ -12,7 +12,7 @@ import { useWidth } from '@/lib/useWidth';
 import { href } from '@/lib/router';
 import { plural } from '@/lib/format';
 import { HexBody, HexMark } from '@/components/HiveMap';
-import { COL_HEAD, NODE_H, colTitle, domainText, domainTone, layoutDeps, neighbours, type Cross, type DepNode, type Scoped } from '@/lib/deps';
+import { COL_HEAD, NODE_H, colTitle, domainText, domainTone, nodeOf, layoutDeps, neighbours, type Cross, type DepNode, type Scoped } from '@/lib/deps';
 import { domainById } from '@/lib/select';
 import type { CellStage } from '@/lib/hive';
 
@@ -98,7 +98,7 @@ export default function DependencyMap({ graph, domain, pinned = null, ariaLabel 
   const [wrapRef, W] = useWidth<HTMLDivElement>();
   const [active, setActive] = useState<string | null>(null);
   const L = useMemo(() => layoutDeps(s, graph, Math.max(200, W - 2 * PAD), domain), [s, graph, W, domain]);
-  const lit = active ?? (pinned && graph.nodes.has(pinned) ? pinned : null);
+  const lit = active ?? nodeOf(graph, pinned);
   const near = useMemo(() => (lit ? neighbours(graph, lit) : null), [graph, lit]);
   const width = L.width + 2 * PAD;
   const height = L.height + 8;
@@ -228,7 +228,7 @@ function Node({ n, x, y, w, label, outside, tone, dimmed, lit, domainLabel, onAc
   };
   const body = (
     <>
-      <title>{n.product ? `${n.name} (${n.id})` : n.id}</title>
+      <title>{n.product ? `${n.name} (${n.ends.join(', ')})` : n.id}</title>
       <rect width={w} height={NODE_H} rx={8} style={{ fill: outside ? 'var(--color-panel)' : 'var(--color-panel-3)', stroke: lit ? 'var(--color-clear)' : 'var(--color-line-strong)' }} strokeWidth={lit ? 2 : 1} strokeDasharray={outside && !lit ? '4 3' : undefined} />
       <rect width={5} height={NODE_H} rx={2.5} fill={outside ? 'var(--color-ink-3)' : tone} />
       <g transform={`translate(21 ${NODE_H / 2})`}>

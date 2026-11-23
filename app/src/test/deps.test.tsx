@@ -320,6 +320,45 @@ describe('the grant verdict is the pipeline wording', () => {
   });
 });
 
+describe('QA fixes (2026-11-23)', () => {
+  // GH_DUPLICATE: edp-patient-dp-crmsys is a second repository of CRM system (nxd:dp-ops-crmsys).
+  const twin = { ...gs, links: [...(gs.links ?? []), { from: 'edp-patient-dp-crmsys', to: 'edp-patient-dp-pj_app', port: 'api', source: 'spec', crossDomain: true, fromDomain: 'hcp', toDomain: 'patient' } as Link] } as Snapshot;
+
+  it('draws and counts a product with two repositories once, its links merged', () => {
+    const g = depGraph(twin, false);
+    const crm = [...g.nodes.values()].filter((n) => n.product?.urn === 'nxd:dp-ops-crmsys');
+    expect(crm).toHaveLength(1);
+    expect(crm[0].id).toBe('edp-ops-dp-crmsys'); // the product's own repository names the node
+    expect(crm[0].ends).toEqual(['edp-ops-dp-crmsys', 'edp-patient-dp-crmsys']);
+    expect(crm[0].readBy).toContain('edp-patient-dp-pj_app');
+    expect(new Set(g.edges.map((e) => `${e.from}>${e.to}`)).size).toBe(g.edges.length);
+    wrap(<DependenciesView params={new URLSearchParams('p=edp-patient-dp-crmsys')} />, twin);
+    expect(screen.getAllByTestId('dep-node').filter((n) => n.getAttribute('aria-label')!.startsWith('CRM system,'))).toHaveLength(1);
+    const names = within(screen.getByTestId('dep-most-read')).getAllByRole('listitem').map((li) => li.firstElementChild!.textContent);
+    expect(names.filter((n) => n === 'CRM system')).toHaveLength(1);
+    // ?p= with the second repository lights the product's node.
+    expect(screen.getAllByTestId('dep-node').find((n) => n.getAttribute('data-id') === 'edp-ops-dp-crmsys')).toHaveAttribute('data-dim', 'false');
+  });
+
+  it('marks a neighbour by its link: crossDomain null is "domain not known", never "other domain"', () => {
+    const ghost = { from: 'dp-ops-ghost-feed', to: 'edp-hcp-dp-hcp_master', port: 'files', source: 'spec', crossDomain: null, toDomain: 'hcp' } as Link;
+    wrap(<ProductView urn="nxd:dp-hcp-hcp-master" />, { ...gs, links: [...(gs.links ?? []), ghost] } as Snapshot);
+    const items = within(screen.getByTestId('product-reads')).getAllByRole('listitem');
+    const g = items.find((li) => li.textContent!.startsWith('Ghost feed'))!;
+    expect(g).toHaveAttribute('data-cross', 'no');
+    expect(g).toHaveAttribute('data-link', 'unknown');
+    expect(g).toHaveTextContent('domain not known');
+    expect(g).not.toHaveTextContent('other domain');
+  });
+
+  it('says how many links are hidden when every link is hidden', () => {
+    const onlyTest = { ...gs, links: (gs.links ?? []).filter((l) => l.to === 'edp-hcp-dp-survey_test') } as Snapshot;
+    expect(onlyTest.links!.length).toBeGreaterThan(0);
+    wrap(<DependenciesView params={new URLSearchParams()} />, onlyTest);
+    expect(screen.getByTestId('dep-empty')).toHaveTextContent(`${onlyTest.links!.length === 1 ? '1 link' : `${onlyTest.links!.length} links`} of repositories that are not counted`);
+  });
+});
+
 describe('product and domain pages', () => {
   it('lists what a product reads and what reads it, other domains marked, with a link to the map', () => {
     wrap(<ProductView urn="nxd:dp-hcp-hcp-master" />, gs);
@@ -336,7 +375,7 @@ describe('product and domain pages', () => {
     // The links replace the register-only "Consumed by" / "Built on" facts (no duplicate).
     expect(screen.queryByText('Built on')).toBeNull();
     const deps = productDeps(depGraph(gs, false), 'nxd:dp-hcp-hcp-master');
-    expect(deps.readBy.map((n) => n.name)).toEqual(['Journey insights']);
+    expect(deps.readBy.map((x) => [x.node.name, x.cross])).toEqual([['Journey insights', 'yes']]);
   });
 
   it('shows the cross-domain links of a domain, in and out', () => {

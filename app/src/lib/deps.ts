@@ -20,7 +20,10 @@ import { domainName, isUnknownDomain } from '@/lib/select';
 export const UNKNOWN = 'unknown';
 
 export interface DepNode {
+  /** one of its link ends (the product's repository when it is one), used in data-id and ?p= */
   id: string;
+  /** every link end merged into it: a product's repositories (and URN), or the one end */
+  ends: string[];
   name: string;
   /** a snapshot.domains id; UNKNOWN when no rule decides */
   domain: string;
@@ -74,44 +77,82 @@ export function depGraph(s: Snapshot, platform: boolean): DepGraph {
   const byUrn = new Map(s.products.map((p) => [p.urn, p]));
   const byRepo = new Map(s.products.filter((p) => p.github?.repo).map((p) => [p.github!.repo, p]));
   const domains = new Set(s.domains.map((d) => d.id));
-  const nodes = new Map<string, DepNode>();
-  const edges = new Map<string, DepEdge>();
   const hidden: Link[] = [];
+  const visible: Link[] = [];
 
-  const node = (id: string, linkDomain?: string): DepNode => {
-    let n = nodes.get(id);
-    if (!n) {
-      const repo = repos.get(id);
-      const product = byRepo.get(id) ?? byUrn.get(id) ?? (repo?.urn ? byUrn.get(repo.urn) : undefined);
-      const domain = linkDomain && domains.has(linkDomain) ? linkDomain : UNKNOWN;
-      n = { id, name: product?.name ?? shortName(id), domain, product, repo, reads: [], readBy: [], stage: nodeStage(s, platform, product, repo) };
-      nodes.set(id, n);
-    } else if (n.domain === UNKNOWN && linkDomain && domains.has(linkDomain)) n.domain = linkDomain;
-    return n;
+  // 1. One node per product: link ends that belong to the same register product (a product with two repositories,
+  //    GH_DUPLICATE) merge, keyed by its URN; an end with no product (a repository not in the register, a name in a
+  //    spec) is its own node.
+  const byKey = new Map<string, DepNode>();
+  const keyOf = new Map<string, string>();
+  const meet = (end: string, linkDomain?: string) => {
+    let k = keyOf.get(end);
+    if (!k) {
+      const repo = repos.get(end);
+      const product = byRepo.get(end) ?? byUrn.get(end) ?? (repo?.urn ? byUrn.get(repo.urn) : undefined);
+      k = product ? `urn|${product.urn}` : `end|${end}`;
+      keyOf.set(end, k);
+      const n = byKey.get(k);
+      if (!n) {
+        const own = product?.github?.repo ? repos.get(product.github.repo) : undefined;
+        byKey.set(k, { id: end, ends: [end], name: product?.name ?? shortName(end), domain: UNKNOWN, product, repo: own ?? repo, reads: [], readBy: [], stage: nodeStage(s, platform, product, own ?? repo) });
+      } else if (!n.ends.includes(end)) n.ends.push(end);
+    }
+    const n = byKey.get(k)!;
+    if (n.domain === UNKNOWN && linkDomain && domains.has(linkDomain)) n.domain = linkDomain;
   };
-
   for (const l of s.links ?? []) {
     if (repos.get(l.from)?.excluded || repos.get(l.to)?.excluded) {
       hidden.push(l);
       continue;
     }
-    const a = node(l.from, l.fromDomain);
-    const b = node(l.to, l.toDomain);
-    const key = `${l.from}\u0000${l.to}`;
+    visible.push(l);
+    meet(l.from, l.fromDomain);
+    meet(l.to, l.toDomain);
+  }
+
+  // 2. A merged node is named by one of its own ends, so ids stay link ends: the product's repository, else the
+  //    first end in alphabetical order.
+  const nodes = new Map<string, DepNode>();
+  for (const n of byKey.values()) {
+    n.ends.sort();
+    const main = n.product?.github?.repo;
+    n.id = main && n.ends.includes(main) ? main : n.ends[0];
+    nodes.set(n.id, n);
+  }
+  const idOf = (end: string) => byKey.get(keyOf.get(end)!)!.id;
+
+  // 3. One edge per producer -> consumer pair of nodes; a product reading its own other repository is no edge.
+  const edges = new Map<string, DepEdge>();
+  for (const l of visible) {
+    const from = idOf(l.from);
+    const to = idOf(l.to);
+    if (from === to) continue;
+    const key = `${from}>${to}`;
     let e = edges.get(key);
     if (!e) {
-      e = { from: l.from, to: l.to, ports: [], sources: [], cross: crossOf(l) };
+      e = { from, to, ports: [], sources: [], cross: crossOf(l) };
       edges.set(key, e);
-      a.readBy.push(b.id);
-      b.reads.push(a.id);
+      nodes.get(from)!.readBy.push(to);
+      nodes.get(to)!.reads.push(from);
     }
     if (l.port && !e.ports.includes(l.port)) e.ports.push(l.port);
     if (!e.sources.includes(l.source)) e.sources.push(l.source);
     if (CROSS_RANK[crossOf(l)] > CROSS_RANK[e.cross]) e.cross = crossOf(l);
   }
+  // An end of a hidden link only: no node. A node left with no edge (all its links were to itself): drop it.
+  for (const [id, n] of nodes) if (!n.reads.length && !n.readBy.length) nodes.delete(id);
   const order = { spec: 0, register: 1, grant: 2 } as const;
   for (const e of edges.values()) e.sources.sort((x, y) => order[x] - order[y]);
   return { nodes, edges: [...edges.values()], hidden };
+}
+
+/** The node a link end belongs to (a product's other repository, or the URN, finds the product's node). */
+export function nodeOf(g: DepGraph, end: string | null | undefined): string | null {
+  if (!end) return null;
+  if (g.nodes.has(end)) return end;
+  for (const n of g.nodes.values()) if (n.ends.includes(end) || n.product?.urn === end) return n.id;
+  return null;
 }
 
 export interface Scoped extends DepGraph {
@@ -396,15 +437,21 @@ export function neighbours(g: DepGraph, id: string): Set<string> {
 
 /* ---------- product page, domain page, grants ---------- */
 
-/** The nodes of a product (a product with two repositories can be two), and what they read and what reads them. */
-export function productDeps(g: DepGraph, urn: string): { ids: string[]; reads: DepNode[]; readBy: DepNode[] } {
-  const ids = [...g.nodes.values()].filter((n) => n.product?.urn === urn).map((n) => n.id);
-  const pick = (which: 'reads' | 'readBy') =>
-    [...new Set(ids.flatMap((id) => g.nodes.get(id)![which]))]
-      .filter((id) => !ids.includes(id))
-      .map((id) => g.nodes.get(id)!)
-      .sort((a, b) => a.name.localeCompare(b.name));
-  return { ids, reads: pick('reads'), readBy: pick('readBy') };
+export interface Neighbour {
+  node: DepNode;
+  /** the link's own crossDomain: yes, no, or unknown (an end whose domain is not known) */
+  cross: Cross;
+}
+
+/** A product's node (its repositories merged), what it reads and what reads it, each with the link's cross value. */
+export function productDeps(g: DepGraph, urn: string): { id?: string; reads: Neighbour[]; readBy: Neighbour[] } {
+  const id = [...g.nodes.values()].find((n) => n.product?.urn === urn)?.id;
+  const pick = (which: 'reads' | 'readBy'): Neighbour[] =>
+    g.edges
+      .filter((e) => (which === 'reads' ? e.to === id : e.from === id))
+      .map((e) => ({ node: g.nodes.get(which === 'reads' ? e.from : e.to)!, cross: e.cross }))
+      .sort((a, b) => a.node.name.localeCompare(b.node.name));
+  return { id, reads: id ? pick('reads') : [], readBy: id ? pick('readBy') : [] };
 }
 
 /** Cross-domain links of a domain: in (it reads another domain), out (another domain reads it). */
