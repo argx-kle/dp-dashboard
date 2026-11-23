@@ -3,6 +3,7 @@
    What one deployment is, and what each deployment count covers, is shown in both modes when the GitHub extract is in. */
 
 import FlagBadge from '@/components/FlagBadge';
+import { OWNER } from '@/components/Owner';
 import HealthBadge from '@/components/HealthBadge';
 import StageMark, { PlatformMark } from '@/components/StageMark';
 import { hasGates, platformStages } from '@/lib/platform';
@@ -204,6 +205,20 @@ export default function DefinitionsView() {
           </dl>
         </Section>
       )}
+
+      <Section id="owners-h" title="Owners">
+        <dl className="divide-y divide-line" data-testid="owner-defs">
+          {(['declared', 'default', 'missing', 'not_confirmed'] as const).map((st) => (
+            <div key={st} className="flex flex-col gap-1 px-6 py-4 sm:flex-row sm:gap-4" data-owner-status={st}>
+              <dt className="w-64 shrink-0 text-body font-semibold text-ink">{OWNER[st].word}</dt>
+              <dd className="m-0 max-w-[68ch] text-body text-ink-2">{OWNER[st].rule}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="max-w-[90ch] border-t border-line px-6 py-4 text-body text-ink-3" data-testid="owner-privacy">
+          One Data Product Owner per product, first found in the register, the NextData catalog, then the repository. Privacy: only a declared owner&apos;s work email is shown; never logins. A default owner shows the email the repository names, marked as the default. An email is shown only when no display name exists, and never for developers, admins or consumers. No list is filtered or sorted by owner, and search does not match an email.
+        </p>
+      </Section>
 
       <Section id="metrics-h" title="Metrics">
         <table className="w-full border-collapse text-body">

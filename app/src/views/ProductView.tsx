@@ -8,6 +8,7 @@ import { PlatformLabel } from '@/components/StageMark';
 import StatusPips from '@/components/StatusPips';
 import FlagBadge from '@/components/FlagBadge';
 import SourceLabel from '@/components/SourceLabel';
+import { OwnerValue } from '@/components/Owner';
 import StepWeekChart, { StepLegend, productStepWeeks, stepWords } from '@/components/StepWeekChart';
 import ProductLinks from '@/components/ProductLinks';
 import { OutsideNote } from '@/components/DomainFilter';
@@ -373,11 +374,9 @@ export default function ProductView({ urn }: { urn: string }) {
             {domainName(s, p.domain)}
           </a>
         </span>
-        {(gates || p.dpo) && (
-          <span className="text-small text-ink-3">
-            Owner <span className="text-ink-2">{p.dpo ?? 'not assigned'}</span>
-          </span>
-        )}
+        <span className="text-small text-ink-3" data-testid="owner-fact">
+          Owner <OwnerValue product={p} />
+        </span>
       </div>
       <p className="mt-1.5 text-small text-ink-3">{p.urn}</p>
 

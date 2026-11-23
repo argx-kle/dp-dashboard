@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useSnapshot } from '@/lib/context';
 import { fmtShort, humanize } from '@/lib/format';
 import { domainName, flagDef } from '@/lib/select';
+import { ownerText } from '@/components/Owner';
 import { gateLabel } from '@/lib/theme';
 import { PlatformLabel, StageLabel } from '@/components/StageMark';
 import { failingReasons, hasGates, platformStage } from '@/lib/platform';
@@ -87,7 +88,7 @@ export default function ProductPreview({ product: p, left, top, width }: Props) 
         <Fact label="Stage" value={<StageLabel stage={p.lifecycle} className="text-body font-semibold text-ink" />} />
         {next && <Fact label="Next gate" value={`${gateLabel(next.gate)} · ${fmtShort(next.plannedDate, year)}`} note={next.overdueDays > 0 ? `${next.overdueDays} days late` : undefined} />}
         <Fact label="Days in stage" value={p.daysInStage} />
-        <Fact label="Owner" value={p.dpo ?? 'No DPO'} />
+        <Fact label="Owner" value={ownerText(p)} />
       </dl>
         </>
       )}

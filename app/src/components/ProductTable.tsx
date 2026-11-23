@@ -1,13 +1,15 @@
 /* Product table. Optionally grouped by domain: each domain is a summary row with a disclosure
    triangle, its figures staying in view while the table scrolls sideways. Sortable columns, the
    product name frozen on the left, search matches highlighted in names. Stages, not gate codes. While the register
-   has no gate dates, the gate columns (stage, next gate, users, owner, flags) give way to the platform ones. */
+   has no gate dates, the gate columns (stage, next gate, users, flags) give way to the platform ones. The Owner column
+   is in both modes and is the one column that cannot be sorted (1.3, privacy P4). */
 
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { CONFIDENTIALITY, TYPE, classDefinition, classLabel } from '@/lib/classification';
 import StatusPips from '@/components/StatusPips';
 import FlagBadge from '@/components/FlagBadge';
 import SourceLabel from '@/components/SourceLabel';
+import { OwnerCell } from '@/components/Owner';
 import { PlatformLabel } from '@/components/StageMark';
 import { envLabel, hasGates, platformStage } from '@/lib/platform';
 import ScrollTable from '@/components/ScrollTable';
@@ -190,13 +192,10 @@ export function productColumns(s: Snapshot, { showDomain, compact, highlight }: 
         </span>
       ),
     });
+  // Owner (1.3): the declared owner or the status word, in both modes. Not sortable, and no list is filtered by owner
+  // (privacy P4, no individual tracking).
+  cols.push({ id: 'owner', header: 'Owner', cell: (p) => <OwnerCell product={p} /> });
   if (gates) cols.push(
-    {
-      id: 'dpo',
-      header: 'Data product owner',
-      sortValue: (p) => p.dpo ?? '~',
-      cell: (p) => (p.dpo ? <span className="whitespace-nowrap text-ink-2">{p.dpo}</span> : <span className="whitespace-nowrap text-ink-3">Not assigned</span>),
-    },
     {
       id: 'flags',
       header: 'Flags',
@@ -260,6 +259,12 @@ export default function ProductTable({ products, showDomain = true, compact = fa
           {cols.map((c) => {
             const on = sort?.id === c.id;
             const Icon = on ? (sort!.desc ? ChevronDownIcon : ChevronUpIcon) : SortIcon;
+            if (!c.sortValue)
+              return (
+                <th key={c.id} scope="col" className={`${cellCls(c, true)} border-b border-line text-small font-medium whitespace-nowrap text-ink-3`} style={freezeStyle(c)} data-col={c.id}>
+                  {c.header}
+                </th>
+              );
             return (
               <th key={c.id} scope="col" aria-sort={on ? (sort!.desc ? 'descending' : 'ascending') : 'none'} className={`${cellCls(c, true)} border-b border-line whitespace-nowrap`} style={freezeStyle(c)}>
                 <button type="button" onClick={() => setSort(nextSort(sort, c as Column<unknown>))} className={`group inline-flex cursor-pointer items-start gap-1 rounded-md text-small font-medium ${on ? 'text-ink' : 'text-ink-3 hover:text-ink'}`}>

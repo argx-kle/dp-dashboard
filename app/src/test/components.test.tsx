@@ -159,7 +159,7 @@ describe('DomainSummaryTable', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.queryByTestId('dh-products-techops')).toBeNull(); // the rows speak; the figures hide while open
     expect(within(screen.getByTestId('domain-rows-techops')).getAllByTestId('product-row-link')).toHaveLength(4);
-    expect(within(screen.getByTestId('domain-rows-techops')).getByText('Data product owner')).toBeInTheDocument();
+    expect(within(screen.getByTestId('domain-rows-techops')).getByRole('columnheader', { name: 'Owner' })).toBeInTheDocument();
   });
 });
 
@@ -171,7 +171,7 @@ describe('ProductTable grouped by domain', () => {
     fireEvent.click(screen.getByTestId('domain-toggle-hcp'));
     expect(screen.getAllByTestId('product-row-link')).toHaveLength(20);
     expect(screen.getByTestId('domain-total-hcp')).toHaveTextContent('5 products');
-    expect(screen.getByText('Data product owner')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Owner' })).toBeInTheDocument();
   });
   it('says how many of a domain are shown when the list is filtered', () => {
     wrap(<ProductTable products={s.products.filter((p) => p.lifecycle === 'In testing')} groupByDomain />);
@@ -441,6 +441,7 @@ describe('Platform mode (no gate dates)', () => {
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent);
     expect(headers.some((h) => h?.startsWith('Delivery'))).toBe(true);
     for (const gone of ['Stage', 'Next gate', 'Data product owner', 'Flags']) expect(headers).not.toContain(gone);
+    expect(headers).toContain('Owner'); // 1.3: the owner column is in both modes
   });
   it('defines the platform stages and delivery health instead of the gates', () => {
     wrap(<DefinitionsView />, ng);

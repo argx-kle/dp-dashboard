@@ -210,7 +210,7 @@ def test_at_e2e_11_domain_triangle_opens_exactly_its_products(page):
     assert page.get_attribute(toggle, "aria-expanded") == "true"
     rows = page.query_selector_all("[data-testid=domain-rows-hcp] [data-testid=product-row-link]")
     assert len(rows) == 5
-    assert "Data product owner" in page.inner_text("[data-testid=domain-rows-hcp]")
+    assert "Owner" in page.locator("[data-testid=domain-rows-hcp] thead th").all_inner_texts()  # 1.3: was "Data product owner"
     page.click(toggle)
     assert page.query_selector("[data-testid=domain-rows-hcp]") is None
 
@@ -653,6 +653,7 @@ def test_at_e2e_34_products_list_without_gate_columns(npage):
     headers = npage.locator("[data-testid=product-table] thead th").all_inner_texts()
     assert any(h.startswith("Delivery") for h in headers)
     assert not any(h.startswith(("Stage", "Next gate", "Flags", "Data product owner")) for h in headers)
+    assert "Owner" in headers  # 1.3: the owner column is in both modes
     npage.click("[data-testid=pstage-filter] >> text=Production")
     npage.wait_for_function("location.hash.includes('pstage=iac-apply-p')")
     # The hash changes before the list redraws: wait for the count rather than read it at once.
@@ -1723,6 +1724,110 @@ def test_at_e2e_71_three_health_columns_and_ahead_as_a_detail(browser, showcase_
     _axe(pg)
     pg.goto(showcase_page.as_uri() + "#/")
     pg.wait_for_selector("[data-testid=status-board]")
+    _axe(pg)
+    assert errors == [], errors
+    ctx.close()
+
+
+# --- 1.3 Owners: one owner per product with its status; emails only in owner fields; no owner filter or sort -------
+
+OWNER_DECLARED_EMAIL = "urn:dp:com:kol-network-graph"  # made up: kol.owner@example.test, from the repository
+OWNER_DEFAULT = "urn:dp:com:speaker-programs"  # made up: head.hcp@example.test, the onboarding default
+OWNER_MISSING = "urn:dp:tq:maintenance-work-orders"
+
+_PEOPLE_DOM = """() => {
+  document.querySelectorAll('details').forEach((d) => { d.open = true; });
+  const out = [document.body.innerText];
+  for (const e of document.querySelectorAll('*')) for (const a of e.attributes) if (!['style', 'class', 'd'].includes(a.name)) out.push(a.value);
+  return out.join('\\n');
+}"""
+
+
+@pytest.fixture(scope="module")
+def showcase_pages(tmp_path_factory) -> dict:
+    """The made-up showcase week, as it is (gates) and with every gate date removed (platform)."""
+    from pipeline.inject import inject
+
+    snap = json.loads((ROOT / "tests" / "fixtures" / "showcase" / "2026-W47.json").read_text(encoding="utf-8"))
+    base = tmp_path_factory.mktemp("owners")
+    tpl = TEMPLATE_PATH.read_text(encoding="utf-8")
+    pages = {}
+    for mode in ("gates", "platform"):
+        data = json.loads(json.dumps(snap))
+        if mode == "platform":
+            for p in data["products"]:
+                p["gates"] = []
+        path = base / f"showcase-{mode}.html"
+        path.write_text(inject(tpl, json.dumps(data)), encoding="utf-8")
+        pages[mode] = (path, data)
+    return pages
+
+
+@pytest.mark.parametrize("mode", ["gates", "platform"])
+def test_at_e2e_72_privacy_emails_only_in_owner_fields_and_no_logins(browser, showcase_pages, mode):
+    """Mirrors pipeline/privacy.py on the showcase: the HTML has no @ outside the owner fields and no argx- login, and
+    the rendered pages show no email but an owner's, never as a mailto link."""
+    import re
+
+    from pipeline.privacy import html_findings
+
+    path, snap = showcase_pages[mode]
+    html = path.read_text(encoding="utf-8")
+    assert html_findings(html) == []
+    owners = {p["dpo"] for p in snap["products"] if "@" in (p.get("dpo") or "")}
+    assert owners == {"kol.owner@example.test", "head.hcp@example.test"}
+    routes = ["#/", "#/products", "#/domain/hcp", "#/definitions", f"#/products/{OWNER_DECLARED_EMAIL}", f"#/products/{OWNER_DEFAULT}", f"#/products/{OWNER_MISSING}"]
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
+    pg = ctx.new_page()
+    errors: list[str] = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    for route in routes:
+        pg.goto(path.as_uri() + route)
+        pg.wait_for_selector("main [data-testid]")
+        dom = pg.evaluate(_PEOPLE_DOM)
+        assert pg.locator("a[href^='mailto:']").count() == 0, route
+        found = set(re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", dom))
+        assert found <= owners, (route, found - owners)
+        rest = dom
+        for o in owners:
+            rest = rest.replace(o, "")
+        assert "@" not in rest and "argx-" not in rest.lower(), (route, re.findall(r".{30}(?:@|argx-).{30}", rest, re.I)[:3])
+        if route == "#/products":
+            assert "head.hcp@example.test" not in dom, "the list shows the status word for a default owner, not its email"
+            assert "dpo=" not in dom
+    assert errors == [], errors
+    ctx.close()
+
+
+@pytest.mark.parametrize("mode", ["gates", "platform"])
+def test_at_e2e_73_owner_fact_and_an_owner_column_that_cannot_be_sorted(browser, showcase_pages, mode):
+    path, _snap = showcase_pages[mode]
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
+    pg = ctx.new_page()
+    errors: list[str] = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    for urn, text in [
+        (OWNER_DECLARED_EMAIL, "Owner kol.owner@example.test · from the repository"),
+        (OWNER_DEFAULT, "Owner Default owner (domain head) · head.hcp@example.test"),
+        (OWNER_MISSING, "Owner No owner recorded"),
+    ]:
+        pg.goto(path.as_uri() + f"#/products/{urn}")
+        assert pg.wait_for_selector("[data-testid=owner-fact]").inner_text().strip() == text, urn
+        _axe(pg)
+    pg.goto(path.as_uri() + "#/products")
+    pg.wait_for_selector("[data-testid=product-table]")
+    head = pg.locator("[data-testid=product-table] thead th[data-col=owner]")
+    assert head.count() >= 1 and head.first.inner_text().strip() == "Owner"
+    assert head.first.locator("button").count() == 0 and head.first.get_attribute("aria-sort") is None
+    order = pg.evaluate("[...document.querySelectorAll('[data-testid=product-table] tbody tr[data-urn]')].map(r => r.dataset.urn)")
+    head.first.click()
+    assert pg.evaluate("[...document.querySelectorAll('[data-testid=product-table] tbody tr[data-urn]')].map(r => r.dataset.urn)") == order
+    _axe(pg)
+    pg.goto(path.as_uri() + "#/products?dpo=Maya%20Okafor")
+    pg.wait_for_selector("[data-testid=products-view]")
+    assert pg.locator("[data-testid=products-count]").get_attribute("data-count") == str(len(_snap["products"]))
+    pg.goto(path.as_uri() + "#/definitions")
+    assert "only a declared owner's work email is shown; never logins" in pg.wait_for_selector("[data-testid=owner-privacy]").inner_text()
     _axe(pg)
     assert errors == [], errors
     ctx.close()

@@ -265,6 +265,15 @@ source in GitHub maps teams to domain leads (user decision 2026-11-22).
   snapshot and the HTML (`pipeline/privacy.py`): any email, @ sign or login outside the owner fields, or an email in
   an owner field the build did not put there, is a blocker (`PRIVACY_SCAN`) and nothing is written, approved or
   published.
+- **In the app (app side of 1.3, 2026-11-23):** the product page has an "Owner" fact in both modes: a declared
+  owner by name or email with its source ("from the register", "from NextData", "from the repository"); "Default
+  owner (domain head)" with the email, muted, its rule on hover; "No owner recorded"; "Owner not confirmed". The
+  products list has an Owner column in both modes (the declared owner, else the status word; the default's email is
+  not listed). The column cannot be sorted, no link or parameter filters by owner (the former `dpo=` filter is gone)
+  and search matches a declared owner's display name or the status word, never an email (privacy P4). An email is
+  plain text, never a mailto link. "Owner named" (`reporting` kind `dpo`) is in Reporting coverage in both modes, on
+  the overview and the domain page, while coverage is incomplete. The Definitions page lists the four statuses and
+  the privacy note.
 - **Freshness:** as fresh as the GitHub extract (`GH_STALE`) and the NextData export. An extract made before
   2026-11-23 has no `owners.csv`: a `GH_FETCH` warning says so and no repository owner is shown.
 

@@ -276,11 +276,7 @@ export function filterProducts(s: Snapshot, params: URLSearchParams): Filter {
     chips.push({ key: 'flag', label: flagDef(s, flag)?.label ?? flag });
     if (!metricId) title = `${flagDef(s, flag)?.label ?? flag} products`;
   }
-  const dpo = params.get('dpo');
-  if (dpo) {
-    products = products.filter((p) => p.dpo === dpo);
-    chips.push({ key: 'dpo', label: dpo });
-  }
+  // No filter by owner (1.3, privacy P4): a dpo parameter is ignored.
   const missing = params.get('missing');
   if (missing && COVERAGE[missing]) {
     const urns = new Set(reportingItem(s, missing, 'org')?.missing ?? []);

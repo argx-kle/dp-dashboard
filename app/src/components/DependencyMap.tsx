@@ -2,7 +2,7 @@
    to the product that reads it. One lane per domain, one column per layer (lib/deps.ts). Each node: the domain tone
    on its left edge, the stage as the hive's fill level, the name, "reads n · read by m". Links inside a domain are
    thin and muted; cross-domain links Data Blue and thicker (reuse across domains is good news, so never a signal
-   colour: orange means "Behind"); links with an end whose domain is not known dotted grey, so line style says it
+   colour: orange means "At risk"); links with an end whose domain is not known dotted grey, so line style says it
    without colour. Every line keeps at least 3:1 against the panel and the lane (test/deps.test.tsx). Hover or focus on a node lights it, its neighbours and its links;
    the Table view (DependencyTable) is the accessible equivalent. */
 

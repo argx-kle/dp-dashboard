@@ -12,6 +12,7 @@ import { useFocusTarget } from '@/lib/focus';
 import { href } from '@/lib/router';
 import { fmtShort, humanize, plural, quarterLabel } from '@/lib/format';
 import { domainName, flaggedProducts, flagDef } from '@/lib/select';
+import { ownerText } from '@/components/Owner';
 import { flagColor, stageText } from '@/lib/theme';
 import type { ProductRow } from '@/types/snapshot';
 
@@ -153,7 +154,7 @@ export default function AttentionList({ domain, from = 'xl' }: { domain?: string
                     <strong className="font-semibold" style={{ color: stageText(p.lifecycle) }}>
                       {p.lifecycle}
                     </strong>{' '}
-                    · {domainName(s, p.domain)} · {p.dpo ?? 'no owner'}
+                    · {domainName(s, p.domain)} · {ownerText(p)}
                   </p>
                 </Item>
               );
