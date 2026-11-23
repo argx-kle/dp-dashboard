@@ -53,7 +53,7 @@ TABLES = {
     "spec_issues": ["repo", "ref", "file", "line", "code", "reason"],
     "access": ["requesting_team", "product", "port", "environments", "file"],
     "issues": ["request", "detail"],
-    "fetch": ["fetched_at", "org", "login", "repos"],
+    "fetch": ["fetched_at", "org", "repos"],  # no login: who ran the extract is not kept (privacy, 2026-11-23)
 }
 
 SPEC_PATH = spec_inputs.SPEC_PATH
@@ -452,7 +452,7 @@ class GitHub:
             tables[t].sort(key=lambda row, t=t, n=n: [str(row.get(c) if row.get(c) is not None else "") for c in TABLES[t][:n]])  # stable: specs keep file order
         tables["issues"] = list(self.issues)
         fetched_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        tables["fetch"] = [{"fetched_at": fetched_at, "org": self.org, "login": login, "repos": len(repos)}]
+        tables["fetch"] = [{"fetched_at": fetched_at, "org": self.org, "repos": len(repos)}]
         return FetchResult(tables=tables, login=login, rate_remaining=self.rate_remaining(), seconds=time.time() - t0, issues=list(self.issues))
 
 

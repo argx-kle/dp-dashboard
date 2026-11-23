@@ -57,7 +57,7 @@ from pipeline.github import (
     weeks,
 )
 from pipeline.health import compute_health
-from pipeline.inject import inject_file
+from pipeline.inject import inject, inject_file
 from pipeline.links import compute_links, dependency_checks
 from pipeline.metrics.registry_runner import compute_metrics
 from pipeline.platform import PlatformSources, Resolution, load_platform, platform_checks, resolve
@@ -431,10 +431,21 @@ def run_approve(week_id: str, approved_by: str, out_root: Path, state_dir: Path,
     issues = validate(data)
     if issues:
         raise RuntimeError("Approved snapshot fails schema validation: " + "; ".join(i.message for i in issues))
+    # The signed-off index.html is the reviewed draft with the approved snapshot put in its place, so it keeps the
+    # app build the reviewer saw and never depends on app/dist/template.html at approval time (an `npm run build`
+    # empties app/dist while it runs; before 2026-11-23 the draft then stayed in index.html without any message).
+    html_path = out_dir / "index.html"
+    source = html_path if html_path.exists() else template_path if template_path.exists() else None
+    html = None
+    if source is not None:
+        try:
+            html = inject(source.read_text(encoding="utf-8"), dumps(data))
+        except ValueError as exc:
+            raise RuntimeError(f"Cannot put the approved snapshot into {source}: {exc}; run `dp build --week {week_id}` again") from exc
     json_text = dumps(data)
     snapshot_path.write_text(json_text, encoding="utf-8")
-    if template_path.exists():
-        inject_file(template_path, json_text, out_dir / "index.html")
+    if html is not None:
+        html_path.write_text(html, encoding="utf-8")
     state = State(state_dir)
     saved = state.save_approved(data)
     state.record_baselines(data)

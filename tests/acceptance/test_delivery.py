@@ -326,4 +326,4 @@ def test_at_del_18_no_login_or_email_in_the_domain_fields(sources):
     d = sources["delivery"]
     text = json.dumps({"byDomain": d["byDomain"], "repos": [{k: r[k] for k in ("domain", "domainSource")} for r in d["repos"]]})
     assert "@" not in text
-    assert "example-user" not in json.dumps(sources)  # fetch.csv names the token's login; it never reaches the snapshot
+    assert "example-user" not in json.dumps(sources)  # the stub's login; fetch.csv no longer keeps it (2026-11-23), and it never reaches the snapshot

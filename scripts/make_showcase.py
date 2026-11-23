@@ -307,7 +307,7 @@ def _github(products: list[tuple[str, str, str, str, int]]) -> dict[str, list[di
                     sts.append({"repo_name": repo, "deployment_id": dep_id, "state": "failure" if bad else "success", "created_at": (at + timedelta(minutes=6)).isoformat().replace("+00:00", "Z"), "source": "GraphQL"})
             n += 1
             d += timedelta(days=every)
-    fetch = [{"fetched_at": f"{AS_OF.isoformat()}T06:00:00+00:00", "org": "example-org", "login": "showcase", "repos": len(repos)}]
+    fetch = [{"fetched_at": f"{AS_OF.isoformat()}T06:00:00+00:00", "org": "example-org", "repos": len(repos)}]
     return {"repositories": repos, "deployments": deps, "deployment_statuses": sts, "issues": [], "fetch": fetch}
 
 
