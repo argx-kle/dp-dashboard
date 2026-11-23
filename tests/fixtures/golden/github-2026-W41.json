@@ -3312,6 +3312,18 @@
     },
     {
       "severity": "warning",
+      "rule": "GH_DOMAIN_SOURCE_MISSING",
+      "message": "Onboarding request edp-github-repo-onboarding (main) requests/data-product/broken.yaml:3: the onboarding request file is not valid YAML; no declared domain is taken from it",
+      "file": "github/spec_issues.csv"
+    },
+    {
+      "severity": "warning",
+      "rule": "GH_DOMAIN_SOURCE_MISSING",
+      "message": "Onboarding request edp-github-repo-onboarding (main) requests/data-product/no-team.yaml: an onboarding request without team or product; no declared domain is taken from it",
+      "file": "github/spec_issues.csv"
+    },
+    {
+      "severity": "warning",
       "rule": "SPEC_MISSING",
       "message": "1 counted patient repository has no nextdata/spec.py on the default branch or main, so its inputs are not known: edp-patient-dp-crmsys",
       "file": "github/spec_issues.csv"
@@ -3408,6 +3420,18 @@
       "rule": "GRANT_WITHOUT_INPUT",
       "message": "Team claims may read edp-ops-dp-orphan_feed (port snowflake; dev), but no nextdata/spec.py of a claims repository declares it as an input",
       "file": "github/access.csv"
+    },
+    {
+      "severity": "info",
+      "rule": "GH_DOMAIN_SOURCE_MISSING",
+      "message": "5 counted repositories have no domain from an onboarding request (no request in edp-github-repo-onboarding requests/data-product names edp-<team>-dp-<product>, or the request sets no domain): edp-claims-dp-rx_claims, edp-ops-dp-orphan_feed, edp-patient-dp-crmsys, edp-patient-dp-journey_insights, edp-patient-dp-pj_app",
+      "file": "github/repositories.csv"
+    },
+    {
+      "severity": "info",
+      "rule": "GH_DOMAIN_SOURCE_MISSING",
+      "message": "6 counted repositories have no EDP_DATA_PRODUCT_DOMAIN (no nextdata/.nxd-params.json on the default branch, or no value in it): edp-claims-dp-rx_claims, edp-hcp-dp-hcp_master, edp-ops-dp-orphan_feed, edp-patient-dp-crmsys, edp-patient-dp-journey_insights, edp-patient-dp-pj_app",
+      "file": "github/repositories.csv"
     }
   ],
   "reporting": [
@@ -10070,8 +10094,8 @@
         "name": "edp-patient-dp-pj_app",
         "url": "https://github.example/example-org/edp-patient-dp-pj_app",
         "team": "patient",
-        "domain": "unknown",
-        "domainSource": "register",
+        "domain": "patient",
+        "domainSource": "team",
         "urn": "nxd:hubservice-nxd",
         "envs": [],
         "prodDeploys": 0,
@@ -10336,7 +10360,7 @@
     "byDomain": {
       "patient": {
         "totals": {
-          "repos": 1,
+          "repos": 2,
           "active30d": 1,
           "deploys30d": 1,
           "failed30d": 0,
@@ -10567,7 +10591,7 @@
           {
             "team": "patient",
             "label": "Patient team",
-            "repos": 1,
+            "repos": 2,
             "deploys30d": 1,
             "failed30d": 0,
             "reachedProd": 0,
@@ -11353,7 +11377,7 @@
       },
       "unknown": {
         "totals": {
-          "repos": 2,
+          "repos": 1,
           "active30d": 1,
           "deploys30d": 1,
           "failed30d": 0,
@@ -11596,20 +11620,6 @@
               "iac-apply-v": 0,
               "iac-apply-p": 1
             }
-          },
-          {
-            "team": "patient",
-            "label": "Patient team",
-            "repos": 1,
-            "deploys30d": 0,
-            "failed30d": 0,
-            "reachedProd": 0,
-            "succeeded30d": 0,
-            "reached": {
-              "iac-apply-d": 0,
-              "iac-apply-v": 0,
-              "iac-apply-p": 0
-            }
           }
         ]
       }
@@ -11694,8 +11704,9 @@
       "to": "edp-patient-dp-pj_app",
       "port": "api",
       "source": "spec",
-      "crossDomain": null,
+      "crossDomain": false,
       "fromDomain": "patient",
+      "toDomain": "patient",
       "onPath": {
         "from": "iac-apply-d"
       }

@@ -173,6 +173,16 @@ class PlatformConfig:
     github_classification: list[ClassificationKind] = field(default_factory=list)  # spec terms, display order
     github_access_repo: str | None = None  # the onboarding repository with the team access requests
     github_access_folder: str = "DP-TO-DP-ACCESS"
+    github_request_folder: str | None = "requests/data-product"  # onboarding requests in the access repository
+    area_only_domains: set[str] = field(default_factory=set)  # declared values that name only an area (compared by _key)
+
+    def team_exclusion(self, team: str) -> str:
+        """Why a product of an excluded team is not counted."""
+        label = self.teams.get(team, team)
+        return f"{label} repository, not a business data product" if team == "training" else f"{label} tooling, not a business data product"
+
+    def area_only(self, raw: str | None) -> bool:
+        return bool(raw) and _key(raw) in self.area_only_domains
 
     def env_index(self, env: str | None) -> int:
         return self.env_rank.index(env) if env in self.env_rank else len(self.env_rank)
@@ -210,6 +220,8 @@ def load_platform_config(registry_dir: Path = REGISTRY_DIR) -> PlatformConfig:
         ],
         github_access_repo=str(gh["access_repo"]) if gh.get("access_repo") else None,
         github_access_folder=str(gh.get("access_folder") or "DP-TO-DP-ACCESS"),
+        github_request_folder=str(gh["request_folder"]) if gh.get("request_folder") else None,
+        area_only_domains={_key(str(v)) for v in gh.get("area_only_domains") or []},
     )
 
 

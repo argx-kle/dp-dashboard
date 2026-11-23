@@ -1,0 +1,5 @@
+# Made-up onboarding request: team in capitals and a hyphen in the product name (repository edp-hcp-dp-hcp_master).
+team: HCP
+product: hcp-master
+domain: HCP
+developers: [argx-made-up-developer, made.up.developer@example.test]

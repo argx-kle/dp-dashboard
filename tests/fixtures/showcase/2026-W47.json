@@ -17326,6 +17326,12 @@
     },
     {
       "severity": "warning",
+      "rule": "GH_DOMAIN_CONFLICT",
+      "message": "3 counted repositories declare a domain that the name rule would not give; the declared domain wins over the name rule until the program lead decides: edp-hcp-dp-kol_network_graph (request HCP, name rule Medical affairs; shows under HCP, by register), edp-ops-dp-channel_inventory (request Channel partner, name rule Logistics; shows under Channel partner, by register), edp-techops-dp-inventory_positions (request TechOps, name rule Logistics; shows under TechOps, by register)",
+      "file": "github/repositories.csv"
+    },
+    {
+      "severity": "warning",
       "rule": "GH_NOT_IN_REGISTER",
       "message": "1 ops repository matches no product on the Products sheet (link or exclude in the crosswalk, source github): edp-ops-dp-vendor_returns",
       "file": "github/repositories.csv"
@@ -17340,12 +17346,6 @@
       "severity": "warning",
       "rule": "GH_NO_DOMAIN",
       "message": "1 counted ops repository matches no domain rule; it shows under Unknown (set a domain in the crosswalk, source github, or in registry/product-domains.yaml): edp-ops-dp-vendor_returns",
-      "file": "github/repositories.csv"
-    },
-    {
-      "severity": "warning",
-      "rule": "GH_NO_DOMAIN",
-      "message": "1 counted rnd repository matches no domain rule; it shows under Unknown (set a domain in the crosswalk, source github, or in registry/product-domains.yaml): edp-rnd-dp-genomics_raw",
       "file": "github/repositories.csv"
     },
     {
@@ -17424,6 +17424,12 @@
       "message": "Team rnd may read edp-hcp-dp-hcp_hco_master (port snowflake; dev), but no nextdata/spec.py of a rnd repository declares it as an input",
       "urn": "urn:dp:com:hcp-hco-master",
       "file": "github/access.csv"
+    },
+    {
+      "severity": "info",
+      "rule": "GH_DOMAIN_SOURCE_MISSING",
+      "message": "1 counted repository has no EDP_DATA_PRODUCT_DOMAIN (no nextdata/.nxd-params.json on the default branch, or no value in it): edp-rnd-dp-genomics_raw",
+      "file": "github/repositories.csv"
     }
   ],
   "reporting": [
@@ -27922,8 +27928,8 @@
         "name": "edp-rnd-dp-genomics_raw",
         "url": "https://github.example/example-org/edp-rnd-dp-genomics_raw",
         "team": "rnd",
-        "domain": "unknown",
-        "domainSource": "default",
+        "domain": "r-and-d",
+        "domainSource": "onboarding request",
         "envs": [
           {
             "env": "iac-apply-d",
@@ -32071,24 +32077,24 @@
       },
       "r-and-d": {
         "totals": {
-          "repos": 6,
-          "active30d": 6,
-          "deploys30d": 78,
-          "failed30d": 3,
+          "repos": 7,
+          "active30d": 7,
+          "deploys30d": 92,
+          "failed30d": 4,
           "prodAttempts30d": 12,
           "prodFailed30d": 0,
           "reachedProd": 4,
-          "notInRegister": 0,
+          "notInRegister": 1,
           "lastProdDeploy": "2026-11-20",
           "lastProdRepo": "edp-rnd-dp-clinical_trial_enrollment",
           "brokenNow": 0,
-          "pathEnvs": 15,
+          "pathEnvs": 16,
           "bypass30d": 12,
           "prodCommits30d": 12,
           "recoveryHours30d": 72.0,
-          "recoverySamples": 3,
-          "onboarded": 6,
-          "succeeded30d": 75
+          "recoverySamples": 4,
+          "onboarded": 7,
+          "succeeded30d": 88
         },
         "envs": [
           {
@@ -32096,9 +32102,9 @@
             "label": "Dev",
             "prod": false,
             "path": true,
-            "repos": 6,
-            "deploys30d": 47,
-            "failed30d": 3
+            "repos": 7,
+            "deploys30d": 61,
+            "failed30d": 4
           },
           {
             "id": "iac-apply-v",
@@ -32123,13 +32129,13 @@
           {
             "week": "2026-W36",
             "start": "2026-08-31",
-            "deploys": 17,
-            "failed": 0,
+            "deploys": 20,
+            "failed": 1,
             "prodSuccess": 2,
             "firstDeploys": 0,
-            "succeeded": 17,
+            "succeeded": 19,
             "byStep": {
-              "iac-apply-d": 11,
+              "iac-apply-d": 13,
               "iac-apply-v": 4,
               "iac-apply-p": 2
             },
@@ -32138,13 +32144,13 @@
           {
             "week": "2026-W37",
             "start": "2026-09-07",
-            "deploys": 15,
-            "failed": 0,
+            "deploys": 19,
+            "failed": 1,
             "prodSuccess": 1,
             "firstDeploys": 0,
-            "succeeded": 15,
+            "succeeded": 18,
             "byStep": {
-              "iac-apply-d": 10,
+              "iac-apply-d": 13,
               "iac-apply-v": 4,
               "iac-apply-p": 1
             },
@@ -32153,13 +32159,13 @@
           {
             "week": "2026-W38",
             "start": "2026-09-14",
-            "deploys": 17,
+            "deploys": 20,
             "failed": 3,
             "prodSuccess": 2,
             "firstDeploys": 0,
-            "succeeded": 14,
+            "succeeded": 17,
             "byStep": {
-              "iac-apply-d": 9,
+              "iac-apply-d": 12,
               "iac-apply-v": 3,
               "iac-apply-p": 2
             },
@@ -32168,13 +32174,13 @@
           {
             "week": "2026-W39",
             "start": "2026-09-21",
-            "deploys": 17,
-            "failed": 1,
+            "deploys": 21,
+            "failed": 2,
             "prodSuccess": 2,
             "firstDeploys": 0,
-            "succeeded": 16,
+            "succeeded": 19,
             "byStep": {
-              "iac-apply-d": 10,
+              "iac-apply-d": 13,
               "iac-apply-v": 4,
               "iac-apply-p": 2
             },
@@ -32183,13 +32189,13 @@
           {
             "week": "2026-W40",
             "start": "2026-09-28",
-            "deploys": 19,
+            "deploys": 22,
             "failed": 1,
             "prodSuccess": 3,
             "firstDeploys": 0,
-            "succeeded": 18,
+            "succeeded": 21,
             "byStep": {
-              "iac-apply-d": 10,
+              "iac-apply-d": 13,
               "iac-apply-v": 5,
               "iac-apply-p": 3
             },
@@ -32198,13 +32204,13 @@
           {
             "week": "2026-W41",
             "start": "2026-10-05",
-            "deploys": 16,
-            "failed": 1,
+            "deploys": 20,
+            "failed": 2,
             "prodSuccess": 1,
             "firstDeploys": 0,
-            "succeeded": 15,
+            "succeeded": 18,
             "byStep": {
-              "iac-apply-d": 10,
+              "iac-apply-d": 13,
               "iac-apply-v": 4,
               "iac-apply-p": 1
             },
@@ -32213,13 +32219,13 @@
           {
             "week": "2026-W42",
             "start": "2026-10-12",
-            "deploys": 16,
+            "deploys": 19,
             "failed": 1,
             "prodSuccess": 2,
             "firstDeploys": 0,
-            "succeeded": 15,
+            "succeeded": 18,
             "byStep": {
-              "iac-apply-d": 9,
+              "iac-apply-d": 12,
               "iac-apply-v": 4,
               "iac-apply-p": 2
             },
@@ -32228,13 +32234,13 @@
           {
             "week": "2026-W43",
             "start": "2026-10-19",
-            "deploys": 16,
+            "deploys": 20,
             "failed": 1,
             "prodSuccess": 2,
             "firstDeploys": 0,
-            "succeeded": 15,
+            "succeeded": 19,
             "byStep": {
-              "iac-apply-d": 9,
+              "iac-apply-d": 13,
               "iac-apply-v": 4,
               "iac-apply-p": 2
             },
@@ -32243,13 +32249,13 @@
           {
             "week": "2026-W44",
             "start": "2026-10-26",
-            "deploys": 18,
+            "deploys": 21,
             "failed": 0,
             "prodSuccess": 3,
             "firstDeploys": 0,
-            "succeeded": 18,
+            "succeeded": 21,
             "byStep": {
-              "iac-apply-d": 11,
+              "iac-apply-d": 14,
               "iac-apply-v": 4,
               "iac-apply-p": 3
             },
@@ -32258,13 +32264,13 @@
           {
             "week": "2026-W45",
             "start": "2026-11-02",
-            "deploys": 22,
+            "deploys": 26,
             "failed": 1,
             "prodSuccess": 4,
             "firstDeploys": 0,
-            "succeeded": 21,
+            "succeeded": 25,
             "byStep": {
-              "iac-apply-d": 12,
+              "iac-apply-d": 16,
               "iac-apply-v": 5,
               "iac-apply-p": 4
             },
@@ -32273,13 +32279,13 @@
           {
             "week": "2026-W46",
             "start": "2026-11-09",
-            "deploys": 16,
-            "failed": 1,
+            "deploys": 19,
+            "failed": 2,
             "prodSuccess": 3,
             "firstDeploys": 0,
-            "succeeded": 15,
+            "succeeded": 17,
             "byStep": {
-              "iac-apply-d": 8,
+              "iac-apply-d": 10,
               "iac-apply-v": 4,
               "iac-apply-p": 3
             },
@@ -32288,13 +32294,13 @@
           {
             "week": "2026-W47",
             "start": "2026-11-16",
-            "deploys": 14,
+            "deploys": 17,
             "failed": 0,
             "prodSuccess": 1,
             "firstDeploys": 0,
-            "succeeded": 13,
+            "succeeded": 15,
             "byStep": {
-              "iac-apply-d": 9,
+              "iac-apply-d": 11,
               "iac-apply-v": 3,
               "iac-apply-p": 1
             },
@@ -32305,13 +32311,13 @@
           {
             "team": "rnd",
             "label": "rnd",
-            "repos": 6,
-            "deploys30d": 78,
-            "failed30d": 3,
+            "repos": 7,
+            "deploys30d": 92,
+            "failed30d": 4,
             "reachedProd": 4,
-            "succeeded30d": 75,
+            "succeeded30d": 88,
             "reached": {
-              "iac-apply-d": 6,
+              "iac-apply-d": 7,
               "iac-apply-v": 5,
               "iac-apply-p": 4
             }
@@ -32568,22 +32574,22 @@
       },
       "unknown": {
         "totals": {
-          "repos": 2,
-          "active30d": 2,
-          "deploys30d": 24,
-          "failed30d": 3,
+          "repos": 1,
+          "active30d": 1,
+          "deploys30d": 10,
+          "failed30d": 2,
           "prodAttempts30d": 0,
           "prodFailed30d": 0,
           "reachedProd": 0,
-          "notInRegister": 2,
+          "notInRegister": 1,
           "brokenNow": 1,
-          "pathEnvs": 3,
+          "pathEnvs": 2,
           "bypass30d": 0,
           "prodCommits30d": 0,
-          "recoveryHours30d": 72.0,
-          "recoverySamples": 2,
-          "onboarded": 2,
-          "succeeded30d": 21
+          "recoveryHours30d": 96.0,
+          "recoverySamples": 1,
+          "onboarded": 1,
+          "succeeded30d": 8
         },
         "envs": [
           {
@@ -32591,9 +32597,9 @@
             "label": "Dev",
             "prod": false,
             "path": true,
-            "repos": 2,
-            "deploys30d": 21,
-            "failed30d": 3
+            "repos": 1,
+            "deploys30d": 7,
+            "failed30d": 2
           },
           {
             "id": "iac-apply-v",
@@ -32618,13 +32624,13 @@
           {
             "week": "2026-W36",
             "start": "2026-08-31",
-            "deploys": 6,
-            "failed": 2,
+            "deploys": 3,
+            "failed": 1,
             "prodSuccess": 0,
             "firstDeploys": 0,
-            "succeeded": 4,
+            "succeeded": 2,
             "byStep": {
-              "iac-apply-d": 3,
+              "iac-apply-d": 1,
               "iac-apply-v": 1,
               "iac-apply-p": 0
             },
@@ -32633,13 +32639,13 @@
           {
             "week": "2026-W37",
             "start": "2026-09-07",
-            "deploys": 6,
-            "failed": 1,
+            "deploys": 2,
+            "failed": 0,
             "prodSuccess": 0,
             "firstDeploys": 0,
-            "succeeded": 5,
+            "succeeded": 2,
             "byStep": {
-              "iac-apply-d": 4,
+              "iac-apply-d": 1,
               "iac-apply-v": 1,
               "iac-apply-p": 0
             },
@@ -32648,13 +32654,13 @@
           {
             "week": "2026-W38",
             "start": "2026-09-14",
-            "deploys": 6,
+            "deploys": 3,
             "failed": 0,
             "prodSuccess": 0,
             "firstDeploys": 0,
-            "succeeded": 6,
+            "succeeded": 3,
             "byStep": {
-              "iac-apply-d": 5,
+              "iac-apply-d": 2,
               "iac-apply-v": 1,
               "iac-apply-p": 0
             },
@@ -32663,13 +32669,13 @@
           {
             "week": "2026-W39",
             "start": "2026-09-21",
-            "deploys": 7,
-            "failed": 1,
+            "deploys": 3,
+            "failed": 0,
             "prodSuccess": 0,
             "firstDeploys": 0,
-            "succeeded": 6,
+            "succeeded": 3,
             "byStep": {
-              "iac-apply-d": 5,
+              "iac-apply-d": 2,
               "iac-apply-v": 1,
               "iac-apply-p": 0
             },
@@ -32678,13 +32684,13 @@
           {
             "week": "2026-W40",
             "start": "2026-09-28",
-            "deploys": 6,
+            "deploys": 3,
             "failed": 1,
             "prodSuccess": 0,
             "firstDeploys": 0,
-            "succeeded": 5,
+            "succeeded": 2,
             "byStep": {
-              "iac-apply-d": 4,
+              "iac-apply-d": 1,
               "iac-apply-v": 1,
               "iac-apply-p": 0
             },
@@ -32693,13 +32699,13 @@
           {
             "week": "2026-W41",
             "start": "2026-10-05",
-            "deploys": 5,
-            "failed": 1,
+            "deploys": 1,
+            "failed": 0,
             "prodSuccess": 0,
             "firstDeploys": 0,
-            "succeeded": 4,
+            "succeeded": 1,
             "byStep": {
-              "iac-apply-d": 4,
+              "iac-apply-d": 1,
               "iac-apply-v": 0,
               "iac-apply-p": 0
             },
@@ -32708,13 +32714,13 @@
           {
             "week": "2026-W42",
             "start": "2026-10-12",
-            "deploys": 6,
+            "deploys": 3,
             "failed": 0,
             "prodSuccess": 0,
             "firstDeploys": 0,
-            "succeeded": 6,
+            "succeeded": 3,
             "byStep": {
-              "iac-apply-d": 5,
+              "iac-apply-d": 2,
               "iac-apply-v": 1,
               "iac-apply-p": 0
             },
@@ -32723,13 +32729,13 @@
           {
             "week": "2026-W43",
             "start": "2026-10-19",
-            "deploys": 7,
+            "deploys": 3,
             "failed": 1,
             "prodSuccess": 0,
             "firstDeploys": 0,
-            "succeeded": 6,
+            "succeeded": 2,
             "byStep": {
-              "iac-apply-d": 5,
+              "iac-apply-d": 1,
               "iac-apply-v": 1,
               "iac-apply-p": 0
             },
@@ -32738,13 +32744,13 @@
           {
             "week": "2026-W44",
             "start": "2026-10-26",
-            "deploys": 6,
+            "deploys": 3,
             "failed": 0,
             "prodSuccess": 0,
             "firstDeploys": 0,
-            "succeeded": 6,
+            "succeeded": 3,
             "byStep": {
-              "iac-apply-d": 5,
+              "iac-apply-d": 2,
               "iac-apply-v": 1,
               "iac-apply-p": 0
             },
@@ -32753,13 +32759,13 @@
           {
             "week": "2026-W45",
             "start": "2026-11-02",
-            "deploys": 6,
+            "deploys": 2,
             "failed": 0,
             "prodSuccess": 0,
             "firstDeploys": 0,
-            "succeeded": 6,
+            "succeeded": 2,
             "byStep": {
-              "iac-apply-d": 5,
+              "iac-apply-d": 1,
               "iac-apply-v": 1,
               "iac-apply-p": 0
             },
@@ -32768,13 +32774,13 @@
           {
             "week": "2026-W46",
             "start": "2026-11-09",
-            "deploys": 6,
-            "failed": 1,
+            "deploys": 3,
+            "failed": 0,
             "prodSuccess": 0,
             "firstDeploys": 0,
-            "succeeded": 5,
+            "succeeded": 3,
             "byStep": {
-              "iac-apply-d": 4,
+              "iac-apply-d": 2,
               "iac-apply-v": 1,
               "iac-apply-p": 0
             },
@@ -32783,13 +32789,13 @@
           {
             "week": "2026-W47",
             "start": "2026-11-16",
-            "deploys": 4,
+            "deploys": 1,
             "failed": 1,
             "prodSuccess": 0,
             "firstDeploys": 0,
-            "succeeded": 2,
+            "succeeded": 0,
             "byStep": {
-              "iac-apply-d": 2,
+              "iac-apply-d": 0,
               "iac-apply-v": 0,
               "iac-apply-p": 0
             },
@@ -32808,20 +32814,6 @@
             "reached": {
               "iac-apply-d": 1,
               "iac-apply-v": 1,
-              "iac-apply-p": 0
-            }
-          },
-          {
-            "team": "rnd",
-            "label": "rnd",
-            "repos": 1,
-            "deploys30d": 14,
-            "failed30d": 1,
-            "reachedProd": 0,
-            "succeeded30d": 13,
-            "reached": {
-              "iac-apply-d": 1,
-              "iac-apply-v": 0,
               "iac-apply-p": 0
             }
           }

@@ -17,6 +17,7 @@ from pipeline.contracts import DQItem, Grant, Link, LinkPath
 from pipeline.github import GithubMatch, reached, repo_names
 from pipeline.readers.github import GithubRun
 from pipeline.registry import PlatformConfig
+from pipeline.spec_inputs import scrub
 
 SOURCE_ORDER = {"spec": 0, "grant": 1, "register": 2}
 
@@ -52,6 +53,8 @@ def dependency_checks(run: GithubRun, match: GithubMatch) -> list[DQItem]:
     urn_of = _urn_of(match)
     missing: dict[str, list[str]] = defaultdict(list)
     for i in run.spec_issues:
+        if i.code == "REQUEST_UNPARSED":  # an onboarding request (declared domain): pipeline/github.py domain_source_checks
+            continue
         if i.code == "SPEC_MISSING":
             if i.repo in run.repos and i.repo not in match.ignored:
                 missing[repo_names(i.repo)[0] or "no team"].append(i.repo)
@@ -76,6 +79,9 @@ def dependency_checks(run: GithubRun, match: GithubMatch) -> list[DQItem]:
         else:
             continue
         issues.append(DQItem("info", "GRANT_WITHOUT_INPUT", msg, urn=urn_of.get(g.product), file="github/access.csv"))
+    # Free text from the extract (reasons, names, teams) never carries a person, even from an older extract.
+    for i in issues:
+        i.message = scrub(i.message)
     return issues
 
 
@@ -124,5 +130,5 @@ def compute_links(products: list, run: GithubRun | None, match: GithubMatch | No
     links = sorted(found.values(), key=lambda link: (SOURCE_ORDER[link.source], link.from_, link.to, link.port or ""))
     grants = None
     if run is not None and run.has_access:
-        grants = sorted({(g.team, g.product, g.port): Grant(team=g.team, product=g.product, port=g.port, environments=list(g.environments)) for g in run.grants}.values(), key=lambda g: (g.product, g.team, g.port))
+        grants = sorted({(g.team, g.product, g.port): Grant(team=scrub(g.team), product=g.product, port=scrub(g.port), environments=[scrub(e) for e in g.environments]) for g in run.grants}.values(), key=lambda g: (g.product, g.team, g.port))
     return links, grants

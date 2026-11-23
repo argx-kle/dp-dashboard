@@ -70,6 +70,12 @@ def dumps(data: dict) -> str:
     return json.dumps(data, indent=2, ensure_ascii=False, default=_json_default)
 
 
+def dumps_compact(data: dict) -> str:
+    """The snapshot as embedded in index.html: no indent, no spaces (2026-11-23, pack size). out/<week>/snapshot.json
+    stays indented (dumps) for people who read it."""
+    return json.dumps(data, separators=(",", ":"), ensure_ascii=False, default=_json_default)
+
+
 def _json_default(o):
     if isinstance(o, date):
         return o.isoformat()

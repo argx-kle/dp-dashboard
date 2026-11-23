@@ -3,6 +3,9 @@
 # the order their first domain appears; the dashboard hides an area or a domain with no products.
 # TechOps, R&D and G&A have one domain each for now; give one more domains by adding entries with its area.
 # Which product belongs to which domain: registry/product-domains.yaml, then the rules in registry/platform.yaml.
+# Onboarding requests and .nxd-params.json write research, development and r&d for R&D and genadm for G&A (aliases
+# added 2026-11-23); values that name only an area (commercial, dt, governance) are github.area_only_domains in
+# registry/platform.yaml, not aliases.
 
 - id: patient
   name: Patient
@@ -47,12 +50,12 @@
 - id: r-and-d
   name: R&D
   area: R&D
-  aliases: [RnD, Research and development, "Research & development"]
+  aliases: [RnD, Research and development, "Research & development", Research, "r&d", Development]
 
 - id: g-and-a
   name: G&A
   area: G&A
-  aliases: [GnA, General and administrative, "General & administrative"]
+  aliases: [GnA, General and administrative, "General & administrative", genadm]
 
 - id: unknown
   name: Unknown

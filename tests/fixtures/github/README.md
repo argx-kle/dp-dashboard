@@ -12,5 +12,6 @@ of `tests/fixtures/inbox-platform`. Tests copy it into a copy of that inbox as `
 | edp-patient-dp-crmsys | nxd:dp-ops-crmsys | second repository for one product (GH_DUPLICATE) |
 | edp-ops-dp-orphan_feed | nothing | GH_NOT_IN_REGISTER |
 | edp-nxd-dp-template, edp-hcp-dp-survey_test | not counted | tooling team, test name |
+| (repositories.csv request_domain, nxd_domain) | crmsys Commercial / commercial (area only), hcp_master HCP, legacy_cube genadm / genadm; the rest none | declared domains (added 2026-11-23), what the fetch writes from `tests/fixtures/github-specs` |
 | (specs.csv) | crmsys DPT1/C3/CT3, hcp_master DPT2/C2, journey_insights DPT3/C4 (main branch), template DPT2/C2/CT1/GxP1/AIA1 (EDP_DESIGN in `.nxd-params.json`) | classification from each repository's spec, else its EDP_DESIGN |
 | (inputs.csv, spec_issues.csv, access.csv) | see `tests/fixtures/github-specs/README.md` | dependencies (items 1.7, 1.8): what `dp fetch-github` writes from the made-up specs there (`tests/acceptance/test_dependencies.py` checks the two agree) |

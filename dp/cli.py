@@ -116,7 +116,7 @@ def fetch_github(inbox: Path, check_only: bool, repos: tuple[str, ...], workers:
         click.echo("Reading repositories and deployments", nl=False)
         result = gh.fetch(
             cfg.github_repo_pattern, only=list(repos) or None, workers=workers, login=conn["login"], progress=lambda: click.echo(".", nl=False),
-            access_repo=cfg.github_access_repo, access_folder=cfg.github_access_folder,
+            access_repo=cfg.github_access_repo, access_folder=cfg.github_access_folder, request_folder=cfg.github_request_folder,
         )
     except FetchError as exc:
         click.echo(f"\nNot fetched: {exc}")

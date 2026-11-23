@@ -11,6 +11,7 @@ teams:
   claims: Claims team
   gov: Governance
   nxd: Platform
+  training: Training
 
 # Business domain of a product, in this order: the inbox crosswalk, registry/product-domains.yaml,
 # the first rule below whose phrase is in the name or whose word is one of the name's words,
@@ -49,8 +50,8 @@ exclude_patterns:
   - pattern: '^dp-[a-z]+-[a-z0-9]+-dp$'
     reason: Placeholder name (dp-<team>-<word>-dp)
 
-# Teams whose products are tooling, not business data products.
-exclude_teams: [gov, nxd]
+# Teams whose products are tooling or training, not business data products (training: user decision 2026-11-23).
+exclude_teams: [gov, nxd, training]
 
 # Not counted: every deployment unreachable and the catalog does not know the name.
 exclude_unreachable_not_in_catalog: true
@@ -81,6 +82,14 @@ github:
   # environments are read.
   access_repo: edp-github-repo-onboarding
   access_folder: DP-TO-DP-ACCESS
+  # Onboarding requests (dp fetch-github, github/repositories.csv request_domain): <request_folder>/*.yaml in the
+  # same repository, default branch. Only team, product and domain are read; a request belongs to the repository
+  # edp-<team>-dp-<product>, whatever the file is called.
+  request_folder: requests/data-product
+  # Declared domain values (onboarding request domain, EDP_DATA_PRODUCT_DOMAIN of .nxd-params.json) that name only
+  # an area or no business domain: commercial, dt (digital technology), governance (gov). They stay in the extract
+  # but place no repository and raise no GH_UNKNOWN_DOMAIN; the next rule decides (docs/metric-definitions.md).
+  area_only_domains: [commercial, dt, governance, gov]
   # Data control framework classification, read from each repository's nextdata/spec.py (dp fetch-github,
   # github/specs.csv). Names and definitions from the framework glossary (edp-gov-dp-data_control_framework,
   # nextdata/glossary.yaml). The code decides: specs spell some terms differently (aggregate / aggregated).

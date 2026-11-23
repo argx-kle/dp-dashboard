@@ -60,7 +60,7 @@ def repo_names(repo: str) -> tuple[str | None, list[str]]:
 def exclusion(repo: str, cfg: PlatformConfig) -> str | None:
     team, names = repo_names(repo)
     if team in cfg.exclude_teams:
-        return f"{cfg.teams.get(team, team)} tooling, not a business data product"
+        return cfg.team_exclusion(team)
     for pat, reason in cfg.exclude_patterns:
         if any(pat.search(n) for n in names):
             return reason
@@ -137,31 +137,48 @@ def match_repos(run: GithubRun, products: list, crosswalk: dict, cfg: PlatformCo
 
 _WHERE = {
     "crosswalk": ("crosswalk.csv", "the crosswalk"),
+    "onboarding request": ("github/repositories.csv", "the onboarding request (request_domain)"),
+    "nxd params": ("github/repositories.csv", "EDP_DATA_PRODUCT_DOMAIN of nextdata/.nxd-params.json (nxd_domain)"),
     "product-domains.yaml": ("registry/product-domains.yaml", "registry/product-domains.yaml"),
     "name rule": ("registry/platform.yaml", "a name rule in registry/platform.yaml"),
     "team": ("registry/platform.yaml", "team_domains in registry/platform.yaml"),
     "default": ("registry/platform.yaml", "default_domain in registry/platform.yaml"),
 }
+UNKNOWN = "unknown"  # the domain id of Unknown (registry/domains.yaml)
+
+
+def rule_name(repo: str) -> str:
+    """The name the name rules read: the repository name without its team prefix (edp-claims-dp-rx_claims -> rx-claims)."""
+    team, names = repo_names(repo)
+    return names[1] if team else names[0]
 
 
 def assign_domains(run: GithubRun, match: GithubMatch, products: list, resolution, crosswalk: dict, cfg: PlatformConfig, domains: DomainRegistry) -> list[DQItem]:
-    """Fills match.domain for every repository, counted or not; returns GH_UNKNOWN_DOMAIN warnings.
+    """Fills match.domain for every repository, counted or not; returns the domain data-quality items.
 
     First hit wins, with the domain-rule labels of pipeline/platform.py business_domain():
     1. crosswalk: the crosswalk row with source github and a domain;
-    2. register: the register product the repository belongs to (match_repos, a second repository included);
-    3. a NextData product with one of the repository's names (pipeline/github.py repo_names): its domain and
+    2. register: the register product the repository belongs to (match_repos, a second repository included), when
+       the register gives a domain other than Unknown (since 2026-11-23);
+    3. onboarding request: the domain the team declared in its onboarding request (request_domain), else
+       EDP_DATA_PRODUCT_DOMAIN of the repository's .nxd-params.json (nxd_domain); values that name only an area
+       (github.area_only_domains: commercial, dt, governance) are skipped without a warning, and so are unknown
+       values of a repository that is not counted (added 2026-11-23);
+    4. a NextData product with one of the repository's names (pipeline/github.py repo_names): its domain and
        its own rule (crosswalk, product-domains.yaml, name rule, team), unless no rule decided it (default);
-    4. product-domains.yaml, by any of the repository's names;
-    5. name rule, on the canonical name dp-<team>-<rest>;
-    6. team (team_domains);
-    7. default (default_domain).
+    5. product-domains.yaml, by any of the repository's names;
+    6. name rule, on the name without the team prefix (rule_name; since 2026-11-23);
+    7. team (team_domains);
+    8. default (default_domain).
     A domain name that is not in registry/domains.yaml is a GH_UNKNOWN_DOMAIN warning and the next step decides.
+    Disagreements between the declared domains and the name rule are GH_DOMAIN_CONFLICT warnings, missing declared
+    domains GH_DOMAIN_SOURCE_MISSING (domain_source_checks).
     products: ProductCtx list; resolution: pipeline.platform.Resolution or None.
     """
     register = {pc.urn: pc.domain for pc in products}
     urn_of = {r.name: urn for urn, r in match.by_urn.items()} | {r.name: urn for r, urn, _ in match.duplicates}
     unknown: dict[tuple[str, str, str], list[str]] = {}  # (file, where, name) -> repositories
+    declared: dict[str, tuple[str | None, str | None, str | None]] = {}  # repo -> (request, nxd, name rule) domain ids
 
     def pick(raw: str | None, source: str, repo: str, where: str | None = None) -> str | None:
         if not raw:
@@ -179,8 +196,15 @@ def assign_domains(run: GithubRun, match: GithubMatch, products: list, resolutio
         xw = crosswalk.get(("github", repo.name))
         if xw is not None and (d := pick(xw.domain, "crosswalk", repo.name)):
             found = (d, "crosswalk")
-        if found is None and register.get(urn_of.get(repo.name, "")):
-            found = (register[urn_of[repo.name]], "register")
+        reg = register.get(urn_of.get(repo.name, ""))
+        if found is None and reg and reg != UNKNOWN:
+            found = (reg, "register")
+        # declared values of a repository that is not counted (training, tooling) raise no GH_UNKNOWN_DOMAIN
+        quiet = repo.name in match.ignored
+        req = None if cfg.area_only(repo.request_domain) or (quiet and not domains.resolve(repo.request_domain)) else pick(repo.request_domain, "onboarding request", repo.name)
+        nxd = None if cfg.area_only(repo.nxd_domain) or (quiet and not domains.resolve(repo.nxd_domain)) else pick(repo.nxd_domain, "nxd params", repo.name)
+        if found is None and (req or nxd):
+            found = (req or nxd, "onboarding request")
         if found is None and resolution is not None:
             key = next((resolution.lookup[n] for n in names if n in resolution.lookup), None)
             pp = resolution.products.get(key) if key else None
@@ -190,20 +214,76 @@ def assign_domains(run: GithubRun, match: GithubMatch, products: list, resolutio
             hit = next((n for n in names if n in cfg.product_domains), None)
             if hit and (d := pick(cfg.product_domains[hit], "product-domains.yaml", repo.name)):
                 found = (d, "product-domains.yaml")
-        if found is None:
-            rule = next((r for r in cfg.domain_rules if r.matches(names[0])), None)
-            if rule and (d := pick(rule.domain, "name rule", repo.name)):
-                found = (d, "name rule")
+        rule = next((r for r in cfg.domain_rules if r.matches(rule_name(repo.name))), None)
+        by_rule = domains.resolve(rule.domain) if rule else None
+        if found is None and rule and (d := pick(rule.domain, "name rule", repo.name)):
+            found = (d, "name rule")
         if found is None and team in cfg.team_domains and (d := pick(cfg.team_domains[team], "team", repo.name)):
             found = (d, "team")
         if found is None:
-            found = (pick(cfg.default_domain, "default", repo.name) or "unknown", "default")
+            found = (pick(cfg.default_domain, "default", repo.name) or UNKNOWN, "default")
         match.domain[repo.name] = found
+        declared[repo.name] = (req, nxd, by_rule.id if by_rule else None)
 
     issues = []
     for (file, where, raw), repos in sorted(unknown.items()):
         many = len(repos) != 1
         issues.append(DQItem("warning", "GH_UNKNOWN_DOMAIN", f"Domain {raw!r} from {where} is not in registry/domains.yaml; the next rule decides the domain of {len(repos)} repositor{'ies' if many else 'y'}: {', '.join(repos)}", file=file))
+    return issues + domain_source_checks(run, match, declared, cfg, domains)
+
+
+def _many(n: int, one: str, more: str) -> str:
+    return f"{n} counted {one if n == 1 else more}"
+
+
+def domain_source_checks(run: GithubRun, match: GithubMatch, declared: dict[str, tuple[str | None, str | None, str | None]], cfg: PlatformConfig, domains: DomainRegistry) -> list[DQItem]:
+    """GH_DOMAIN_CONFLICT (warning): counted repositories whose sources disagree, so the program lead sees every case:
+    the onboarding request against EDP_DATA_PRODUCT_DOMAIN, and the declared domain (request, else .nxd-params.json)
+    against the domain the name rule would give. Not raised when the crosswalk decided (that is already a decision).
+    GH_DOMAIN_SOURCE_MISSING (info): counted repositories without a declared domain, or an extract without the
+    columns; a warning for an onboarding request file that cannot be read. Only repository and domain names are listed."""
+    name = {d.id: d.name for d in domains.domains}
+    counted = [r for r in sorted(run.repos) if r not in match.ignored]
+    issues: list[DQItem] = []
+
+    def label(repo: str, text: str) -> str:
+        dom, source = match.domain[repo]
+        return f"{repo} ({text}; shows under {name[dom]}, by {source})"
+
+    vs_nxd, vs_rule = [], []
+    for repo in counted:
+        if match.domain[repo][1] == "crosswalk":
+            continue
+        req, nxd, by_rule = declared[repo]
+        if req and nxd and req != nxd:
+            vs_nxd.append(label(repo, f"request {name[req]}, .nxd-params.json {name[nxd]}"))
+        own = req or nxd
+        if own and by_rule and own != by_rule:
+            vs_rule.append(label(repo, f"{'request' if req else '.nxd-params.json'} {name[own]}, name rule {name[by_rule]}"))
+    if vs_nxd:
+        head = _many(len(vs_nxd), "repository has", "repositories have")
+        issues.append(DQItem("warning", "GH_DOMAIN_CONFLICT", f"{head} an onboarding request domain that differs from EDP_DATA_PRODUCT_DOMAIN in nextdata/.nxd-params.json; the request is used until the program lead decides: {', '.join(vs_nxd)}", file="github/repositories.csv"))
+    if vs_rule:
+        head = _many(len(vs_rule), "repository declares", "repositories declare")
+        issues.append(DQItem("warning", "GH_DOMAIN_CONFLICT", f"{head} a domain that the name rule would not give; the declared domain wins over the name rule until the program lead decides: {', '.join(vs_rule)}", file="github/repositories.csv"))
+
+    if not run.has_domain_sources:
+        if run.repos:
+            issues.append(DQItem("info", "GH_DOMAIN_SOURCE_MISSING", "The GitHub extract has no request_domain and nxd_domain columns (it was made before onboarding requests were read), so no declared domain is used; run `dp fetch-github`", file="github/repositories.csv"))
+        return issues
+    where = f"{cfg.github_access_repo or 'the onboarding repository'} {cfg.github_request_folder or 'requests'}"
+    no_request = [r for r in counted if not run.repos[r].request_domain]
+    no_nxd = [r for r in counted if not run.repos[r].nxd_domain]
+    if no_request:
+        head = _many(len(no_request), "repository has", "repositories have")
+        issues.append(DQItem("info", "GH_DOMAIN_SOURCE_MISSING", f"{head} no domain from an onboarding request (no request in {where} names edp-<team>-dp-<product>, or the request sets no domain): {', '.join(no_request)}", file="github/repositories.csv"))
+    if no_nxd:
+        head = _many(len(no_nxd), "repository has", "repositories have")
+        issues.append(DQItem("info", "GH_DOMAIN_SOURCE_MISSING", f"{head} no EDP_DATA_PRODUCT_DOMAIN (no nextdata/.nxd-params.json on the default branch, or no value in it): {', '.join(no_nxd)}", file="github/repositories.csv"))
+    for i in run.spec_issues:
+        if i.code == "REQUEST_UNPARSED":
+            at = f"{i.file}:{i.line}" if i.line else i.file
+            issues.append(DQItem("warning", "GH_DOMAIN_SOURCE_MISSING", f"Onboarding request {i.repo} ({i.ref}) {at}: {i.reason}; no declared domain is taken from it", file="github/spec_issues.csv"))
     return issues
 
 

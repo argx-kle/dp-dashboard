@@ -1,0 +1,4 @@
+# Made-up request in a subfolder: not read (only <request_folder>/*.yaml).
+team: ops
+product: orphan_feed
+domain: TechOps

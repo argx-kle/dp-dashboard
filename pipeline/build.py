@@ -76,7 +76,7 @@ from pipeline.registry import (
 )
 from pipeline.quarters import compute_quarters
 from pipeline.reporting import compute_reporting
-from pipeline.snapshot import dq_to_model, dumps, to_json_dict, validate
+from pipeline.snapshot import dq_to_model, dumps, dumps_compact, to_json_dict, validate
 from pipeline.state import State
 from pipeline.trend import compute_trend, compute_weekly
 
@@ -409,7 +409,7 @@ def run_build(
     (out_dir / "snapshot.json").write_text(json_text, encoding="utf-8")
     result.files.append(out_dir / "snapshot.json")
     if template_path.exists():
-        inject_file(template_path, json_text, out_dir / "index.html")
+        inject_file(template_path, dumps_compact(data), out_dir / "index.html")
         result.files.append(out_dir / "index.html")
     else:
         check.issues.append(DQItem("warning", "NO_TEMPLATE", f"App template not found at {template_path}; index.html not written (run `sh scripts/setup.sh`, or `npm run build` in app/)"))
@@ -438,12 +438,16 @@ def run_approve(week_id: str, approved_by: str, out_root: Path, state_dir: Path,
     # The signed-off index.html is the reviewed draft with the approved snapshot put in its place, so it keeps the
     # app build the reviewer saw and never depends on app/dist/template.html at approval time (an `npm run build`
     # empties app/dist while it runs; before 2026-11-23 the draft then stayed in index.html without any message).
+    # A draft built without the template (NO_TEMPLATE) has no index.html: approving it into today's template would sign
+    # off a build nobody reviewed, so approve refuses; with no template either, only snapshot.json is signed off.
     html_path = out_dir / "index.html"
-    source = html_path if html_path.exists() else template_path if template_path.exists() else None
+    if not html_path.exists() and template_path.exists():
+        raise RuntimeError(f"No reviewed index.html for {week_id}: run dp build first")
+    source = html_path if html_path.exists() else None
     html = None
     if source is not None:
         try:
-            html = inject(source.read_text(encoding="utf-8"), dumps(data))
+            html = inject(source.read_text(encoding="utf-8"), dumps_compact(data))
         except ValueError as exc:
             raise RuntimeError(f"Cannot put the approved snapshot into {source}: {exc}; run `dp build --week {week_id}` again") from exc
     json_text = dumps(data)

@@ -503,7 +503,7 @@
         "url": { "type": "string" },
         "team": { "type": "string" },
         "domain": { "type": "string", "description": "Business domain id (a snapshot.domains id; unknown when no rule decides), for every repository, counted or not. Added 2026-11-20." },
-        "domainSource": { "type": "string", "enum": ["crosswalk", "register", "product-domains.yaml", "name rule", "team", "default"], "description": "Which rule decided the domain, first hit wins: the crosswalk (source github; for a NextData product also its own crosswalk row), the register product, registry/product-domains.yaml, a name rule, the team, the default. Added 2026-11-20." },
+        "domainSource": { "type": "string", "enum": ["crosswalk", "register", "onboarding request", "product-domains.yaml", "name rule", "team", "default"], "description": "Which rule decided the domain, first hit wins: the crosswalk (source github; for a NextData product also its own crosswalk row), the register product (when it is not Unknown), the onboarding request (the domain the team declared, else EDP_DATA_PRODUCT_DOMAIN of .nxd-params.json; added 2026-11-23), registry/product-domains.yaml, a name rule (on the name without the team prefix), the team, the default. Added 2026-11-20." },
         "urn": { "type": "string", "description": "The register product the repository belongs to; absent when it matches none" },
         "excluded": { "type": "string", "description": "Why the repository is not counted (tooling, template, test, crosswalk)" },
         "envs": { "type": "array", "items": { "$ref": "#/definitions/RepoEnv" }, "description": "Environments it has deployed to, in the order of Delivery.envs" },

@@ -129,3 +129,18 @@ def test_at_state_06_approve_stops_when_index_html_has_no_snapshot(tmp_path, inb
         run_approve("2026-W41", "Program lead", tmp_path / "out", tmp_path / "state", None, template_path=tmp_path / "none")
     snap = json.loads((tmp_path / "out" / "2026-W41" / "snapshot.json").read_text(encoding="utf-8"))
     assert snap["signOff"]["status"] == "draft"  # nothing half-approved
+
+
+def test_at_state_07_no_reviewed_index_html_is_refused(tmp_path, inbox_copy, regs):
+    """PO 2026-11-23: a draft built without the template (NO_TEMPLATE) is not approved into today's template."""
+    import json
+
+    import pytest
+
+    assert run_build(inbox_copy, "2026-W41", tmp_path / "out", tmp_path / "state", regs=regs, template_path=tmp_path / "none").built
+    template = tmp_path / "template.html"
+    template.write_text(TEMPLATE, encoding="utf-8")
+    with pytest.raises(RuntimeError, match="^No reviewed index.html for 2026-W41: run dp build first$"):
+        run_approve("2026-W41", "Program lead", tmp_path / "out", tmp_path / "state", None, template_path=template)
+    assert not (tmp_path / "out" / "2026-W41" / "index.html").exists()
+    assert json.loads((tmp_path / "out" / "2026-W41" / "snapshot.json").read_text(encoding="utf-8"))["signOff"]["status"] == "draft"

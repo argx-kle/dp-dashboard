@@ -649,9 +649,10 @@ export interface DeliveryRepo {
    */
   domain: string;
   /**
-   * Which rule decided the domain, first hit wins: the crosswalk (source github; for a NextData product also its own crosswalk row), the register product, registry/product-domains.yaml, a name rule, the team, the default. Added 2026-11-20.
+   * Which rule decided the domain, first hit wins: the crosswalk (source github; for a NextData product also its own crosswalk row), the register product (when it is not Unknown), the onboarding request (the domain the team declared, else EDP_DATA_PRODUCT_DOMAIN of .nxd-params.json; added 2026-11-23), registry/product-domains.yaml, a name rule (on the name without the team prefix), the team, the default. Added 2026-11-20.
    */
-  domainSource: "crosswalk" | "register" | "product-domains.yaml" | "name rule" | "team" | "default";
+  domainSource:
+    "crosswalk" | "register" | "onboarding request" | "product-domains.yaml" | "name rule" | "team" | "default";
   /**
    * The register product the repository belongs to; absent when it matches none
    */

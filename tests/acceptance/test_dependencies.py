@@ -128,8 +128,9 @@ def test_at_deps_01_fetch_writes_the_fixture_tables(fetched, tmp_path):
     write_tables(result.tables, tmp_path)
     for t in ("inputs", "spec_issues", "access", "specs"):
         assert _csv(tmp_path / f"{t}.csv") == _csv(GITHUB / f"{t}.csv"), t
-    names = {r["repo_name"]: r["dp_name"] for r in _csv(tmp_path / "repositories.csv")}
-    assert {r["repo_name"]: r["dp_name"] for r in _csv(GITHUB / "repositories.csv")} == names
+    cols = ("dp_name", "request_domain", "nxd_domain")
+    names = {r["repo_name"]: tuple(r[c] for c in cols) for r in _csv(tmp_path / "repositories.csv")}
+    assert {r["repo_name"]: tuple(r[c] for c in cols) for r in _csv(GITHUB / "repositories.csv")} == names
 
 
 def test_at_deps_02_each_resolution_form(fetched):
@@ -172,7 +173,7 @@ def test_at_deps_05_only_reads_and_only_the_files_it_needs(fetched):
     _, stub = fetched
     assert {m for m, _ in stub.calls} <= {"GET", "POST"}
     files = sorted({unquote(urlparse(u).path).split("/contents/", 1)[1] for _, u in stub.calls if "/contents/" in u})
-    allowed = re.compile(r"^(nextdata/spec\.py|nextdata/\.nxd-params\.json|nextdata/edp_platform/design_rules\.toml|nextdata/[a-z_/]+\.py|DP-TO-DP-ACCESS/[^/]+/[^/]+\.ya?ml)$")
+    allowed = re.compile(r"^(nextdata/spec\.py|nextdata/\.nxd-params\.json|nextdata/edp_platform/design_rules\.toml|nextdata/[a-z_/]+\.py|DP-TO-DP-ACCESS/[^/]+/[^/]+\.ya?ml|requests/data-product/[^/]+\.ya?ml)$")
     assert [f for f in files if not allowed.match(f)] == []
     assert "nextdata/layout.py" in files
     assert "nextdata/models.py" not in files  # imported by journey_insights, but no source needs it
@@ -186,7 +187,7 @@ def test_at_deps_06_access_requests_keep_team_port_and_environments(fetched):
         {"requesting_team": "Patient", "product": "edp-hcp-dp-hcp_master", "port": "snowflake", "environments": "dev;val;prod", "file": "DP-TO-DP-ACCESS/HCP/hcp_master.yaml"},
         {"requesting_team": "claims", "product": "edp-ops-dp-orphan_feed", "port": "snowflake", "environments": "dev", "file": "DP-TO-DP-ACCESS/Ops/orphan_feed.yaml"},
     ]
-    broken = [i for i in result.tables["spec_issues"] if i["repo"] == ACCESS_REPO]
+    broken = [i for i in result.tables["spec_issues"] if i["repo"] == ACCESS_REPO and i["code"] == "SPEC_UNPARSED"]  # onboarding requests: AT-DOMSRC-06
     assert [(i["file"], i["code"]) for i in broken] == [("DP-TO-DP-ACCESS/patient/pj_app.yaml", "SPEC_UNPARSED")]
 
 
@@ -289,7 +290,7 @@ def test_at_deps_13_reader():
     assert run.has_inputs and run.has_access
     assert run.repos["edp-ops-dp-legacy_cube"].dp_name == "dp-ops-legacy-olap-cube"
     assert len(run.inputs) == 7 and len(run.grants) == 3
-    assert {i.code for i in run.spec_issues} == {"SPEC_UNPARSED", "SPEC_MISSING"}
+    assert {i.code for i in run.spec_issues} == {"SPEC_UNPARSED", "SPEC_MISSING", "REQUEST_UNPARSED"}
 
 
 def test_at_deps_14_a_three_level_chain_in_the_snapshot(snap):
@@ -306,7 +307,8 @@ def test_at_deps_15_cross_domain(snap):
     hj = spec[("edp-hcp-dp-hcp_master", "edp-patient-dp-journey_insights")]
     assert hj["crossDomain"] is True and (hj["fromDomain"], hj["toDomain"]) == ("hcp", "patient")
     jp = spec[("edp-patient-dp-journey_insights", "edp-patient-dp-pj_app")]
-    assert jp["crossDomain"] is None and "toDomain" not in jp  # pj_app's product is in Unknown
+    # pj_app's register product is in Unknown; since 2026-11-23 the register no longer places it there, its team does
+    assert jp["crossDomain"] is False and (jp["fromDomain"], jp["toDomain"]) == ("patient", "patient")
     ghost = spec[("dp-ops-ghost-feed", "edp-ops-dp-orphan_feed")]
     assert ghost["crossDomain"] is None and "fromDomain" not in ghost  # no repository
 
@@ -387,3 +389,22 @@ def test_at_deps_22_register_only_and_older_snapshots(tmp_path, regs, golden_sna
     older = {k: v for k, v in golden_snapshot.items() if k not in ("links", "grants")}
     assert validate(older) == []
     assert GOLDEN_INBOX.is_dir()
+
+
+def test_at_deps_23_qa_round_one():
+    """QA 2026-11-23 (PO decisions): aliases and bound builders resolve; a rebound name is an ambiguous binding; a
+    spec mistake is an issue, never an exception; str.format fields cannot reach objects; scrub runs before any cut."""
+    from pipeline.spec_inputs import clip, scrub
+
+    url = '"/data-product/dp-a-one#/output/port/p"'
+    alias = "from nxd.spec import data_product_input as dpi\ndpi().source(" + url + ")\n"
+    bound = "from nxd.spec import data_product_input\ninp = data_product_input()\ninp.source(" + url + ")\n"
+    assert _one(alias)[0] == [("dp-a-one", "p", "literal")] and _one(bound)[0] == [("dp-a-one", "p", "literal")]
+    rebound = "from nxd.spec import data_product_input\nU = " + url + "\nU = U\ndata_product_input().source(U)\n"
+    assert _one(rebound) == ([], [(4, "ambiguous binding: U is bound more than once in its module (or in a loop or condition)")])
+    typo = "from nxd.spec import data_product_input\ndata_product_input().source('{}/{}'.format('x'))\n"
+    assert _one(typo) == ([], [(2, "cannot follow the value (IndexError)")])
+    fields = "import os\nfrom nxd.spec import data_product_input\ndata_product_input().source('{0.name}'.format(os))\n"
+    assert _one(fields)[1][0][0] == 3 and not _one(fields)[0]
+    assert scrub("ask @made-up-handle or a.b@example.test or argx-x or a.b@exa") == "ask <at> or <email> or <login> or <at>"
+    assert "@" not in clip("x" * 195 + "someone@example.test")

@@ -322,7 +322,7 @@ class RepoEnv(_Model):
     failed30d: int
 
 
-DomainSource = Literal["crosswalk", "register", "product-domains.yaml", "name rule", "team", "default"]
+DomainSource = Literal["crosswalk", "register", "onboarding request", "product-domains.yaml", "name rule", "team", "default"]  # onboarding request: 2026-11-23
 
 
 class DeliveryRepo(_Model):

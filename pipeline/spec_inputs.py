@@ -34,7 +34,9 @@ PARAMS_PATH = "nextdata/.nxd-params.json"
 DESIGN_RULES_PATH = "nextdata/edp_platform/design_rules.toml"
 
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-_LOGIN = re.compile(r"\bargx-[A-Za-z0-9._-]+", re.IGNORECASE)
+_LOGIN = re.compile(r"argx-[A-Za-z0-9._-]*", re.IGNORECASE)
+_AT = re.compile(r"[\w.%+-]*@[\w.-]*")  # partial emails and @mentions
+REASON_MAX = 200
 # .nxd-params.json keys never read (people): owner and consumer emails, consumer lists, users, admins, developers,
 # members (consumer_type, a classification, is read).
 _PERSONAL_KEY = re.compile(r"email|owner|user|admin|developer|member|consumers|consumer_list", re.IGNORECASE)
@@ -64,8 +66,16 @@ def redact(text: str) -> str:
 
 
 def scrub(text: str) -> str:
-    """For a reason written to the inbox: no email address, no login."""
-    return _LOGIN.sub("<login>", _EMAIL.sub("<email>", text))
+    """For any free text that leaves the fetch (reasons, input names): no email address, partial email, @mention or
+    login, and no @ at all. Runs before any truncation, so a cut can never leave half an address behind."""
+    text = _LOGIN.sub("<login>", _AT.sub("<at>", _EMAIL.sub("<email>", text)))
+    return text.replace("@", "")
+
+
+def clip(text: str, n: int = REASON_MAX) -> str:
+    """Scrubbed, then shortened."""
+    text = scrub(text)
+    return text if len(text) <= n else text[: n - 3] + "..."
 
 
 # ---------------------------------------------------------------------------
@@ -164,6 +174,14 @@ class _Marker:
         self.name = name
 
 
+class _Ambiguous:
+    """A module-level name bound more than once, or inside a loop, condition or with block: which value a source sees
+    depends on the order the module runs in, so it is flagged rather than guessed."""
+
+    def __init__(self, name):
+        self.name = name
+
+
 OS, OS_ENVIRON, EDP, PARAMS_FN = _Marker("os"), _Marker("os.environ"), _Marker("edp"), _Marker("params")
 _SKIP_MODULES = {"edp_platform", "nxd", "os", "typing", "__future__", "datetime", "json", "re", "pathlib", "string", "dataclasses", "enum", "collections", "functools", "itertools"}
 
@@ -197,8 +215,33 @@ class _Module:
         self.path, self.text, self.loader, self.cache = path, text, loader, cache
         self.tree = ast.parse(text)
         self.stars: list[str] = []
+        self.builders: set[str] = {"data_product_input"}  # names of nxd.spec's data_product_input, aliases included
         self.env = _Env(None, {"os": OS, "edp": EDP, "params": PARAMS_FN, "True": True, "False": False, "None": None}, module=self)
+        self._counts: dict[str, int] = {}
+        self._compound: set[str] = set()
         self._build(self.tree.body)
+        for name in [n for n, c in self._counts.items() if c > 1] + sorted(self._compound):
+            self.env.vars[name] = _Ambiguous(name)
+        for st in self.tree.body:  # dpi = data_product_input
+            if isinstance(st, ast.Assign) and isinstance(st.value, ast.Name) and st.value.id in self.builders:
+                self.builders |= {t.id for t in st.targets if isinstance(t, ast.Name)}
+
+    def _count(self, target):
+        for n in ast.walk(target):
+            if isinstance(n, ast.Name):
+                self._counts[n.id] = self._counts.get(n.id, 0) + 1
+
+    def _bound_inside(self, st):
+        """Names bound anywhere inside a module-level loop, condition or with block (not in nested functions)."""
+        stack = [st]
+        while stack:
+            n = stack.pop()
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)) and n is not st:
+                self._compound.add(n.name) if not isinstance(n, ast.Lambda) else None
+                continue
+            if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store):
+                self._compound.add(n.id)
+            stack.extend(ast.iter_child_nodes(n))
 
     def load(self, module: str) -> "_Module | None":
         """A module of the nextdata folder by its import name; None when it is not there or does not parse."""
@@ -209,7 +252,7 @@ class _Module:
         if text:
             try:
                 self.cache[module] = _Module(module, redact(text), self.loader, self.cache)
-            except (SyntaxError, ValueError):
+            except Exception:  # noqa: BLE001 - an unreadable module leaves its names unresolved (flagged per source)
                 self.cache[module] = None
         return self.cache[module]
 
@@ -217,10 +260,19 @@ class _Module:
         for st in body:
             if isinstance(st, ast.Assign):
                 for t in st.targets:
+                    self._count(t)
                     self.bind(t, st.value)
             elif isinstance(st, ast.AnnAssign) and st.value is not None:
+                self._count(st.target)
                 self.bind(st.target, st.value)
+            elif isinstance(st, ast.AugAssign):
+                self._compound |= {n.id for n in ast.walk(st.target) if isinstance(n, ast.Name)}
+            elif isinstance(st, (ast.For, ast.AsyncFor, ast.While, ast.If, ast.With, ast.AsyncWith, ast.Match)):
+                self._bound_inside(st)
+            elif isinstance(st, ast.ClassDef):
+                self._counts[st.name] = self._counts.get(st.name, 0) + 1
             elif isinstance(st, ast.FunctionDef):
+                self._counts[st.name] = self._counts.get(st.name, 0) + 1
                 self.env.vars[st.name] = _Func(st, self.env)
             elif isinstance(st, ast.ImportFrom) and st.module and st.level in (0, 1):
                 top = st.module.split(".")[0]
@@ -233,6 +285,8 @@ class _Module:
                     for a in st.names:
                         if a.name == "params":
                             self.env.vars[a.asname or "params"] = PARAMS_FN
+                        if a.name == "data_product_input":
+                            self.builders.add(a.asname or a.name)
                     continue
                 if top in _SKIP_MODULES:
                     continue
@@ -248,6 +302,8 @@ class _Module:
                         self.env.vars[a.asname or "os"] = OS
             elif isinstance(st, ast.Try):
                 self._build(st.body)
+                for h in [*st.handlers, *st.orelse, *st.finalbody]:
+                    self._bound_inside(h) if isinstance(h, ast.AST) else None
 
     def bind(self, target, value, env=None):
         env = env or self.env
@@ -260,6 +316,8 @@ class _Module:
 
 
 def _force(v, ctx: _Ctx):
+    if isinstance(v, _Ambiguous):
+        raise Unresolved(f"ambiguous binding: {v.name} is bound more than once in its module (or in a loop or condition)")
     if isinstance(v, _Lazy):
         mod = v.importer.load(v.module)
         if mod is None:
@@ -276,7 +334,10 @@ def _force(v, ctx: _Ctx):
             try:
                 val = _ev(v.node, v.env, ctx)
                 if v.index is not None:
-                    val = list(val)[v.index]
+                    items = list(val) if isinstance(val, (list, tuple, str)) else None
+                    if items is None or v.index >= len(items):
+                        raise Unresolved("unpacking does not match the number of values")
+                    val = items[v.index]
                 v.val, v.done = val, True
             finally:
                 v.busy = False
@@ -366,7 +427,7 @@ def _eval(node, env, ctx: _Ctx):
         if isinstance(node.op, ast.Add) and type(left) is type(right) and isinstance(left, (str, list, tuple, int, float)):
             return left + right
         if isinstance(node.op, ast.Mod) and isinstance(left, str):
-            return left % right
+            return left % _plain_args(right)
         raise Unresolved("unsupported operator")
     if isinstance(node, (ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp)):
         out = []
@@ -424,6 +485,35 @@ def _is_params_call(n, env):
         return False
 
 
+_PLAIN = (str, int, float)
+
+
+def _plain_args(value):
+    """The right side of `%`: plain values only, so no object of the reader can be printed into a name."""
+    if isinstance(value, _PLAIN):
+        return value
+    if isinstance(value, tuple) and all(isinstance(v, _PLAIN) for v in value):
+        return value
+    if isinstance(value, dict) and all(isinstance(v, _PLAIN) for v in value.values()):
+        return value
+    raise Unresolved("% formatting with a value that is not plain text or a number")
+
+
+def _safe_format(template: str, args: list, kw: dict) -> str:
+    """str.format with plain values and plain fields only: a field with attribute or index access ({0.x}, {0[k]}),
+    a conversion or a nested field could reach into Python objects, so it is unresolvable."""
+    import string
+
+    for _, field, spec, conversion in string.Formatter().parse(template):
+        if field is None:
+            continue
+        if any(c in field for c in ".[]") or conversion or (spec and "{" in spec):
+            raise Unresolved("a str.format field with attribute or index access, a conversion or a nested field")
+    if not all(isinstance(a, _PLAIN) for a in [*args, *kw.values()]):
+        raise Unresolved("str.format with a value that is not plain text or a number")
+    return template.format(*args, **kw)
+
+
 def _call(node, env, ctx):
     f = node.func
     if isinstance(f, ast.Attribute):
@@ -436,6 +526,12 @@ def _call(node, env, ctx):
         if isinstance(base, str) and f.attr in STR_METHODS:
             args = [_ev(a, env, ctx) for a in node.args]
             kw = {k.arg: _ev(k.value, env, ctx) for k in node.keywords if k.arg}
+            if f.attr == "format":
+                return _safe_format(base, args, kw)
+            if f.attr == "join" and not (args and isinstance(args[0], (list, tuple)) and all(isinstance(x, str) for x in args[0])):
+                raise Unresolved("join of values that are not all strings")
+            if not all(isinstance(a, _PLAIN) for a in [*args, *kw.values()]):
+                raise Unresolved(f".{f.attr}() with a value that is not plain text or a number")
             return getattr(base, f.attr)(*args, **kw)
         if isinstance(base, dict) and f.attr in DICT_METHODS:
             r = getattr(base, f.attr)(*[_ev(a, env, ctx) for a in node.args])
@@ -444,7 +540,12 @@ def _call(node, env, ctx):
     if isinstance(f, ast.Name):
         builtins = {"str": str, "tuple": tuple, "list": list, "sorted": sorted}
         if f.id in builtins and node.args:
-            return builtins[f.id](_ev(node.args[0], env, ctx))
+            value = _ev(node.args[0], env, ctx)
+            if f.id == "str" and not isinstance(value, _PLAIN):
+                raise Unresolved("str() of a value that is not plain text or a number")
+            if f.id != "str" and not isinstance(value, (list, tuple, str, dict)):
+                raise Unresolved(f"{f.id}() of a value that is not static")
+            return builtins[f.id](value)
         if f.id == "dict":
             d = dict(_ev(node.args[0], env, ctx)) if node.args else {}
             d.update({k.arg: _ev(k.value, env, ctx) for k in node.keywords if k.arg})
@@ -518,12 +619,13 @@ def _parents(tree):
     return p
 
 
-def _chain_has(n, fname: str) -> bool:
-    """Whether a method chain a().b().c() contains a call to fname."""
+def _chain_has(n, names: set[str], bound: frozenset[str] = frozenset()) -> bool:
+    """Whether a method chain a().b().c() starts from a data_product_input() call: by one of its names (aliases
+    included), as an attribute (nxd.spec.data_product_input()), or from a variable holding such a builder."""
     while True:
         if isinstance(n, ast.Call):
             f = n.func
-            if (isinstance(f, ast.Name) and f.id == fname) or (isinstance(f, ast.Attribute) and f.attr == fname and isinstance(f.value, ast.Name)):
+            if (isinstance(f, ast.Name) and f.id in names) or (isinstance(f, ast.Attribute) and f.attr == "data_product_input"):
                 return True
             if isinstance(f, ast.Attribute):
                 n = f.value
@@ -532,7 +634,7 @@ def _chain_has(n, fname: str) -> bool:
         if isinstance(n, ast.Attribute):
             n = n.value
             continue
-        return False
+        return isinstance(n, ast.Name) and n.id in bound
 
 
 def _scopes_at(node, mod: _Module, par, ctx, depth=0) -> list[_Env]:
@@ -613,32 +715,58 @@ def scan_spec(text: str, loader: Callable[[str], "str | None"] = lambda m: None,
     """The inputs a spec declares with data_product_input().source(...), and the sources that cannot be known.
 
     loader(module) returns the text of a module of the nextdata folder (`layout`, `transform.layout`) or None.
+    Never raises on spec content: whatever cannot be followed is an issue on its line, and anything unexpected is one
+    issue for the whole spec, so a single repository never stops `dp fetch-github`.
     """
-    params = params or {}
+    try:
+        return _scan(text, loader, params or {})
+    except Exception as exc:  # noqa: BLE001 - see the docstring
+        return [], [SpecIssue(None, f"the spec could not be read ({type(exc).__name__})")]
+
+
+def _builder_vars(tree, names: set[str]) -> frozenset[str]:
+    """Variables that hold a data_product_input() builder without a source yet: inp = data_product_input()."""
+    out = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call) and _chain_has(n.value, names):
+            f = n.value.func
+            if not (isinstance(f, ast.Attribute) and f.attr == "source"):
+                out |= {t.id for t in n.targets if isinstance(t, ast.Name)}
+    return frozenset(out)
+
+
+def _source_arg(n: ast.Call):
+    if n.args:
+        return n.args[0]
+    return next((k.value for k in n.keywords if k.arg in ("url", "source", "uri", "path")), None) or next((k.value for k in n.keywords if k.arg), None)
+
+
+def _scan(text: str, loader, params: dict[str, str]) -> tuple[list[SpecInput], list[SpecIssue]]:
     text = redact(text)
     try:
         mod = _Module("spec", text, loader, {})
-    except (SyntaxError, ValueError) as exc:
+    except (SyntaxError, ValueError, RecursionError, MemoryError) as exc:
         return [], [SpecIssue(getattr(exc, "lineno", None), f"spec.py does not parse ({type(exc).__name__})")]
     par = _parents(mod.tree)
+    bound = _builder_vars(mod.tree, mod.builders)
     inputs: list[SpecInput] = []
     issues: list[SpecIssue] = []
     seen: set[tuple] = set()
     for n in ast.walk(mod.tree):
-        if not (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "source" and _chain_has(n.func.value, "data_product_input")):
+        if not (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "source" and _chain_has(n.func.value, mod.builders, bound)):
             continue
-        if not n.args:
+        src = _source_arg(n)
+        if src is None:
             issues.append(SpecIssue(n.lineno, "data_product_input().source() has no argument"))
             continue
-        src = n.args[0]
         ctx = _Ctx(params, mod)
         try:
             scopes = _scopes_at(n, mod, par, ctx)
         except Unresolved as exc:
             issues.append(SpecIssue(n.lineno, str(exc)))
             continue
-        except RecursionError:
-            issues.append(SpecIssue(n.lineno, "too deeply nested to follow"))
+        except Exception as exc:  # noqa: BLE001 - a spec mistake is an issue on its line
+            issues.append(SpecIssue(n.lineno, f"cannot follow the value ({type(exc).__name__})"))
             continue
         for s in scopes:
             c2 = _Ctx(params, mod)
@@ -648,7 +776,7 @@ def scan_spec(text: str, loader: Callable[[str], "str | None"] = lambda m: None,
             except Unresolved as exc:
                 issues.append(SpecIssue(n.lineno, str(exc)))
                 continue
-            except (RecursionError, TypeError, ValueError, AttributeError) as exc:
+            except Exception as exc:  # noqa: BLE001 - IndexError of a bad .format(), KeyError of a bad %, ...
                 issues.append(SpecIssue(n.lineno, f"cannot follow the value ({type(exc).__name__})"))
                 continue
             if not isinstance(val, str):
@@ -656,21 +784,25 @@ def scan_spec(text: str, loader: Callable[[str], "str | None"] = lambda m: None,
                 continue
             m = URL.search(val)
             if not m:
-                issues.append(SpecIssue(n.lineno, f"the source does not have the form /data-product/<name>#/output/port/<port>: {val[:120]}"))
+                issues.append(SpecIssue(n.lineno, f"the source does not have the form /data-product/<name>#/output/port/<port>: {val}"))
                 continue
             name, port = m.group("name"), m.group("port")
-            if re.search(r"[<>{}@]", name + port):
-                issues.append(SpecIssue(n.lineno, f"placeholder in the source: {val[:120]}"))
+            if re.search(r"[<>{}@]", name + port) or _LOGIN.search(name + port):
+                issues.append(SpecIssue(n.lineno, f"placeholder in the source: {val}"))
                 continue
             segment = ast.get_source_segment(text, src) or ""
             how = "literal" if name in segment else next((h for h in HOW_ORDER if h in c2.hows), "constant")
-            iname = _input_name(n, par, s, c2)
+            try:
+                iname = _input_name(n, par, s, c2)
+            except Exception:  # noqa: BLE001 - the input name is optional
+                iname = None
+            iname = scrub(iname) if iname else None
             key = (name, port, iname)
             if key in seen:
                 continue
             seen.add(key)
             inputs.append(SpecInput(line=n.lineno, producer=name, port=port, input_name=iname, how=how))
-    issues = [SpecIssue(i.line, scrub(i.reason)) for i in issues]
+    issues = [SpecIssue(i.line, clip(i.reason)) for i in issues]
     return inputs, list({(i.line, i.reason): i for i in issues}.values())
 
 

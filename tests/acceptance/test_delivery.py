@@ -258,7 +258,7 @@ def test_at_del_14_domain_first_hit_wins(sources):
         "edp-patient-dp-journey_insights": ("patient", "register"),
         "edp-claims-dp-rx_claims": ("market-access", "register"),
         "edp-ops-dp-legacy_cube": ("revenue-vials", "register"),
-        "edp-patient-dp-pj_app": ("unknown", "register"),  # the register says Unknown: taken as is
+        "edp-patient-dp-pj_app": ("patient", "team"),  # the register says Unknown: skipped since 2026-11-23, the next rule decides
         "edp-ops-dp-rxfeed_monthly": ("logistics", "crosswalk"),  # the NextData product rxfeed-monthly, by its own crosswalk row
         "edp-ops-dp-made_up_feed": ("medical-affairs", "product-domains.yaml"),
         "edp-ops-dp-vial_counter": ("revenue-vials", "name rule"),  # the word vial

@@ -8,6 +8,10 @@ are warnings.
 Dependencies (added 2026-11-22): inputs.csv (the inputs each spec declares), spec_issues.csv (what could not be
 read) and access.csv (team access requests). An extract made before these files existed has none of them; that is
 a GH_FETCH warning, so a missing map is never mistaken for a product without dependencies.
+
+Declared domain (added 2026-11-23): repositories.csv request_domain (the onboarding request) and nxd_domain
+(EDP_DATA_PRODUCT_DOMAIN of .nxd-params.json), as written. An extract made before these columns existed has
+neither (has_domain_sources is False); pipeline/github.py says so.
 """
 
 from __future__ import annotations
@@ -46,6 +50,8 @@ class GithubRepo:
     deployments: list[GhDeployment] = field(default_factory=list)
     classification: dict[str, str] = field(default_factory=dict)  # kind -> code, from the spec (specs.csv)
     dp_name: str | None = None  # the data product name (EDP_DP_NAME), which other specs use to name it
+    request_domain: str | None = None  # domain of the repository's onboarding request, as written
+    nxd_domain: str | None = None  # EDP_DATA_PRODUCT_DOMAIN of its nextdata/.nxd-params.json, as written
 
 
 @dataclass
@@ -88,6 +94,7 @@ class GithubRun:
     grants: list[GhGrant] = field(default_factory=list)
     has_inputs: bool = False  # inputs.csv is in the extract
     has_access: bool = False  # access.csv is in the extract
+    has_domain_sources: bool = False  # repositories.csv has the request_domain and nxd_domain columns
 
 
 def _rows(path: Path) -> list[dict[str, str]]:
@@ -118,10 +125,15 @@ def read_github(folder: Path) -> tuple[GithubRun | None, list[DQItem]]:
     issues: list[DQItem] = []
     try:
         repos: dict[str, GithubRepo] = {}
+        header = {normalise_header(h) for h in read_csv_rows(repo_file)[0]}
+        has_domain_sources = {"request_domain", "nxd_domain"} <= header
         for r in _rows(repo_file):
             name = r.get("repo_name", "").strip()
             if name:
-                repos[name] = GithubRepo(name=name, url=r.get("html_url") or None, archived=r.get("archived", "").lower() == "true", urn=(r.get("data_product_urn") or "").strip() or None, dp_name=(r.get("dp_name") or "").strip() or None)
+                repos[name] = GithubRepo(
+                    name=name, url=r.get("html_url") or None, archived=r.get("archived", "").lower() == "true", urn=(r.get("data_product_urn") or "").strip() or None, dp_name=(r.get("dp_name") or "").strip() or None,
+                    request_domain=(r.get("request_domain") or "").strip() or None, nxd_domain=(r.get("nxd_domain") or "").strip() or None,
+                )
 
         statuses: dict[str, list[tuple[datetime, str]]] = {}
         if (folder / "deployment_statuses.csv").is_file():
@@ -189,4 +201,4 @@ def read_github(folder: Path) -> tuple[GithubRun | None, list[DQItem]]:
                     issues.append(DQItem("warning", "GH_FETCH", f"GitHub request unavailable when the extract ran: {r.get('request', '')}: {r.get('detail', '')}", file="github/issues.csv"))
     except Exception as exc:  # noqa: BLE001 - an unreadable optional file is a warning
         return None, [DQItem("warning", "UNREADABLE", f"The GitHub extract could not be read: {exc}", file="github/")]
-    return GithubRun(fetched_at=fetched_at, org=org, repos=repos, inputs=inputs, spec_issues=spec_issues, grants=grants, has_inputs=has_inputs, has_access=has_access), issues
+    return GithubRun(fetched_at=fetched_at, org=org, repos=repos, inputs=inputs, spec_issues=spec_issues, grants=grants, has_inputs=has_inputs, has_access=has_access, has_domain_sources=has_domain_sources), issues

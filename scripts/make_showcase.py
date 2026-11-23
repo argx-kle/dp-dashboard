@@ -271,14 +271,20 @@ def generate() -> None:
 GH_TEAM = {"Patient": "patient", "HCP": "hcp", "Market access": "claims", "Channel partner": "ops", "Revenue / vials": "ops", "Medical affairs": "medaff", "TechOps": "techops", "R&D": "rnd", "G&A": "gna"}
 GH_START = date(2026, 7, 27)
 GH_EXTRA = [("rnd", "genomics_raw", "dev"), ("ops", "vendor_returns", "test"), ("gov", "data_control_framework", "live"), ("ops", "sandbox_demo", "dev")]
+# Declared domains (repositories.csv request_domain, nxd_domain; added 2026-11-23): each product's repository declares
+# its register domain in both. genomics_raw is on no register row: its request says research (R&D); vendor_returns
+# declares only the Commercial area, so the name and team rules still decide it.
+GH_DECLARED = {"edp-rnd-dp-genomics_raw": ("research", ""), "edp-ops-dp-vendor_returns": ("commercial", "commercial")}
 
 
 def _github(products: list[tuple[str, str, str, str, int]]) -> dict[str, list[dict]]:
     """products: (repo, key, kind, live-since date or '', index). Returns the five tables of `dp fetch-github`."""
     repos, deps, sts = [], [], []
     dep_id = 5000
+    domain_of = {slug(name): domain for domain, name, *_ in PRODUCTS}
     for repo, key, kind, since, i in products:
-        repos.append({"repo_id": 9000 + i, "repo_name": repo, "full_name": f"example-org/{repo}", "html_url": f"https://github.example/example-org/{repo}", "archived": "False", "data_product_urn": "", "data_product_urn_source": ""})
+        req, nxd = GH_DECLARED.get(repo) or (domain_of.get(key, ""),) * 2
+        repos.append({"repo_id": 9000 + i, "repo_name": repo, "full_name": f"example-org/{repo}", "html_url": f"https://github.example/example-org/{repo}", "archived": "False", "data_product_urn": "", "data_product_urn_source": "", "request_domain": req, "nxd_domain": nxd})
         start, end = GH_START, AS_OF
         if kind == "retired":
             end = D("2026-09-04")

@@ -14,6 +14,12 @@ default branch has no spec), the modules of its nextdata folder that the spec im
 nextdata/.nxd-params.json are read as text and never run (pipeline/spec_inputs.py). Team access requests come
 from the onboarding repository (github.access_repo in registry/platform.yaml). Fields read are allowlisted:
 no `.user(...)` arguments, owner or consumer emails, admins, developers or CODEOWNERS reach the inbox.
+
+Declared domain (added 2026-11-23, item 1.1): the onboarding requests of that repository (github.request_folder,
+requests/data-product/*.yaml) give each repository's request_domain. Only team, product and domain are read from
+a request (never developers, admins, consumer_okta_group_owners or the design owner); the request belongs to the
+repository edp-<team>-dp-<product>, whatever the file is called. nxd_domain is EDP_DATA_PRODUCT_DOMAIN of the
+repository's own nextdata/.nxd-params.json. pipeline/github.py (assign_domains) decides what they mean.
 """
 
 from __future__ import annotations
@@ -45,7 +51,7 @@ TLS_HINT = (
 
 # Columns of each file in inbox/github/. pipeline/readers/github.py reads them.
 TABLES = {
-    "repositories": ["repo_id", "repo_name", "full_name", "html_url", "archived", "data_product_urn", "data_product_urn_source", "dp_name"],
+    "repositories": ["repo_id", "repo_name", "full_name", "html_url", "archived", "data_product_urn", "data_product_urn_source", "dp_name", "request_domain", "nxd_domain"],
     "deployments": ["repo_name", "deployment_id", "environment", "production_environment", "sha", "created_at"],
     "deployment_statuses": ["repo_name", "deployment_id", "state", "created_at", "source"],
     "specs": ["repo_name", "ref", "path", "kind", "code", "term"],
@@ -57,6 +63,8 @@ TABLES = {
 }
 
 SPEC_PATH = spec_inputs.SPEC_PATH
+REQUEST_FOLDER = "requests/data-product"
+REQUEST_FIELDS = ("team", "product", "domain")  # the only fields of an onboarding request that are read
 # Data control framework terms linked in a product's spec (glossary of edp-gov-dp-data_control_framework), e.g.
 # confidentiality_C3_confidential. registry/platform.yaml (github.classification) names the codes.
 SPEC_KINDS = ["data_product_type", "confidentiality", "consumer_type", "data_quality_integrity", "gxp_classification", "ai-act_tier", "security_integrity"]
@@ -141,6 +149,19 @@ class FetchResult:
     issues: list[dict] = field(default_factory=list)
 
 
+def _declared(v) -> str | None:
+    """A declared domain as written, or None. A value that holds an email address or a login is not kept."""
+    if not isinstance(v, str) or not v.strip():
+        return None
+    v = v.strip()
+    return None if spec_inputs.scrub(v) != v or "@" in v else v
+
+
+def request_repo(team: str, product: str) -> str:
+    """The repository an onboarding request is for: team cmc, product batch-record -> edp-cmc-dp-batch_record."""
+    return f"edp-{team.strip().lower()}-dp-{product.strip().lower().replace('-', '_')}"
+
+
 def _joined(v) -> str | None:
     if v is None or v == "":
         return None
@@ -159,6 +180,7 @@ class GitHub:
         self.sleep = sleep
         self.issues: list[dict] = []
         self._lock = threading.Lock()
+        self._trees: dict[str, tuple[str, list[dict]] | None] = {}
 
     def issue(self, request: str, detail: str) -> None:
         with self._lock:
@@ -278,20 +300,20 @@ class GitHub:
         return base64.b64decode(blob["content"]).decode("utf-8", "ignore")
 
     def read_spec(self, name: str, default: str) -> dict[str, list[dict]]:
-        """Classification, inputs and spec issues of one repository, and its data product name.
+        """Classification, inputs and spec issues of one repository, its data product name and declared domain.
 
         Everything comes from the default branch (where the teams work); main only when the default branch has no
         nextdata/spec.py at all. Classification: the terms the spec links, then EDP_DESIGN in .nxd-params.json for
         the kinds the spec does not link (repositories whose spec builds the product with edp.data_product()).
         """
-        out: dict[str, list[dict]] = {"specs": [], "inputs": [], "spec_issues": [], "dp_name": []}
+        out: dict[str, list[dict]] = {"specs": [], "inputs": [], "spec_issues": [], "meta": []}
         ref, spec = default, self.text(name, SPEC_PATH, default)
         if spec is None and default != "main":
             fallback = self.text(name, SPEC_PATH, "main")
             if fallback is not None:
                 ref, spec = "main", fallback
         params = spec_inputs.parse_params(self.text(name, spec_inputs.PARAMS_PATH, ref))
-        out["dp_name"] = [{"dp_name": params.dp_name or spec_inputs.literal_name(spec)}]
+        out["meta"] = [{"dp_name": params.dp_name or spec_inputs.literal_name(spec), "nxd_domain": _declared(params.values.get("EDP_DATA_PRODUCT_DOMAIN"))}]
         terms = spec_terms(spec or "")
         out["specs"] += [{"repo_name": name, "ref": ref, "path": SPEC_PATH, "kind": k, "code": c, "term": t} for k, c, t in terms]
         have = {k for k, _, _ in terms}
@@ -323,7 +345,8 @@ class GitHub:
         r = self.get(f"/repos/{self.org}/{name}") or listed  # the org listing carries the same fields
         out: dict[str, list[dict]] = {"repositories": [], "deployments": []}
         spec = self.read_spec(name, r.get("default_branch") or "main")
-        out["repositories"].append({"repo_id": r.get("id"), "repo_name": name, "full_name": r.get("full_name"), "html_url": r.get("html_url"), "archived": r.get("archived"), "dp_name": spec.pop("dp_name")[0]["dp_name"]})
+        meta = spec.pop("meta")[0]
+        out["repositories"].append({"repo_id": r.get("id"), "repo_name": name, "full_name": r.get("full_name"), "html_url": r.get("html_url"), "archived": r.get("archived"), "dp_name": meta["dp_name"], "nxd_domain": meta["nxd_domain"]})
         out.update(spec)
         for d in self.all_pages(f"/repos/{self.org}/{name}/deployments") or []:
             out["deployments"].append(
@@ -390,15 +413,12 @@ class GitHub:
 
         Only requesting_team, port and environments are read from each request. Returns (access rows, spec issues).
         """
-        info = self.get(f"/repos/{self.org}/{repo}")
-        if not info:
+        got = self._tree(repo)
+        if got is None:
             return [], []
-        ref = info.get("default_branch") or "main"
-        tree = self.get(f"/repos/{self.org}/{repo}/git/trees/{ref}", recursive=1) or {}
-        if tree.get("truncated"):
-            self.issue(f"/repos/{self.org}/{repo}/git/trees/{ref}", "the file list is truncated; some access requests may be missing")
+        ref, entries = got
         rows, issues = [], []
-        for entry in tree.get("tree") or []:
+        for entry in entries:
             path = str(entry.get("path") or "")
             parts = path.split("/")
             if entry.get("type") != "blob" or len(parts) != 3 or parts[0] != folder or not parts[2].endswith((".yaml", ".yml")):
@@ -423,7 +443,66 @@ class GitHub:
                 rows.append({"requesting_team": str(req["requesting_team"]), "product": f"edp-{team.lower()}-dp-{product}", "port": str(req["port"]), "environments": ";".join(envs), "file": path})
         return rows, issues
 
-    def fetch(self, pattern: str, only: list[str] | None = None, workers: int = 4, login: str | None = None, progress: Callable[[], None] = lambda: None, access_repo: str | None = None, access_folder: str = "DP-TO-DP-ACCESS") -> FetchResult:
+    def _tree(self, repo: str) -> tuple[str, list[dict]] | None:
+        """(default branch, every file entry) of a repository, read once; None when the repository is unavailable."""
+        if repo not in self._trees:
+            info = self.get(f"/repos/{self.org}/{repo}")
+            if not info:
+                self._trees[repo] = None
+            else:
+                ref = info.get("default_branch") or "main"
+                tree = self.get(f"/repos/{self.org}/{repo}/git/trees/{ref}", recursive=1) or {}
+                if tree.get("truncated"):
+                    self.issue(f"/repos/{self.org}/{repo}/git/trees/{ref}", "the file list is truncated; some onboarding or access requests may be missing")
+                self._trees[repo] = (ref, list(tree.get("tree") or []))
+        return self._trees[repo]
+
+    def onboarding_requests(self, repo: str, folder: str = REQUEST_FOLDER) -> tuple[dict[str, str | None], list[dict]]:
+        """Declared domain per repository from the onboarding requests <folder>/*.yaml, default branch.
+
+        Only team, product and domain are read (REQUEST_FIELDS); the request belongs to edp-<team>-dp-<product>, not
+        to the file name. Returns ({repository: domain or None}, spec issues with code REQUEST_UNPARSED).
+        """
+        got = self._tree(repo)
+        if got is None:
+            return {}, []
+        ref, entries = got
+        folder = folder.strip("/")
+        found: dict[str, tuple[str | None, str]] = {}
+        issues: list[dict] = []
+
+        def problem(path: str, reason: str, line: int | None = None) -> None:
+            issues.append({"repo": repo, "ref": ref, "file": path, "line": line, "code": "REQUEST_UNPARSED", "reason": reason})
+
+        for entry in sorted(entries, key=lambda e: str(e.get("path") or "")):
+            path = str(entry.get("path") or "")
+            where, _, file = path.rpartition("/")
+            if entry.get("type") != "blob" or where != folder or not file.endswith((".yaml", ".yml")):
+                continue
+            text = self.text(repo, path, ref)
+            if text is None:
+                continue
+            try:
+                doc = yaml.safe_load(text)
+            except yaml.YAMLError as exc:
+                mark = getattr(exc, "problem_mark", None)
+                problem(path, "the onboarding request file is not valid YAML", mark.line + 1 if mark else None)
+                continue
+            kept = {k: doc.get(k) for k in REQUEST_FIELDS} if isinstance(doc, dict) else {}
+            del doc, text  # nothing but the allowlisted fields is kept
+            team, product = kept.get("team"), kept.get("product")
+            if not isinstance(team, str) or not isinstance(product, str) or not team.strip() or not product.strip():
+                problem(path, "an onboarding request without team or product")
+                continue
+            name = request_repo(team, product)
+            domain = _declared(kept.get("domain"))
+            if name in found and found[name][0] != domain:
+                problem(path, f"a second onboarding request for {name} with another domain; the one in {found[name][1]} is used")
+                continue
+            found.setdefault(name, (domain, path))
+        return {name: d for name, (d, _) in found.items()}, issues
+
+    def fetch(self, pattern: str, only: list[str] | None = None, workers: int = 4, login: str | None = None, progress: Callable[[], None] = lambda: None, access_repo: str | None = None, access_folder: str = "DP-TO-DP-ACCESS", request_folder: str | None = REQUEST_FOLDER) -> FetchResult:
         t0 = time.time()
         login = login or self.check_connection()["login"]
         repos = self.list_repos(pattern)
@@ -448,6 +527,11 @@ class GitHub:
             rows, issues = self.access_requests(access_repo, access_folder)
             tables["access"] += rows
             tables["spec_issues"] += issues
+            if request_folder:
+                declared, issues = self.onboarding_requests(access_repo, request_folder)
+                tables["spec_issues"] += issues
+                for row in tables["repositories"]:
+                    row["request_domain"] = declared.get(row["repo_name"])
         for t, n in (("repositories", 3), ("deployments", 3), ("deployment_statuses", 3), ("specs", 3), ("inputs", 4), ("spec_issues", 4), ("access", 4)):
             tables[t].sort(key=lambda row, t=t, n=n: [str(row.get(c) if row.get(c) is not None else "") for c in TABLES[t][:n]])  # stable: specs keep file order
         tables["issues"] = list(self.issues)

@@ -370,7 +370,7 @@ def resolve(src: PlatformSources, cfg: PlatformConfig) -> Resolution:
                 return reason, "exclude:pattern"
         team, _ = team_of(key, cfg)
         if team in cfg.exclude_teams:
-            return f"{cfg.teams[team]} tooling, not a business data product", "exclude:team"
+            return cfg.team_exclusion(team), "exclude:team"
         deps = [d for n in members.get(key, []) for d in deps_by_name.get(n, [])]
         if cfg.exclude_unreachable_not_in_catalog and deps and all(d.state == "Unreachable" for d in deps):
             if not any(src.catalog.get(n) and src.catalog[n].found for n in members.get(key, [])):
