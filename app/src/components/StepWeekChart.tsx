@@ -119,10 +119,17 @@ export default function StepWeekChart({ data, scope, testId, height = 220 }: { d
           {starts.map((start, i) => {
             const x = PAD.left + slot * i + (slot - bar) / 2;
             let y = base;
-            const segs = series.flatMap((s) => {
-              const v = s.values[i] ?? 0;
-              if (!v) return [];
-              const h = Math.max(MIN_SEG, v * px);
+            // Small steps keep MIN_SEG so they stay visible; the larger segments give that height back, so the bar
+            // never rises above its true total (QA 1.4b: Dev 1, Validation 1, Production 98 drew 4.7 px over the axis).
+            const vals = series.map((s) => s.values[i] ?? 0);
+            const raw = vals.map((v) => (v ? Math.max(MIN_SEG, v * px) : 0));
+            const room = Math.max(vals.reduce((a, b) => a + b, 0) * px, raw.filter(Boolean).length * MIN_SEG);
+            const over = raw.reduce((a, b) => a + b, 0) - room;
+            const spare = raw.reduce((a, h) => a + Math.max(0, h - MIN_SEG), 0);
+            const heights = raw.map((h) => (h && over > 0 && spare > 0 ? h - (over * Math.max(0, h - MIN_SEG)) / spare : h));
+            const segs = series.flatMap((s, k) => {
+              const h = heights[k];
+              if (!h) return [];
               y -= h;
               return [{ s, y, h }];
             });

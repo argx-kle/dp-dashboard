@@ -10,6 +10,7 @@ state. A closed quarter is a result instead: above, met or below its target.
 from __future__ import annotations
 
 import math
+from fractions import Fraction
 
 from pipeline.context import MetricContext, ProductCtx
 from pipeline.contracts import HealthItem
@@ -37,7 +38,8 @@ def is_late(ctx: MetricContext, pc: ProductCtx) -> bool:
 def expected_by_today(target: int, elapsed: float) -> int:
     """Target x share of the quarter elapsed, to the nearest whole product (halves round up), so anyone can check
     the verdict from the numbers on screen."""
-    return math.floor(target * elapsed + 0.5)
+    # Exact arithmetic: elapsed is days elapsed / days in the quarter, so a float half (46 x 13/92 = 6.5) rounded down.
+    return math.floor(target * Fraction(elapsed).limit_denominator(1000) + Fraction(1, 2))
 
 
 def health_status(certified: int, target: int | None, elapsed: float, closed: bool = False) -> str:

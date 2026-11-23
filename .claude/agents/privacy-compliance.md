@@ -12,8 +12,10 @@ data?"
 
 What you check:
 - No individual-level tracking: developer or admin logins (`argx-…`), commit authors, email addresses and Okta group
-  member lists never reach the inbox tables, the snapshot or the HTML. Owners appear only as display names in the
-  approved roles (Data Product Owner per product, domain lead per domain).
+  member lists never reach the inbox tables, the snapshot or the HTML. Owners appear as display names in the approved
+  roles (Data Product Owner per product, domain lead per domain). Exception (user decision 2026-11-23, 1.3): with no
+  name, a product owner's work email may stand in the owner field (declared, or labelled default); pipeline/privacy.py
+  is the gate and allows nothing else.
 - Free text that reaches the page goes through `registry/screening.yaml` (`Screening` in `pipeline/registry.py`).
 - Confidentiality uses the spec's own codes C1–C4; GxP and data-integrity codes are shown as recorded, never inferred.
 - Real data stays out of git (`inbox/`, `state/`, `out/`); fixtures use made-up values.
