@@ -15,6 +15,7 @@ import ProductsView from '@/views/ProductsView';
 import ProductView from '@/views/ProductView';
 import DefinitionsView from '@/views/DefinitionsView';
 import DeliveryView from '@/views/DeliveryView';
+import DependenciesView from '@/views/DependenciesView';
 
 export default function App() {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -45,7 +46,8 @@ export default function App() {
 
 /* The domain filter (d in the URL) cuts the executive overview, the products list and Delivery to one domain.
    A product page, a domain page and the definitions show the whole week; a product or domain outside the filter
-   says so. The header and footer always read the whole week. */
+   says so. The header and footer always read the whole week. Dependencies reads the whole week too: under a filter
+   it keeps the domain's links and their ends in other domains, so cross-domain reuse stays visible. */
 const FILTERED = new Set(['exec', 'products', 'delivery']);
 
 export function Shell() {
@@ -69,6 +71,7 @@ export function Shell() {
             {route.view === 'product' && <ProductView urn={route.urn} />}
             {route.view === 'definitions' && <DefinitionsView />}
             {route.view === 'delivery' && <DeliveryView params={route.params} />}
+            {route.view === 'dependencies' && <DependenciesView params={route.params} />}
             {route.view === 'notfound' && (
               <div className="py-16">
                 <h1 className="text-title font-semibold text-ink">Nothing at this address</h1>

@@ -172,7 +172,8 @@ def test_qa_hive_02_sample_keeps_the_stage_mix_and_labels_count_everything(brows
         assert re.fullmatch(rf"{len(items)} products? · {top} (live|production)", counts.strip()), (d, counts, top)
         # Third line (1.10): each type over every product, "type not in spec: n" for the rest.
         types = " · ".join(pg.eval_on_selector_all(f"[data-testid=hive-types-{d}]", "els => els.map((e) => e.textContent)"))
-        cls = Counter(((p.get("github") or {}).get("classification") or {}).get("data_product_type") for p in items)
+        # PO decision 2026-11-23: counted over products with a repository, as on the Products page.
+        cls = Counter(((p.get("github") or {}).get("classification") or {}).get("data_product_type") for p in items if p.get("github"))
         for code, short in TYPE_SHORT.items():
             assert f"{cls.get(code, 0)} {short}" in types, (d, types, cls)
         none = cls.get(None, 0)

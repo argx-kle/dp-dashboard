@@ -1323,3 +1323,183 @@ def test_at_e2e_56_large_hive_fits_a_phone(browser, hive_pages):
         assert pg.evaluate("document.documentElement.scrollWidth") <= 390, route
         assert errors == [], errors
         ctx.close()
+
+
+# --- 1.7 Dependencies: the interaction map (made-up fixtures: GitHub golden, register-only golden) -------------------
+
+
+def _dep_expect(snap: dict) -> tuple[set, set]:
+    """Nodes and producer->consumer pairs the map should draw: links of not-counted repositories left out."""
+    excluded = {r["name"] for r in (snap.get("delivery") or {}).get("repos", []) if r.get("excluded")}
+    links = [lk for lk in snap.get("links") or [] if lk["from"] not in excluded and lk["to"] not in excluded]
+    return {e for lk in links for e in (lk["from"], lk["to"])}, {(lk["from"], lk["to"]) for lk in links}
+
+
+@pytest.mark.parametrize("mode", ["gates", "nogates"])
+def test_at_e2e_57_dependencies_route_renders_in_both_modes(request, browser, mode):
+    pack_dir = request.getfixturevalue("github_pack" if mode == "gates" else "nogates_pack")
+    snap = _snapshot(pack_dir)
+    nodes, pairs = _dep_expect(snap)
+    ctx, pg, errors = _open(browser, pack_dir, "#/")
+    pg.click("[data-testid=footer-dependencies]")  # the secondary entry, beside the definitions, until 1.2
+    pg.wait_for_selector("[data-testid=dependencies-view]")
+    assert pg.get_attribute("[data-testid=dependencies-view]", "data-mode") == ("gates" if mode == "gates" else "platform")
+    assert pg.locator("header nav [aria-current=page]").count() == 0, "no tab is current on a view without a tab"
+    assert pg.locator("[data-testid=dep-node]").count() == len(nodes)
+    assert pg.locator("[data-testid=dep-edge]").count() == len(pairs)
+    assert pg.locator("[data-testid=dep-node][data-id=edp-hcp-dp-survey_test]").count() == 0
+    assert "1 link of repositories that are not counted" in pg.inner_text("[data-testid=dep-hidden]")
+    assert pg.inner_text("[data-testid=dep-links]").split("\n")[1] == str(len(pairs))
+    pg.click("[data-testid=dep-view-table]")
+    assert _count(pg, "[data-testid=dep-table]") == len(pairs)
+    assert pg.locator("[data-testid=dep-row]").count() == len(pairs)
+    assert not pg.is_visible("[data-testid=dep-map]")
+    assert pg.locator("[data-testid=dep-grant-row]").count() == len(snap["grants"])
+    assert "No declared read yet" in pg.inner_text("[data-testid=dep-grant-row][data-declared=false]")
+    assert errors == [], errors
+    ctx.close()
+
+
+def test_at_e2e_58_dependency_hover_lights_neighbours_and_cross_domain_is_data_blue(browser, github_pack):
+    ctx, pg, errors = _open(browser, github_pack, "#/dependencies")
+    node = lambda i: f"[data-testid=dep-node][data-id='{i}']"  # noqa: E731
+    edge = "[data-testid=dep-edge]"
+    style = "e => [getComputedStyle(e).stroke, parseFloat(e.getAttribute('stroke-width')), e.getAttribute('stroke-dasharray')]"
+    cross = pg.eval_on_selector(f"{edge}[data-cross=yes]", style)
+    same = pg.eval_on_selector(f"{edge}[data-cross=no]", style)
+    unknown = pg.eval_on_selector(f"{edge}[data-cross=unknown]", style)
+    assert cross[0] == "rgb(116, 203, 229)" and cross[1] > same[1] and cross[2] is None, (cross, same)  # Data Blue, never a signal colour
+    assert pg.evaluate("document.querySelectorAll('[data-testid=dependencies-view] svg [style*=sig-orange]').length") == 0
+    assert unknown[2], unknown  # dotted: line style, not only colour
+    pg.hover(node("edp-hcp-dp-hcp_master"))
+    assert pg.get_attribute(node("edp-ops-dp-crmsys"), "data-dim") == "false"
+    assert pg.get_attribute(node("edp-patient-dp-journey_insights"), "data-dim") == "false"
+    assert pg.get_attribute(node("edp-claims-dp-rx_claims"), "data-dim") == "true"
+    lit = pg.eval_on_selector_all(f"{edge}[data-lit=true]", "es => es.map(e => [e.dataset.from, e.dataset.to])")
+    assert lit and all("edp-hcp-dp-hcp_master" in p for p in lit), lit
+    # Keyboard: focus lights a node like hover, Enter opens its product.
+    pg.mouse.move(0, 0)
+    pg.focus(node("edp-ops-dp-legacy_cube"))
+    assert pg.get_attribute(node("edp-hcp-dp-hcp_master"), "data-dim") == "true"
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector("[data-testid=product-view]")
+    assert "legacy-cube" in pg.url
+    assert errors == [], errors
+    ctx.close()
+
+
+@pytest.mark.parametrize("mode", ["gates", "nogates"])
+def test_at_e2e_59_dependency_filter_keeps_other_domains_greyed(request, browser, mode):
+    pack_dir = request.getfixturevalue("github_pack" if mode == "gates" else "nogates_pack")
+    ctx, pg, errors = _open(browser, pack_dir, "#/dependencies?d=hcp")
+    assert pg.inner_text("[data-testid=scope-tag]").strip() == "Domain: HCP, with the products it links to in other domains"
+    outside = pg.eval_on_selector_all("[data-testid=dep-node][data-outside=true]", "ns => ns.map(n => n.dataset.domain)")
+    inside = pg.eval_on_selector_all("[data-testid=dep-node][data-outside=false]", "ns => ns.map(n => n.dataset.domain)")
+    assert outside and "hcp" not in outside, outside
+    assert inside and set(inside) == {"hcp"}, inside
+    assert pg.get_attribute("[data-testid=dep-lane] >> nth=0", "data-domain") == "hcp"
+    assert pg.locator("[data-testid=dep-node][data-id=edp-claims-dp-rx_claims]").count() == 0
+    assert pg.evaluate(_LINK_AUDIT, "hcp") == []
+    pg.reload()
+    pg.wait_for_selector("[data-testid=dependencies-view]")
+    assert pg.eval_on_selector("[data-testid=domain-picker]", "e => e.value") == "hcp"
+    assert errors == [], errors
+    ctx.close()
+
+
+@pytest.mark.parametrize("mode", ["gates", "nogates"])
+def test_at_e2e_60_product_and_domain_pages_list_their_links(request, browser, mode):
+    pack_dir = request.getfixturevalue("github_pack" if mode == "gates" else "nogates_pack")
+    ctx, pg, errors = _open(browser, pack_dir, "#/products/nxd:dp-hcp-hcp-master")
+    assert "CRM system" in pg.inner_text("[data-testid=product-reads]")
+    read_by = pg.inner_text("[data-testid=product-read-by]")
+    assert "Journey insights" in read_by and "other domain: Patient" in read_by
+    pg.click("[data-testid=product-links-map]")
+    pg.wait_for_selector("[data-testid=dependencies-view]")
+    assert pg.get_attribute("[data-testid=dep-node][data-id=edp-claims-dp-rx_claims]", "data-dim") == "true"
+    assert pg.get_attribute("[data-testid=dep-node][data-id=edp-ops-dp-crmsys]", "data-dim") == "false"
+    pg.goto(pg.url.split("#")[0] + "#/products/nxd:dp-hcp-hcp-master")
+    pg.wait_for_selector("[data-testid=product-reads]")
+    pg.click("[data-testid=product-reads] a")
+    pg.wait_for_function("decodeURIComponent(location.hash).includes('nxd:dp-ops-crmsys')")
+    pg.goto(pg.url.split("#")[0] + "#/domain/hcp")
+    pg.wait_for_selector("[data-testid=domain-cross]")
+    assert pg.get_attribute("[data-testid=domain-cross]", "data-out") == "3"
+    assert pg.get_attribute("[data-testid=domain-cross]", "data-in") == "0"
+    assert errors == [], errors
+    ctx.close()
+
+
+@pytest.mark.skipif(not AXE.exists(), reason="axe-core not installed in app/node_modules")
+@pytest.mark.parametrize("mode", ["gates", "nogates"])
+@pytest.mark.parametrize("route", ["#/dependencies", "#/dependencies?d=hcp", "#/dependencies?p=edp-hcp-dp-hcp_master", "#/products/nxd:dp-hcp-hcp-master", "#/domain/hcp"])
+def test_at_e2e_61_axe_on_dependencies(request, browser, mode, route):
+    pack_dir = request.getfixturevalue("github_pack" if mode == "gates" else "nogates_pack")
+    ctx, pg, errors = _open(browser, pack_dir, route)
+    _axe(pg)
+    if route == "#/dependencies":
+        pg.click("[data-testid=dep-view-table]")
+        _axe(pg)
+    assert errors == [], errors
+    ctx.close()
+
+
+@pytest.mark.parametrize("mode", ["gates", "nogates"])
+def test_at_e2e_62_dependencies_print_the_table(request, browser, mode):
+    pack_dir = request.getfixturevalue("github_pack" if mode == "gates" else "nogates_pack")
+    _, pairs = _dep_expect(_snapshot(pack_dir))
+    ctx, pg, errors = _open(browser, pack_dir, "#/dependencies?d=hcp")
+    pg.emulate_media(media="print")
+    assert not pg.is_visible("[data-testid=dep-map]")
+    assert pg.is_visible("[data-testid=dep-table]")
+    assert pg.is_visible("[data-testid=scope-tag]")
+    pg.goto(pg.url.split("#")[0] + "#/dependencies")
+    pg.wait_for_selector("[data-testid=dep-table]", state="visible")
+    assert _count(pg, "[data-testid=dep-table]") == len(pairs)
+    assert errors == [], errors
+    ctx.close()
+
+
+@pytest.mark.parametrize("width", [320, 390])
+def test_at_e2e_63_dependencies_fit_a_phone(browser, github_pack, width):
+    ctx, pg, errors = _open(browser, github_pack, "#/dependencies", width=width, height=800)
+    # At 320 px the header tabs overflow on every route (known, BOARD.md open items, 1.2); the view itself must not.
+    assert pg.evaluate("document.querySelector('main').scrollWidth") <= width
+    if width >= 390:
+        assert pg.evaluate("document.documentElement.scrollWidth") <= width
+    assert pg.is_visible("[data-testid=dep-table]"), "a phone opens on the table"
+    pg.click("[data-testid=dep-view-map]")
+    assert pg.evaluate("document.querySelector('main').scrollWidth") <= width
+    box = pg.locator("[data-testid=dep-map-scroll]").bounding_box()
+    assert box["x"] >= 0 and box["x"] + box["width"] <= width + 0.5, box  # the map scrolls inside its panel
+    assert errors == [], errors
+    ctx.close()
+
+
+@pytest.mark.parametrize("width", [1280, 1440, 1920])
+def test_at_e2e_64_header_stays_one_row_on_dependencies(browser, github_pack, width):
+    for route in ["#/dependencies", "#/dependencies?d=unknown", "#/dependencies?d=market-access"]:
+        ctx, pg, errors = _open(browser, github_pack, route, width=width, height=900)
+        assert pg.eval_on_selector("header", "e => e.getBoundingClientRect().height") <= 61.5, (route, width)
+        assert errors == [], errors
+        ctx.close()
+
+
+def test_at_e2e_65_register_only_week_and_empty_week(browser, pack, tmp_path):
+    from pipeline.inject import inject
+
+    snap = _snapshot(pack)
+    nodes, _ = _dep_expect(snap)
+    ctx, pg, errors = _open(browser, pack, "#/dependencies")
+    assert pg.locator("[data-testid=dep-node]").count() == len(nodes) > 0
+    assert pg.locator("[data-testid=dep-grants]").count() == 0  # no access.csv without a GitHub extract
+    assert errors == [], errors
+    ctx.close()
+    empty = tmp_path / "empty.html"
+    empty.write_text(inject(TEMPLATE_PATH.read_text(encoding="utf-8"), json.dumps({**snap, "links": []})), encoding="utf-8")
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
+    pg = ctx.new_page()
+    pg.goto(empty.as_uri() + "#/dependencies")
+    assert pg.wait_for_selector("[data-testid=dep-empty]").inner_text().startswith("No declared dependencies in this week's extract.")
+    assert pg.locator("[data-testid=footer-dependencies]").count() == 1
+    ctx.close()

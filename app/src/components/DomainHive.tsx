@@ -85,9 +85,10 @@ export function StageLegend({ products, domain }: { products: ProductRow[]; doma
   );
 }
 
-function Segmented({ value, onChange }: { value: 'map' | 'table'; onChange: (v: 'map' | 'table') => void }) {
+/** The Map / Table toggle (also on the Dependencies view: testIds `${prefix}-map`, `${prefix}-table`). */
+export function Segmented({ value, onChange, label = 'Show domains as', prefix = 'domains-view' }: { value: 'map' | 'table'; onChange: (v: 'map' | 'table') => void; label?: string; prefix?: string }) {
   return (
-    <div role="radiogroup" aria-label="Show domains as" className="no-print inline-flex rounded-full border border-line bg-bg p-0.5 text-small font-medium">
+    <div role="radiogroup" aria-label={label} className="no-print inline-flex rounded-full border border-line bg-bg p-0.5 text-small font-medium">
       {(['map', 'table'] as const).map((v) => (
         <button
           key={v}
@@ -95,7 +96,7 @@ function Segmented({ value, onChange }: { value: 'map' | 'table'; onChange: (v: 
           role="radio"
           aria-checked={value === v}
           onClick={() => onChange(v)}
-          data-testid={`domains-view-${v}`}
+          data-testid={`${prefix}-${v}`}
           className={`cursor-pointer rounded-full px-3.5 py-1 transition-colors duration-150 ${value === v ? 'bg-panel-3 text-ink' : 'text-ink-3 hover:text-ink'}`}
         >
           {v === 'map' ? 'Map' : 'Table'}

@@ -8,6 +8,7 @@ import { PlatformLabel } from '@/components/StageMark';
 import StatusPips from '@/components/StatusPips';
 import FlagBadge from '@/components/FlagBadge';
 import SourceLabel from '@/components/SourceLabel';
+import ProductLinks from '@/components/ProductLinks';
 import { OutsideNote } from '@/components/DomainFilter';
 import { ArrowLeftIcon, ArrowUpRightIcon } from '@/components/Icons';
 import { useSnapshot } from '@/lib/context';
@@ -443,8 +444,9 @@ export default function ProductView({ urn }: { urn: string }) {
             )}
           </Fact>
           <Fact label="Last reviewed by owner">{fmtDate(p.reviewedOn)}</Fact>
-          <Fact label="Consumed by">{list(p.consumedByProducts)}</Fact>
-          <Fact label="Built on">{list(p.inputProducts)}</Fact>
+          {/* From 2026-11-22 the week's links (spec and register) are the Dependencies section below. */}
+          {!s.links && <Fact label="Consumed by">{list(p.consumedByProducts)}</Fact>}
+          {!s.links && <Fact label="Built on">{list(p.inputProducts)}</Fact>}
           <Fact label="On the platform">
             {p.nextdata || p.github ? (
               <button
@@ -463,6 +465,8 @@ export default function ProductView({ urn }: { urn: string }) {
         </dl>
       </section>
       )}
+
+      <ProductLinks product={p} />
 
       {(p.nextdata || p.github) && <PlatformFacts product={p} />}
 

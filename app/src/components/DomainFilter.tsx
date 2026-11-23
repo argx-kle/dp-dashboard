@@ -75,9 +75,9 @@ export default function DomainPicker() {
   );
 }
 
-/** "Domain: HCP" beside a heading whose figures the filter changes. `delivery`: GitHub figures, which weeks built
+/** "Domain: HCP" beside a heading whose figures the filter changes (`note` adds what else it shows). `delivery`: GitHub figures, which weeks built
     before 2026-11-20 cannot split by domain; there the tag says the figures are for every domain. */
-export function ScopeTag({ delivery = false, className = '' }: { delivery?: boolean; className?: string }) {
+export function ScopeTag({ delivery = false, className = '', note }: { delivery?: boolean; className?: string; note?: string }) {
   const { id, label, split, full } = useDomainFilter();
   if (!id) return null;
   const cls = `inline-flex items-center rounded-full border px-2.5 text-small font-normal leading-6 tracking-normal ${className}`;
@@ -97,6 +97,7 @@ export function ScopeTag({ delivery = false, className = '' }: { delivery?: bool
       {' '}
       <span className={`${cls} border-line-strong text-ink-2`} data-testid="scope-tag">
         Domain: {label}
+        {note && `, ${note}`}
       </span>
     </>
   );

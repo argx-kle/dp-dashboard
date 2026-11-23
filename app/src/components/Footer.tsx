@@ -26,6 +26,13 @@ export default function Footer() {
           )}
         </span>
         <span>{plural(warnings, 'data-quality warning')}</span>
+        {/* 1.7: the interaction map sits here, beside the definitions, until 1.2 restructures the tabs; a fifth tab
+            would make the header taller than 61 px from 1280 to 1439 px with a domain chosen. */}
+        {s.links && (
+          <a href={href.dependencies()} data-testid="footer-dependencies">
+            Which product reads which
+          </a>
+        )}
         <a href={href.definitions()}>How each number is defined</a>
       </div>
     </footer>

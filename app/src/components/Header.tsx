@@ -15,7 +15,9 @@ const NAV = [
   { id: 'definitions', label: 'Definitions', href: () => href.definitions() },
 ] as const;
 
-function current(route: Route): (typeof NAV)[number]['id'] {
+/** The tab of the view on screen; none for a view without a tab (Dependencies sits in the footer until 1.2). */
+function current(route: Route): (typeof NAV)[number]['id'] | null {
+  if (route.view === 'dependencies') return null;
   if (route.view === 'products' || route.view === 'product') return 'products';
   if (route.view === 'definitions') return 'definitions';
   if (route.view === 'delivery') return 'delivery';
@@ -33,6 +35,7 @@ function NavTabs({ route }: { route: Route }) {
     if (previous.current === active) return;
     previous.current = active;
     setSweep(null);
+    if (!active) return;
     const start = requestAnimationFrame(() => setSweep(active));
     const end = setTimeout(() => setSweep(null), 900);
     return () => {

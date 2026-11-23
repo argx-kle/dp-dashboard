@@ -13,10 +13,11 @@ import { ArrowLeftIcon } from '@/components/Icons';
 import { OutsideNote } from '@/components/DomainFilter';
 import { useSnapshot } from '@/lib/context';
 import { plural, quarterLabel } from '@/lib/format';
-import { href } from '@/lib/router';
+import { href, withDomain } from '@/lib/router';
 import { healthOf } from '@/lib/quarter';
 import { domainById, metricValue } from '@/lib/select';
 import { hasGates } from '@/lib/platform';
+import { crossCounts, depGraph } from '@/lib/deps';
 
 export default function DomainView({ id }: { id: string }) {
   const s = useSnapshot();
@@ -36,6 +37,7 @@ export default function DomainView({ id }: { id: string }) {
   const fc = metricValue(s, 'g4_forecast', id);
   const products = s.products.filter((p) => p.domain === id);
   const groups = [{ id, name: d.name, items: products }];
+  const cross = s.links ? crossCounts(depGraph(s, !gates), id) : undefined;
 
   return (
     <div className="space-y-6" data-testid="domain-view">
@@ -57,6 +59,13 @@ export default function DomainView({ id }: { id: string }) {
               {plural(products.length, 'data product')}
             </p>
             <OutsideNote domain={id} />
+            {cross && (
+              <p className="mt-1 text-small text-ink-3 tnum" data-testid="domain-cross" data-in={cross.in} data-out={cross.out}>
+                Cross-domain links: <strong className="font-semibold text-ink">{cross.in}</strong> in (it reads other domains) ·{' '}
+                <strong className="font-semibold text-ink">{cross.out}</strong> out (other domains read it) ·{' '}
+                <a href={withDomain(href.dependencies(), id)}>Open its dependencies</a>
+              </p>
+            )}
             {h && (
               <p className="mt-2 text-lead text-pretty text-ink" data-testid="domain-verdict">
                 {quarterLabel(s.quarter)}. {(({ lead, expected, target }) => [lead, expected, target].filter(Boolean).join(' '))(headline(h, s.quarter))}

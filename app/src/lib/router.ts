@@ -13,6 +13,7 @@ export type Route =
   | { view: 'product'; urn: string; params: URLSearchParams }
   | { view: 'definitions'; params: URLSearchParams }
   | { view: 'delivery'; params: URLSearchParams }
+  | { view: 'dependencies'; params: URLSearchParams }
   | { view: 'notfound'; path: string; params: URLSearchParams };
 
 export function parseHash(hash: string): Route {
@@ -23,6 +24,7 @@ export function parseHash(hash: string): Route {
   if (path === '/') return { view: 'exec', params };
   if (path === '/definitions') return { view: 'definitions', params };
   if (path === '/delivery') return { view: 'delivery', params };
+  if (path === '/dependencies') return { view: 'dependencies', params };
   if (path === '/products') return { view: 'products', params };
   const domain = path.match(/^\/domain\/([^/]+)$/);
   if (domain) return { view: 'domain', id: decodeURIComponent(domain[1]), params };
@@ -103,4 +105,6 @@ export const href = {
   product: (urn: string) => build(`/products/${encodeURIComponent(urn)}`),
   definitions: () => build('/definitions'),
   delivery: (params: Params = {}) => build('/delivery', params),
+  /** The interaction map (1.7); p=<node id> lights one product's links on arrival. */
+  dependencies: (params: Params = {}) => build('/dependencies', params),
 };
