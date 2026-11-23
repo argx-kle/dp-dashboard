@@ -154,9 +154,9 @@ components:
 
 A dark, still room in Vast Blue where the only things that light up are the things that need a leader's attention. The dashboard is read projected, by several executives at once, so the system is built for distance: one strict seven-step type scale, large rings and figures, generous 24px panel padding, and colour that is either brand blue (progress, place, data) or a reserved health signal (red, orange, yellow, green, grey). Everything else is tonal neutral. The craft bar is the category-standard dashboard executed at the level of Linear, the Vercel dashboard and Apple Health's summary; no novelty worlds.
 
-The picture comes first: progress rings for the quarter and each domain, a cluster map where every product is a bubble carrying its stage ring, then figures one hover or one click away. Depth is tonal, not cast: the ground, panels and raised states are four steps of the same blue, separated by one-step-lighter hairlines. Only things that float above the page (the bubble preview, the chart tooltip) carry a shadow.
+The picture comes first: progress rings for the quarter and each domain, a hive where every product is a hexagon filled to its stage, then figures one hover or one click away. Depth is tonal, not cast: the ground, panels and raised states are four steps of the same blue, separated by one-step-lighter hairlines. Only things that float above the page (the product preview, the chart tooltip) carry a shadow.
 
-Motion explains and then stops. Rings draw and figures count once on load, bubbles lift on hover or focus, the tab glare sweeps once on view change, and all of it is off under reduced motion. Print swaps the whole palette to light through the same variables.
+Motion explains and then stops. Rings draw and figures count once on load, hive cells lift on hover or focus, the tab glare sweeps once on view change, and all of it is off under reduced motion. Print swaps the whole palette to light through the same variables.
 
 **Key Characteristics:**
 - Vast Blue tonal neutrals; Clear Blue marks place and focus; brand tonal blues carry data.
@@ -164,14 +164,14 @@ Motion explains and then stops. Rings draw and figures count once on load, bubbl
 - Instrument Sans for everything; Inria Serif italic for exactly one word, in the product title.
 - Sentence case throughout; no all-caps.
 - Panels with 16px corners and hairline borders; related figures share one panel split by 1px rules.
-- Signature interaction: the cluster map bubble lifts and previews, linked to the Needs attention list.
+- Signature interaction: a hive cell lifts and previews, linked to the Needs attention list.
 
 ## Colors
 
 A cold, low-chroma Vast Blue ground with one pale accent for place, two data blues, and a saturated health scale that is the only warm colour on screen.
 
 ### Primary
-- **Clear Blue** (`clear`): where you are. Focus outline (2px, offset 2px), the bubble focus ring, caret and form accent colour, the current sort arrow, the serif title word, and the hover colour for figure and name links. Never a panel fill.
+- **Clear Blue** (`clear`): where you are. Focus outline (2px, offset 2px), the hive cell focus ring, caret and form accent colour, the current sort arrow, the serif title word, and the hover colour for figure and name links. Never a panel fill.
 - **Confidence Blue** (`confidence`): text selection background; becomes the link colour in print.
 
 ### Secondary
@@ -187,9 +187,9 @@ A cold, low-chroma Vast Blue ground with one pale accent for place, two data blu
 - **Retired Grey** (`sig-grey`): retired or cancelled products.
 
 ### Neutral
-- **Abyss Ground** (`bg`): page ground, sticky header, the segmented control trough, retired bubble fill.
+- **Abyss Ground** (`bg`): page ground, sticky header, the segmented control trough, the "+N more" cell fill.
 - **Vast Blue** (`panel`): every panel surface.
-- **Raised Blue** (`panel-2`): row hover, floating preview and tooltip, cluster regions, detail boxes.
+- **Raised Blue** (`panel-2`): row hover, floating preview and tooltip, the hive cell base, detail boxes.
 - **Selected Blue** (`panel-3`): current tab, active segment or filter, lit list row. `track` holds the same value for empty progress tracks.
 - **Hairline** (`line`): panel borders, table rules, the 1px gaps of ruled strips.
 - **Strong Hairline** (`line-strong`): borders on chips, tags, floating cards and the current tab; the ring track at 55%; the scrollbar thumb.
@@ -199,7 +199,7 @@ A cold, low-chroma Vast Blue ground with one pale accent for place, two data blu
 - **On Light** (`on-light`): figures printed inside light data bars.
 
 ### Named Rules
-**The Signal Reserve Rule.** Red, orange, yellow and the signal green mean domain health or a flag and nothing else, and they never appear alone: every use carries its icon and word (trend up, check, warning, stop sign, trend down for health; the registry icon and label for flags). Product bubbles never take a health colour; they show the lifecycle stage.
+**The Signal Reserve Rule.** Red, orange, yellow and the signal green mean domain health or a flag and nothing else, and they never appear alone: every use carries its icon and word (trend up, check, warning, stop sign, trend down for health; the registry icon and label for flags). Product cells never take a health colour; they show the stage.
 
 **The Pale Pointer Rule.** Clear Blue shows where you are (focus, current view, hovered figure). It is a line or a text colour, never a surface.
 
@@ -219,7 +219,7 @@ A cold, low-chroma Vast Blue ground with one pale accent for place, two data blu
 - **Title** (600, 28px, 1.15, -0.01em): page titles and the quarter heading.
 - **Heading** (600, 20px, 1.3, -0.01em): panel headings; also the figure inside domain rings.
 - **Lead** (600, 17px, 1.5): the product title in the header, preview card names, the quarter verdict, tooltip figures.
-- **Body** (400 to 600, 15px, 1.55): copy, table cells, tab labels, cluster labels. Prose blocks cap at 68ch.
+- **Body** (400 to 600, 15px, 1.55): copy, table cells, tab labels, hive domain names. Prose blocks cap at 68ch.
 - **Small** (400 to 500, 13px, 1.45): labels, metadata, chips, legends, counts, footer, chart axes.
 
 ### Named Rules
@@ -233,16 +233,16 @@ A cold, low-chroma Vast Blue ground with one pale accent for place, two data blu
 
 ## Layout
 
-A centred column capped at 1440px, with 24px side gutters that widen to 40px from 1024px. Sections stack with 24px gaps under a sticky 64px header (wordmark, divider, title, week and as-of date, tabs pushed right). Panels pad 24px; table cells pad 12px with 24px at the outer edges. The executive overview reads in rows: the Delivery panel first while no product has a gate yet (GitHub extract only); quarter ring beside a ring per domain (four to a row) in one split panel; the cluster map beside a 380px Needs attention column from 1280px; then Technical readiness when platform files are in the inbox; then the Delivery panel, when there is a GitHub extract and products have gates; then the four-up Speed and adoption strip (two-up from 640px, one-up below); then the quarter chart; and last, Reporting coverage while inputs are incomplete. The domain page follows the same order: its map and attention list, Technical readiness, Speed and adoption, its product table, and Reporting coverage last. Below 1280px the attention list stacks under the map. The executive overview prints with the domain table in place of the map; the goal is one A4 landscape page (4 to 5 pages measured on 2026-11-20, restored in roadmap 1.2).
+A centred column capped at 1440px, with 24px side gutters that widen to 40px from 1024px. Sections stack with 24px gaps under a sticky 64px header (wordmark, divider, title, week and as-of date, tabs pushed right). Panels pad 24px; table cells pad 12px with 24px at the outer edges. The executive overview reads in rows: the Delivery panel first while no product has a gate yet (GitHub extract only); quarter ring beside a ring per domain (four to a row) in one split panel; the hive beside a 380px Needs attention column from 1536px (stacked below that, so the hive has the full width to fit one screen); then Technical readiness when platform files are in the inbox; then the Delivery panel, when there is a GitHub extract and products have gates; then the four-up Speed and adoption strip (two-up from 640px, one-up below); then the quarter chart; and last, Reporting coverage while inputs are incomplete. The domain page follows the same order: its map and attention list, Technical readiness, Speed and adoption, its product table, and Reporting coverage last. Below 1280px the domain page's attention list stacks under the map. The executive overview prints with the domain table in place of the map; the goal is one A4 landscape page (4 to 5 pages measured on 2026-11-20, restored in roadmap 1.2).
 
 **The Ruled Strip Rule.** Related figures share one panel and are divided by 1px hairlines (a hairline ground showing through 1px gaps), not split into separate floating cards.
 
 ## Elevation & Depth
 
-Tonal layering. Depth is four steps of Vast Blue (ground, panel, raised, selected) plus hairline borders; panels themselves cast nothing. Shadows are reserved for the two things that float over content, both soft and dark-tinted. The active map bubble gets a blurred glow in its own signal colour (25% opacity, 6px blur), which is a highlight rather than elevation.
+Tonal layering. Depth is four steps of Vast Blue (ground, panel, raised, selected) plus hairline borders; panels themselves cast nothing. Shadows are reserved for the two things that float over content, both soft and dark-tinted. The active hive cell is redrawn on top at 112% with a Clear Blue outline, which is a highlight rather than elevation.
 
 ### Shadow Vocabulary
-- **Preview lift** (`box-shadow: 0 24px 48px -16px rgba(0,8,12,0.75)`): the cluster map product preview card.
+- **Preview lift** (`box-shadow: 0 24px 48px -16px rgba(0,8,12,0.75)`): the hive product preview card.
 - **Tooltip lift** (`box-shadow: 0 16px 32px -12px rgba(0,8,12,0.7)`): the quarter chart hover tooltip.
 
 ### Named Rules
@@ -250,7 +250,7 @@ Tonal layering. Depth is four steps of Vast Blue (ground, panel, raised, selecte
 
 ## Shapes
 
-Soft, consistent geometry. Panels are 16px; controls, list rows and detail boxes 10px; tabs, chips, toggles and badges are full pills; small source tags are 6px; legend swatches 3px. Borders are always 1px hairlines. The circle is the system's recurring form: the quarter and domain progress rings, the product bubbles, the signal marks and the gate steps are all rings, and domain regions on the map are the union of halos around their bubbles, so a cluster hugs its members.
+Soft, consistent geometry. Panels are 16px; controls, list rows and detail boxes 10px; tabs, chips, toggles and badges are full pills; small source tags are 6px; legend swatches 3px. Borders are always 1px hairlines. Two forms recur. The circle carries progress and status: the quarter and domain progress rings, the stage marks in tables and lists, the signal marks and the gate steps. The pointy-top hexagon is the product on the map (roadmap 1.5, 2026-11-22): the cells of one domain tile into one honeycomb block, so a domain is its block, with no outline of its own.
 
 ## Components
 
@@ -274,18 +274,25 @@ Soft, consistent geometry. Panels are 16px; controls, list rows and detail boxes
 - **Internal Padding:** 24px; headings sit 24px from the top with content following at 8 to 20px.
 
 ### Stage mark and health mark
-Stage mark, one drawing at every size (map bubble, legend, tables, list, preview): one quarter of the circle per stage, clockwise from 12 o'clock, on a green ramp that brightens as the product advances. Ideation is a dotted ring, Failed / retired a red double ring. Health mark (domains only): a coloured icon with its word (Ahead, On track, Behind, Off track; Above, Met or Below target for a closed quarter). The product signal is no longer drawn; it only ranks Needs attention (ADR-003).
+Stage mark in tables, lists and the preview: one quarter of the circle per stage, clockwise from 12 o'clock, on a green ramp that brightens as the product advances. Ideation is a dotted ring, Failed / retired a red double ring. On the hive and its legend the same stage is a fill level (see Hive). Health mark (domains only): a coloured icon with its word (Ahead, On track, Behind, Off track; Above, Met or Below target for a closed quarter). The product signal is no longer drawn; it only ranks Needs attention (ADR-003).
 
-Not yet reported: active, no flag, and the owner has never reviewed the row. A thin (1.1px) Ink Muted outline with no fill, the quietest mark on the map (bubble drawn at 94%). It replaces a wall of yellow during onboarding and turns green at the first review.
+Not yet reported: active, no flag, and the owner has never reviewed the row. A thin (1.1px) Ink Muted outline with no fill, the quietest mark. It replaces a wall of yellow during onboarding and turns green at the first review.
 
 ### Progress ring
 Track in Strong Hairline at 55%; certified in Data Blue, forecast in Deep Data Blue at 45%, and any shortfall to target as a thinner red arc, separated by small gaps with round caps. Figure and "of N target" sit centred inside. Arcs draw once on load (900ms, staggered 350ms).
 
-### Cluster map and preview (signature)
-Domains are regions on Raised Blue outlined by a Hairline (Strong Hairline when lit); the EDP team is shown on the product page, not on the map. Each product is a bubble carrying its name, ringed by its stage mark; Live bubbles take a faint stage tint, and a yellow dot marks a product that needs attention. The pointer magnifies nearby bubbles up to 14%; hover or focus lifts one to 125% on a spring, dims the others to 35%, lights the matching Needs attention row and opens a 300px preview card (Raised Blue, 20px padding, Preview lift shadow): name, domain, signal and lifecycle pips, the first flag's reason, and at most three facts. The card stays within the viewport below the header.
+### Hive and preview (signature)
+One honeycomb block per domain, one pointy-top hexagon per product (roadmap 1.5, decided 2026-11-22 after a 177-render design study). Domains keep a fixed order (areas together). Cells fill column by column, the most advanced stage first, so a block reads left to right like a stacked bar; blocks in one row share a row count, so their widths compare. The layout takes the largest cell that fits the room (`app/src/lib/hive.ts`).
+
+- **Stage as fill level:** a cell fills from the bottom, one level per stage (lifecycle: In design 1/4 to Live full; platform: Dev 1/3, Validation 2/3, Production full), at 35% of the stage colour, with a level line and an outline in the stage colour. Stages with no progress are outlines only: Ideation and Repository dotted, Not on GitHub thin grey, Failed / retired red double. How full a cell is says the stage without colour. Print uses the light palette and darkens the outline and level line (45% of the stage colour on Vast Blue).
+- **Names:** inside the cells only when at least 80% of that block's names fit whole at 12px or larger (15, 13 or 12px semibold, up to four lines); then every cell is named and the few that do not fit are cut with an ellipsis. Otherwise the block shows no names, never a mix of named and blank cells. The name is always in the preview card, the Table view and the domain page.
+- **Domain label above each block, three lines:** the name (15px semibold, links to the domain page); "N products · M production" (platform) or "M live" (gates) in 13px Ink Secondary; the product types from the spec (roadmap 1.10), "5 source · 2 aggregated · 1 consumer" in 13px Ink Muted, plus "type not in spec: n" when some lack one, wrapped to the block's width. The third line is left out when no product has a type. The counts always cover all products of the domain.
+- **Executive cap:** the overview shows at most 12 cells per domain (`EXEC_CAP`). A larger domain shows 11 products in the same stage mix (each stage within one cell of its share; within a stage, flagged products first) and a final dashed "+N more" cell that opens the domain page with the domain filter on it. A note under the map says so. 12 is the largest cap at which 12 full domains with three-line labels fit the first screen at 1366 x 768 with cells of at least 24px (13 overflows); at 1920 x 1080 the same map takes cells up to 52px, and names fit when domains are small. Below 1024px the map keeps small cells and scrolls.
+- **Domain page:** the full hive of that domain, cells up to 52px radius (90px wide), named where the 80% rule allows; it grows downwards.
+- **Interaction:** every cell is a link with its name and stage in its accessible name, reachable by keyboard (a Clear Blue hexagon focus ring). Hover or focus lifts the cell on a spring (no motion under reduced motion), dims the others to 35%, lights the matching Needs attention row and opens the 300px preview card (Raised Blue, 20px padding, Preview lift shadow): name, domain, stage, the first flag's reason, and at most three facts. The card stays within the viewport below the header. A yellow dot in the top corner marks a product that needs attention (gates mode). The Map / Table toggle keeps the domain table as the accessible equivalent, and the overview prints the table.
 
 ### Lists and tables
-- **Needs attention:** rows with an 18px signal mark, bold product name, the first flag's reason and the domain and owner in muted text; hovering or focusing lights the row in Selected Blue and the bubble on the map. Overflow becomes one "N more" link line, never an inner scroll.
+- **Needs attention:** rows with an 18px signal mark, bold product name, the first flag's reason and the domain and owner in muted text; hovering or focusing lights the row in Selected Blue and the product's cell on the map (its domain's "+N more" cell when the cap leaves it out). Overflow becomes one "N more" link line, never an inner scroll.
 - **Tables:** 15px cells with tabular numerals, Hairline row rules, Raised Blue row hover, small muted sortable headers with a Clear Blue arrow on the sorted column. Names and dates never wrap. Numbers are semibold Ink; their labels muted. The owner column is headed "Data product owner". A signal mark in a row shows its name on hover ("On track").
 - **Domain rows with a disclosure triangle:** each domain row is led by a 12px filled triangle that rotates 90° when open (`aria-expanded`, `aria-controls`). *Executive Table view:* the domain name at 17px semibold with its Behind badge, a second line of signal counts (12px mark, 15px semibold count per signal present), then products, live, in pipeline, certified of target, median G1→G4 and unused as 17px semibold values; every figure links to its products. Rows start closed, open to a compact product table and print closed; it fits the panel from 1280px. *Products page:* the row carries only the domain name and its total in small muted text ("12 products", or "3 of 12 products" when filtered); rows start open and print open. "Expand all / Collapse all" sits above.
 - **Scrolling table viewport (Products, domain view):** the table box fills the window below the header and scrolls on both axes; the column header row stays pinned, the signal and product columns stay frozen on the left with an edge shadow once scrolled, and pressing on empty table space and dragging pans sideways (grab cursor, 4px threshold). The browser's own scrollbar is the only scrollbar; no hint line.

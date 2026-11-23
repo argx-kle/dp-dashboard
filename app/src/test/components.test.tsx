@@ -6,12 +6,12 @@ import QuarterSummary from '@/components/QuarterSummary';
 import FlagBadge from '@/components/FlagBadge';
 import DomainSummaryTable from '@/components/DomainSummaryTable';
 import ProductTable from '@/components/ProductTable';
-import ClusterMap from '@/components/ClusterMap';
+import HiveMap from '@/components/HiveMap';
 import StageMark from '@/components/StageMark';
 import TrendChart from '@/components/TrendChart';
 import AttentionList from '@/components/AttentionList';
 import { QuarterContext, quarterSnapshot } from '@/lib/quarter';
-import { fitName, textWidth } from '@/lib/cluster';
+import { fitName, namePad, textWidth } from '@/lib/hive';
 import golden from '../../../tests/fixtures/golden/2026-W41.json';
 import platformGolden from '../../../tests/fixtures/golden/platform-2026-W41.json';
 import githubGolden from '../../../tests/fixtures/golden/github-2026-W41.json';
@@ -181,27 +181,31 @@ describe('ProductTable grouped by domain', () => {
   });
 });
 
-describe('ClusterMap', () => {
-  it('draws one bubble per product, each a link carrying its stage and its name', () => {
-    const groups = s.domains.map((d) => ({ id: d.id, label: d.name, items: s.products.filter((p) => p.domain === d.id) }));
-    wrap(<ClusterMap groups={groups} ariaLabel="map" />);
-    const bubbles = screen.getAllByTestId('cluster-bubble');
-    expect(bubbles).toHaveLength(25);
-    expect(bubbles.filter((b) => b.getAttribute('data-stage') === 'Live')).toHaveLength(11);
-    expect(bubbles.every((b) => !/\bG[1-6]\b/.test(b.textContent ?? ''))).toBe(true);
-    const hcp = bubbles.find((b) => b.getAttribute('data-urn') === 'urn:dp:com:hcp-engagement-mart')!;
-    expect(hcp.textContent?.replace(/-/g, '')).toContain('HCP');
+describe('HiveMap', () => {
+  it('draws one hexagon per product, each a link carrying its stage and its name', () => {
+    const groups = s.domains.map((d) => ({ id: d.id, name: d.name, items: s.products.filter((p) => p.domain === d.id) }));
+    wrap(<HiveMap groups={groups} ariaLabel="map" />);
+    const cells = screen.getAllByTestId('cluster-bubble');
+    expect(cells).toHaveLength(25);
+    expect(cells.filter((b) => b.getAttribute('data-stage') === 'Live')).toHaveLength(11);
+    expect(cells.every((b) => !/G[1-6]/.test(b.textContent ?? ''))).toBe(true);
     expect(within(screen.getByRole('group', { name: 'map' })).getAllByRole('link')).toHaveLength(25);
     expect(screen.getAllByTestId('attention-dot')).toHaveLength(s.products.filter((p) => p.flags.length > 0).length);
+    // Every cell names its product for screen readers, named on the map or not.
+    expect(cells.find((b) => b.getAttribute('data-urn') === 'urn:dp:com:hcp-engagement-mart')).toHaveAccessibleName(/^HCP Engagement Mart\. /);
   });
-  it('fits names inside the bubble, breaking long words only with a hyphen', () => {
-    const inner = 36 - 3 - 3;
-    for (const name of ['Manufacturing Batch Genealogy', 'Pharmacovigilance Signals', 'Patient Journey 360', 'IQVIA LAAD MG Weekly']) {
-      const { lines, size } = fitName(name, inner);
-      expect(lines.length).toBeLessThanOrEqual(3);
-      expect(lines.join(' ').replace(/- /g, '')).toBe(name);
-      for (const l of lines) expect(textWidth(l, size)).toBeLessThanOrEqual(2 * inner);
+  it('fits names inside the hexagon, whole, at 12 px or larger', () => {
+    const R = 52;
+    for (const name of ['Batch Genealogy Weekly', 'Patient Journey 360', 'IQVIA LAAD MG Weekly', 'Market Access Insights']) {
+      const plan = fitName(name, R, { pad: namePad(R) })!;
+      expect(plan.lines.length).toBeLessThanOrEqual(4);
+      expect(plan.size).toBeGreaterThanOrEqual(12);
+      expect(plan.lines.map((l) => l.t).join(' ')).toBe(name);
+      for (const l of plan.lines) expect(textWidth(l.t, plan.size)).toBeLessThanOrEqual(Math.sqrt(3) * R);
     }
+    // A word wider than the cell never fits whole; with an ellipsis it is cut (the preview names it in full).
+    expect(fitName('Pharmacovigilance Signals', R, { pad: namePad(R) })).toBeNull();
+    expect(fitName('Pharmacovigilance Signals', R, { pad: namePad(R), ellipsis: true })!.lines[0].t).toMatch(/…$/);
   });
 });
 

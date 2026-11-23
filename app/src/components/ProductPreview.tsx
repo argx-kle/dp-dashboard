@@ -1,4 +1,4 @@
-/* Hover/focus preview on the cluster map: the picture's caption, not a report. Name, where it
+/* Hover/focus preview on the hive: the picture's caption, not a report. Name, where it
    lives, its lifecycle stage, the one reason, and at most three figures. Empty figures hide. While the register
    has no gate dates: its platform stage, what is failing now, and the delivery figures. */
 

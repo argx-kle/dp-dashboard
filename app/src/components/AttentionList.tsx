@@ -1,6 +1,6 @@
 /* Needs attention: flagged products, most severe first, each with its flag, reason, stage and owner.
    On a wide screen the list fills the height of the panel beside it (map or table) and shows as many whole items
-   as fit; a footer names the rest. No inner scroll. Hovering an item lights the product on the cluster map. */
+   as fit; a footer names the rest. No inner scroll. Hovering an item lights the product on the hive. */
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import StageMark, { PlatformMark } from '@/components/StageMark';
@@ -17,18 +17,22 @@ import type { ProductRow } from '@/types/snapshot';
 
 /** Items shown when the list does not sit beside a panel (narrow screens). */
 export const STACKED_ITEMS = 6;
-const WIDE = '(min-width: 1280px)';
+/** Where the list sits beside its panel: from 1280px (xl), or from 1536px (2xl) beside the executive hive, which
+    needs the full width below that to fit one screen (roadmap 1.5). */
+export type WideFrom = 'xl' | '2xl';
+const WIDE: Record<WideFrom, string> = { xl: '(min-width: 1280px)', '2xl': '(min-width: 1536px)' };
+const BESIDE: Record<WideFrom, string> = { xl: 'xl:absolute xl:inset-0', '2xl': '2xl:absolute 2xl:inset-0' };
 
-function useWide(): boolean {
-  const [wide, setWide] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(WIDE).matches);
+function useWide(from: WideFrom = 'xl'): boolean {
+  const [wide, setWide] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(WIDE[from]).matches);
   useLayoutEffect(() => {
-    const mq = window.matchMedia?.(WIDE);
+    const mq = window.matchMedia?.(WIDE[from]);
     if (!mq) return;
     const on = () => setWide(mq.matches);
     on();
     mq.addEventListener('change', on);
     return () => mq.removeEventListener('change', on);
-  }, []);
+  }, [from]);
   return wide;
 }
 
@@ -69,10 +73,10 @@ function useFit(count: number, wide: boolean) {
 }
 
 /** The column frame: on a wide screen it takes the height of its grid row, never sets it. */
-function Frame({ sectionRef, headRef, title, count, testId, children }: { sectionRef: React.RefObject<HTMLElement | null>; headRef: React.RefObject<HTMLDivElement | null>; title: string; count: ReactNode; testId?: string; children: ReactNode }) {
+function Frame({ sectionRef, headRef, title, count, testId, children, from = 'xl' }: { sectionRef: React.RefObject<HTMLElement | null>; headRef: React.RefObject<HTMLDivElement | null>; title: string; count: ReactNode; testId?: string; children: ReactNode; from?: WideFrom }) {
   return (
     <div className="relative min-w-0">
-      <section ref={sectionRef} aria-labelledby={`${testId}-h`} className="flex flex-col overflow-hidden rounded-panel border border-line bg-panel print-break-avoid xl:absolute xl:inset-0" data-testid={testId}>
+      <section ref={sectionRef} aria-labelledby={`${testId}-h`} className={`flex flex-col overflow-hidden rounded-panel border border-line bg-panel print-break-avoid ${BESIDE[from]}`} data-testid={testId}>
         <div ref={headRef} className="flex items-baseline justify-between gap-3 px-6 pt-6 pb-3">
           <h2 id={`${testId}-h`} className="text-heading font-semibold text-ink">
             {title}<ScopeTag delivery={testId === 'milestones'} className="ml-1 align-middle" />
@@ -105,9 +109,9 @@ function Item({ urn, icon, children, hidden }: { urn: string; icon: ReactNode; c
   );
 }
 
-export default function AttentionList({ domain }: { domain?: string }) {
+export default function AttentionList({ domain, from = 'xl' }: { domain?: string; from?: WideFrom }) {
   const s = useSnapshot();
-  const wide = useWide();
+  const wide = useWide(from);
   const all = flaggedProducts(s, domain);
   const { section, head, list, fit } = useFit(all.length, wide);
   const items = wide ? all : all.slice(0, fit);
@@ -120,6 +124,7 @@ export default function AttentionList({ domain }: { domain?: string }) {
       headRef={head}
       title="Needs attention"
       testId="attention"
+      from={from}
       count={
         <span className="text-small text-ink-3 tnum" data-testid="needs-attention-count">
           {plural(all.length, 'product')}
@@ -175,9 +180,9 @@ export default function AttentionList({ domain }: { domain?: string }) {
 
 /** For a closed quarter, in place of the attention list: what went live in it, newest first. Flags are only
     known for the current week, so a past quarter shows its deliveries instead. */
-export function DeliveredList() {
+export function DeliveredList({ from = 'xl' }: { from?: WideFrom }) {
   const s = useSnapshot();
-  const wide = useWide();
+  const wide = useWide(from);
   const urns = new Set(s.metrics.find((m) => m.id === 'certified_qtd' && m.scope === 'org')?.urns ?? []);
   const all = s.products.filter((p) => urns.has(p.urn)).sort((a, b) => (b.firstG4Date ?? '').localeCompare(a.firstG4Date ?? ''));
   const { section, head, list, fit } = useFit(all.length, wide);
@@ -185,7 +190,7 @@ export function DeliveredList() {
   const rest = all.slice(fit);
   const year = Number(s.asOfDate.slice(0, 4));
   return (
-    <Frame sectionRef={section} headRef={head} title={`Went live in ${quarterLabel(s.quarter)}`} testId="delivered-list" count={<span className="text-small text-ink-3 tnum">{plural(all.length, 'product')}</span>}>
+    <Frame sectionRef={section} headRef={head} title={`Went live in ${quarterLabel(s.quarter)}`} testId="delivered-list" from={from} count={<span className="text-small text-ink-3 tnum">{plural(all.length, 'product')}</span>}>
       {all.length === 0 ? (
         <p className="px-6 pb-6 text-body text-ink-3">Nothing went live this quarter.</p>
       ) : (

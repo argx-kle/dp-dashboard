@@ -50,7 +50,7 @@ The executive views name six business stages instead of gate codes (`ProductRow.
 | Live | G4 Certify passed; stays Live during a G5 revision | Live, Live · in revision |
 | Failed / retired | G6 Retire passed, or `cancelled_on` set | Retired, Cancelled |
 
-Each stage fills one more quarter of the circle, clockwise from 12 o'clock, on one green ramp that gets brighter as the product advances (product-owner choice, round 5): Ideation grey-green dotted ring, In design 1/4, In development 2/4, In testing 3/4, Live 4/4 in the brightest green, Failed / retired red double ring. A yellow dot marks a product with a flag ("Needs attention" in the legend). The hover card shows the stage and the next gate with its date ("G4 Certify · 20 Oct").
+Each stage fills one more quarter of the circle, clockwise from 12 o'clock, on one green ramp that gets brighter as the product advances (product-owner choice, round 5): Ideation grey-green dotted ring, In design 1/4, In development 2/4, In testing 3/4, Live 4/4 in the brightest green, Failed / retired red double ring. A yellow dot marks a product with a flag ("Needs attention" in the legend). The hover card shows the stage and the next gate with its date ("G4 Certify · 20 Oct"). On the map (the hive, since 2026-11-22) the same stages are fill levels of a hexagon: In design 1/4 full to Live full, Ideation a dotted outline, Failed / retired a red double outline.
 
 ### Gates
 
@@ -196,6 +196,8 @@ The `#/delivery` view and the Delivery panel on the executive overview come from
 | Consumer type, data quality integrity, GxP, AI Act tier, security integrity | shown on the product page |
 
 The repository table and the products list filter by product type (`ptype`) and data classification (`conf`); `none` lists those whose spec links no term of that kind. A product shows the classification of its matched repository.
+
+**Map of products (the hive, items 1.5 and 1.10, 2026-11-22).** One hexagon per product, filled to its stage (lifecycle stage with gate dates; platform stage without: Dev 1/3, Validation 2/3, Production full, Repository dotted, Not on GitHub thin grey). Above each domain's block: "N products · M production" (platform mode; M = products whose furthest step is the last step of the promotion path) or "N products · M live" (gates mode; M = products in Live), then the product types: the count of the domain's products per `data_product_type` code in their matched repository's spec, every registry code shown (zeros too) with its name shortened ("source", "aggregated", "consumer"), plus "type not in spec: n" for products whose spec links no type or that have no repository. The type line is left out when none of the domain's products has a type. These counts always cover every product of the domain. The executive overview draws at most 12 cells per domain: a larger domain shows 11 products chosen in the same stage mix (largest remainder, each stage within one cell of its share; flagged products first within a stage) and a "+N more" cell, N being the products left out. The domain page draws all of them.
 
 ### Deployment reliability (added 2026-11-03 as Delivery health; moved 2026-11-09)
 

@@ -141,7 +141,7 @@ export default function DefinitionsView() {
               </li>
             ))}
             <li className="max-w-[90ch] px-6 py-4 text-body text-ink-3">
-              The ring around each product fills one segment per step reached. GitHub decides, never the register: a gate is a governance decision and the dashboard does not infer one from a deployment.
+              The stage mark fills one segment per step reached; on the map, the product's hexagon fills one level per step from the bottom. GitHub decides, never the register: a gate is a governance decision and the dashboard does not infer one from a deployment.
             </li>
           </ul>
         </Section>
@@ -302,7 +302,7 @@ export default function DefinitionsView() {
             ))}
           </tbody>
         </table>
-        <p className="border-t border-line px-6 py-4 text-body text-ink-3">Each stage fills one more quarter of the circle, from 12 o'clock. The green gets brighter as the product moves forward. Ideation is a dotted ring. Failed or retired is a red double ring. A yellow dot on a bubble shows that the product needs attention.</p>
+        <p className="border-t border-line px-6 py-4 text-body text-ink-3">Each stage fills one more quarter of the circle, from 12 o'clock. The green gets brighter as the product moves forward. Ideation is a dotted ring. Failed or retired is a red double ring. On the map, each product is a hexagon that fills one level per stage from the bottom, and a yellow dot shows that the product needs attention.</p>
       </Section>
       )}
 

@@ -6,14 +6,14 @@
 
    While the register has no gate dates, the gate-based parts (quarter, lifecycle stages, flags, speed and
    adoption, trend) say nothing, so the overview is built from the platform instead. The first screen (16:9) holds
-   three headline numbers (on the platform, reached validation, in production) and the map of products by
+   three headline numbers (on the platform, reached validation, in production) and the hive of products by
    platform stage, sized to fit; below it momentum beside the latest milestones, technical readiness, and
    platform coverage. Deployment reliability (failures) lives at the end of the Delivery view. */
 
 import { useMemo } from 'react';
 import QuarterSummary from '@/components/QuarterSummary';
 import ReportingStrip from '@/components/Coverage';
-import DomainClusters from '@/components/DomainClusters';
+import DomainHive from '@/components/DomainHive';
 import AttentionList, { DeliveredList, MilestonesList } from '@/components/AttentionList';
 import StatStrip, { TechnicalReadiness } from '@/components/StatStrip';
 import TrendChart from '@/components/TrendChart';
@@ -28,7 +28,7 @@ function PlatformOverview() {
     <div className="space-y-6" data-testid="exec-view" data-mode="platform">
       <div className="space-y-4">
         <KeyMetrics />
-        <DomainClusters fit />
+        <DomainHive />
       </div>
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Momentum />
@@ -51,9 +51,10 @@ export default function ExecView({ params }: { params: URLSearchParams }) {
       <SnapshotContext.Provider value={view}>
         <div className="space-y-6" data-testid="exec-view" data-quarter={quarter}>
           <QuarterSummary />
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-            <DomainClusters />
-            {state.closed ? <DeliveredList /> : <AttentionList />}
+          {/* Beside the hive from 1536px only: below that the hive needs the full width to fit one screen. */}
+          <div className="grid grid-cols-1 gap-6 2xl:grid-cols-[minmax(0,1fr)_380px]">
+            <DomainHive />
+            {state.closed ? <DeliveredList from="2xl" /> : <AttentionList from="2xl" />}
           </div>
           <StatStrip />
           <TechnicalReadiness />

@@ -44,7 +44,7 @@ The view is built from facts recorded in the product register and source systems
 - **Logo.** argenx wordmark files `argenx_r_rev_wht_rgb_260527.png` (reversed white, for dark grounds), `argenx_r_pos_clr_rgb_260527.png`, `argenx_r_pos_blk_rgb_260527.png`. Never recoloured or restyled.
 - **Voice.** "The immunology innovation company": courage and urgency for patients waiting for a breakthrough; Entrepreneurial Science; co-creation. Plain, factual, never hype.
 - **Standing preference (2026-10-06):** the category-standard executive dashboard composition, executed at the craft level of Linear, the Vercel dashboard and Apple Health's summary screen; no novelty worlds.
-- **Product-owner decisions (2026-10-06):** dark background; no draft watermark (the footer states draft or signed off, decision of 2026-10-07); domain section as a cluster map (domains as clusters, products as circles with a health-signal ring (a lifecycle-stage ring since 2026-10-08, ADR-003), hover lifts and previews key metrics); navigation between the tabs uses the react-bits GlareHover effect; UI components drawn from react-bits where they serve the task.
+- **Product-owner decisions (2026-10-06):** dark background; no draft watermark (the footer states draft or signed off, decision of 2026-10-07); domain section as a cluster map (domains as clusters, products as circles with a health-signal ring (a lifecycle-stage ring since 2026-10-08, ADR-003), hover lifts and previews key metrics; since 2026-11-22 a hexagon hive, roadmap 1.5); navigation between the tabs uses the react-bits GlareHover effect; UI components drawn from react-bits where they serve the task.
 
 ## Evidence on Hand
 

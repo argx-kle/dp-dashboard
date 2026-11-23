@@ -452,6 +452,9 @@ def test_at_e2e_23_trend_by_week_and_hidden_empty_areas(page):
 
 
 def test_at_e2e_24_attention_list_fills_the_column_beside_the_map(page):
+    # Beside the hive from 1536px (roadmap 1.5); below that the list stacks under the map.
+    page.set_viewport_size({"width": 1600, "height": 900})
+
     def check():
         page.wait_for_timeout(300)
         att = page.eval_on_selector("[data-testid=attention]", "e => e.getBoundingClientRect().bottom")
@@ -652,6 +655,8 @@ def test_at_e2e_34_products_list_without_gate_columns(npage):
     assert not any(h.startswith(("Stage", "Next gate", "Flags", "Data product owner")) for h in headers)
     npage.click("[data-testid=pstage-filter] >> text=Production")
     npage.wait_for_function("location.hash.includes('pstage=iac-apply-p')")
+    # The hash changes before the list redraws: wait for the count rather than read it at once.
+    npage.wait_for_function("document.querySelector('[data-testid=products-count]').dataset.count === '2'", timeout=5000)
     assert _count(npage, "[data-testid=products-count]") == 2
 
 
@@ -926,10 +931,12 @@ def test_at_e2e_47_product_outside_the_filter_still_opens(browser, github_pack):
     pg.goto(pg.url.split("#")[0] + "#/products/nxd:dp-hcp-hcp-master?d=hcp")
     pg.wait_for_selector("[data-testid=product-view]")
     assert pg.locator("[data-testid=outside-domain]").count() == 0
-    # Unknown is a normal choice and says what it means.
+    # Unknown is a normal choice: short on the chip, its meaning on the headings and in the picker.
     pg.goto(pg.url.split("#")[0] + "#/?d=unknown")
     pg.wait_for_selector("[data-testid=exec-view]")
-    assert pg.inner_text("[data-testid=domain-chip]").strip() == "Showing: Unknown (no domain assigned)"
+    assert pg.inner_text("[data-testid=domain-chip]").strip() == "Showing: Unknown"
+    assert pg.inner_text("[data-testid=scope-tag] >> nth=0").strip() == "Domain: Unknown (no domain assigned)"
+    assert pg.eval_on_selector("#domain-picker", "e => e.selectedOptions[0].textContent").startswith("Unknown (no domain assigned) · ")
     assert errors == [], errors
     ctx.close()
 
@@ -948,7 +955,7 @@ def test_at_e2e_48_axe_with_a_domain_filter(request, browser, mode, route):
 @pytest.mark.parametrize("width", [320, 390])
 def test_at_e2e_49_domain_filter_fits_a_phone(browser, github_pack, width):
     """The picker takes its own row inside the screen; choosing a domain does not make the sticky header taller
-    (on a phone the chip folds into the outlined select with a clear button beside it)."""
+    (below 1280 px the chip folds into the outlined select with a clear button beside it)."""
     heights = {}
     for route in ["#/", "#/?d=unknown"]:
         ctx, pg, errors = _open(browser, github_pack, route, width=width, height=800)
@@ -956,7 +963,7 @@ def test_at_e2e_49_domain_filter_fits_a_phone(browser, github_pack, width):
         assert box["x"] >= 0 and box["x"] + box["width"] <= width + 0.5, (route, box)
         heights[route] = pg.eval_on_selector("header", "e => e.getBoundingClientRect().height")
         if route != "#/":
-            assert pg.is_visible("[data-testid=domain-clear-compact]")
+            assert pg.is_visible("[data-testid=domain-clear]")
             assert not pg.is_visible("[data-testid=domain-chip]")
             assert pg.locator("[data-testid=scope-tag]").first.is_visible()
         assert errors == [], errors
@@ -986,3 +993,333 @@ def test_at_e2e_50_counters_reach_their_value_without_scrolling(browser, github_
     for t in pg.evaluate(read):
         assert t["shown"] == t["value"], ("print", t)
     ctx.close()
+
+
+# --- QA 1.1 (qa-test, 2026-11-22): tests that would fail if the filter lost d, hid its scope, or broke a mode -----
+
+_LINK_AUDIT = """(dom) => {
+  const names = [...document.querySelectorAll('#domain-picker option')].map((o) => [o.value, o.textContent.split(' · ')[0]]);
+  const name = (id) => (names.find(([v]) => v === id) || [id, id])[1].replace(/ \(no domain assigned\)$/, '');
+  const bad = [];
+  for (const a of document.querySelectorAll('a[href^="#"]')) {
+    const h = a.getAttribute('href');
+    if (h === '#main') continue;
+    const q = new URLSearchParams(h.split('?')[1] || '');
+    const d = q.get('d');
+    if (d === dom) continue;
+    const text = (a.textContent || '') + ' ' + (a.getAttribute('aria-label') || '');
+    if (!d && /Clear the domain filter|Show all domains/.test(text)) continue;
+    if (!d && a.closest('[role=group][aria-label=Filters]') && a.textContent.trim() === 'All') continue;
+    if (d && (h.startsWith('#/domain/' + encodeURIComponent(d)) || text.includes(name(d)))) continue;
+    bad.push(text.trim().slice(0, 40) + ' -> ' + h);
+  }
+  return bad;
+}"""
+
+
+@pytest.mark.parametrize("mode", ["gates", "nogates"])
+def test_at_e2e_qa11_every_link_keeps_the_domain_after_picking_it(request, browser, mode):
+    """Chosen with the picker (not typed in the URL), so a link rendered before the choice and not redrawn would
+    show here; then through every tab, a product page from the map, and its domain page."""
+    pack_dir = request.getfixturevalue("github_pack" if mode == "gates" else "nogates_pack")
+    ctx, pg, errors = _open(browser, pack_dir, "#/")
+    pg.select_option("[data-testid=domain-picker]", "hcp")
+    pg.wait_for_selector("[data-testid=domain-chip]")
+    bad = [f"exec: {b}" for b in pg.evaluate(_LINK_AUDIT, "hcp")]
+    for tab in ["products", "delivery", "definitions", "exec"]:
+        pg.click(f"[data-testid=nav-{tab}]")
+        pg.wait_for_selector(f"[data-testid={VIEW_OF_TAB[tab]}]")
+        bad += [f"{tab}: {b}" for b in pg.evaluate(_LINK_AUDIT, "hcp")]
+    pg.click("[data-testid=cluster-map] [data-testid=cluster-bubble] >> nth=0")
+    pg.wait_for_selector("[data-testid=product-view]")
+    assert "d=hcp" in pg.url
+    bad += [f"product: {b}" for b in pg.evaluate(_LINK_AUDIT, "hcp")]
+    pg.goto(pg.url.split("#")[0] + "#/domain/hcp?d=hcp")
+    pg.wait_for_selector("main h1")
+    bad += [f"domain: {b}" for b in pg.evaluate(_LINK_AUDIT, "hcp")]
+    assert bad == []
+    assert errors == [], errors
+    ctx.close()
+
+
+@pytest.mark.parametrize("route", ["#/products?d=hcp&stage=Live", "#/delivery?d=hcp&team=hcp", "#/definitions?d=hcp", "#/domain/hcp?d=hcp", "#/products/nxd:dp-hcp-hcp-master?d=hcp"])
+def test_at_e2e_qa11_reload_keeps_the_domain_on_every_route(browser, github_pack, route):
+    ctx, pg, errors = _open(browser, github_pack, route)
+    pg.reload()
+    pg.wait_for_selector("main [data-testid]")
+    assert "d=hcp" in pg.url
+    assert pg.eval_on_selector("[data-testid=domain-picker]", "e => e.value") == "hcp"
+    assert pg.inner_text("[data-testid=domain-chip]").strip() == "Showing: HCP"
+    assert errors == [], errors
+    ctx.close()
+
+
+def test_at_e2e_qa11_picker_and_clear_by_keyboard(browser, github_pack):
+    ctx, pg, errors = _open(browser, github_pack, "#/")
+    for _ in range(40):  # from the top of the page, Tab reaches the picker
+        pg.keyboard.press("Tab")
+        if pg.evaluate("document.activeElement && document.activeElement.id") == "domain-picker":
+            break
+    assert pg.evaluate("document.activeElement.id") == "domain-picker"
+    outline = pg.eval_on_selector("#domain-picker", "e => getComputedStyle(e).outlineStyle + ' ' + getComputedStyle(e).outlineWidth")
+    assert not outline.startswith("none"), f"no visible focus on the picker: {outline}"
+    pg.keyboard.press("ArrowDown")  # a closed native select changes its value with the arrow keys
+    pg.wait_for_function("location.hash.includes('d=')")
+    pg.wait_for_selector("[data-testid=domain-chip]")
+    pg.focus("[data-testid=domain-clear]")
+    pg.keyboard.press("Enter")
+    pg.wait_for_function("!location.hash.includes('d=')")
+    pg.wait_for_selector("[data-testid=domain-chip]", state="detached")
+    assert errors == [], errors
+    ctx.close()
+
+
+@pytest.mark.parametrize("mode", ["gates", "nogates"])
+@pytest.mark.parametrize("width", [1280, 1440, 1920])
+def test_at_e2e_qa11_header_height_does_not_change_with_a_domain(request, browser, mode, width):
+    """The UX choice: one header row at desktop widths, with or without the chip (longest label: Unknown)."""
+    pack_dir = request.getfixturevalue("github_pack" if mode == "gates" else "nogates_pack")
+    heights = {}
+    for route in ["#/", "#/?d=unknown", "#/delivery?d=market-access"]:
+        ctx, pg, errors = _open(browser, pack_dir, route, width=width, height=900)
+        heights[route] = pg.eval_on_selector("header", "e => e.getBoundingClientRect().height")
+        if route != "#/":
+            chip = pg.locator("[data-testid=domain-chip]").bounding_box()
+            nav = pg.locator("[data-testid=nav-exec]").bounding_box()
+            assert abs((chip["y"] + chip["height"] / 2) - (nav["y"] + nav["height"] / 2)) < 12, (route, chip, nav)
+        assert errors == [], errors
+        ctx.close()
+    assert max(heights.values()) - min(heights.values()) <= 0.5, heights
+    assert heights["#/"] <= 94.5, heights
+
+
+@pytest.mark.parametrize("mode", ["gates", "nogates"])
+@pytest.mark.parametrize("route", ["#/?d=hcp", "#/delivery?d=hcp", "#/products?d=hcp"])
+def test_at_e2e_qa11_print_says_the_scope(request, browser, mode, route):
+    """The chip is not printed (no-print); the printout must still say the domain on its first section."""
+    pack_dir = request.getfixturevalue("github_pack" if mode == "gates" else "nogates_pack")
+    ctx, pg, errors = _open(browser, pack_dir, route)
+    pg.emulate_media(media="print")
+    first = pg.evaluate(
+        """() => {
+      const main = document.querySelector('main');
+      const tags = [...main.querySelectorAll('[data-testid=scope-tag]')].filter((t) => t.getClientRects().length > 0);
+      const h1 = main.querySelector('h1');
+      return { tags: tags.length, firstTagTop: tags.length ? tags[0].getBoundingClientRect().top + scrollY : null,
+               h1: h1 ? h1.textContent : null, mainTop: main.getBoundingClientRect().top + scrollY };
+    }"""
+    )
+    if route.startswith("#/products"):
+        assert first["h1"] == "HCP products", first
+    else:
+        assert first["tags"] > 0, first
+        assert first["firstTagTop"] - first["mainTop"] < 700, f"the first scope tag is far down the first printed page: {first}"
+    assert errors == [], errors
+    ctx.close()
+
+
+@pytest.mark.parametrize("width", [640, 768, 1024])
+def test_at_e2e_qa11_header_does_not_grow_with_the_chip_between_phone_and_desktop(browser, github_pack, width):
+    """From 640 px the chip shows; a long domain label (Unknown) must not push the sticky header to another row."""
+    heights = {}
+    for route in ["#/", "#/?d=hcp", "#/?d=unknown"]:
+        ctx, pg, errors = _open(browser, github_pack, route, width=width, height=800)
+        heights[route] = pg.eval_on_selector("header", "e => e.getBoundingClientRect().height")
+        assert errors == [], errors
+        ctx.close()
+    assert max(heights.values()) - heights["#/"] <= 0.5, heights
+
+
+# --- 1.5 Hive and 1.10 product types per domain: made-up snapshots injected into the template ----------------------
+
+HIVE_WORDS = ["Patient", "Journey", "Claims", "Market", "Access", "Insights", "Batch", "Genealogy", "Supply", "Forecast", "Vial", "Revenue", "Field", "Force", "Signals", "Safety", "Trial", "Site", "Master", "Mart", "Cube", "Weekly", "Specialty", "Pharmacy", "Payer", "Mix", "Quality", "Events", "Stock", "Orders"]
+
+
+def _hive_snapshot(n: int, gates: bool, domains: int = 12) -> dict:
+    """The showcase week (made-up) with n made-up products over `domains` domains, skewed so later domains are
+    larger, spread over every stage, with a product type from the spec on three in four of them."""
+    import copy
+
+    s = json.loads((ROOT / "tests" / "fixtures" / "showcase" / "2026-W47.json").read_text(encoding="utf-8"))
+    tpl = next(p for p in s["products"] if p.get("github"))
+    doms = s["domains"]
+    while len(doms) < domains:
+        doms.append({"id": f"extra-{len(doms)}", "name": f"Extra domain {len(doms)}", "area": f"Extra domain {len(doms)}"})
+    s["domains"] = doms = doms[:domains]
+    stages = ["Live", "In testing", "In development", "In design", "Ideation"]
+    reached = ["iac-apply-p", "iac-apply-v", "iac-apply-d", None, "none"]
+    weights = list(range(1, len(doms) + 1))
+    counts = [max(1, round(n * w / sum(weights))) for w in weights]
+    out, k = [], 0
+    for di, d in enumerate(doms):
+        for _ in range(counts[di]):
+            p = copy.deepcopy(tpl)
+            a, b, c = HIVE_WORDS[k % 30], HIVE_WORDS[(k * 7 + 3) % 30], HIVE_WORDS[(k * 13 + 5) % 30]
+            p.update(urn=f"urn:dp:made-up:{k}", name=f"{a} {b}" if k % 3 else f"{a} {b} {c}", domain=d["id"], lifecycle=stages[(k * 7 + di) % 5], flags=[])
+            if not gates:
+                p["gates"] = []
+            r = reached[(k * 3 + di) % 5]
+            if r == "none":
+                p["github"] = None
+            else:
+                cls = {"data_product_type": ["DPT1", "DPT2", "DPT3"][k % 3]} if k % 4 else {}
+                p["github"] = {**copy.deepcopy(tpl["github"]), "reached": r, "failingNow": [], "classification": cls}
+            out.append(p)
+            k += 1
+    s["products"] = out
+    return s
+
+
+@pytest.fixture(scope="module")
+def hive_pages(tmp_path_factory) -> dict:
+    from pipeline.inject import inject
+
+    base = tmp_path_factory.mktemp("hive")
+    tpl = TEMPLATE_PATH.read_text(encoding="utf-8")
+    pages = {}
+    for n in (60, 500):
+        for mode in ("gates", "platform"):
+            path = base / f"hive-{n}-{mode}.html"
+            path.write_text(inject(tpl, json.dumps(_hive_snapshot(n, mode == "gates"))), encoding="utf-8")
+            pages[(n, mode)] = path
+    return pages
+
+
+def _hive_page(browser, path, width, height, route="#/"):
+    ctx = browser.new_context(viewport={"width": width, "height": height}, reduced_motion="reduce")
+    pg = ctx.new_page()
+    errors: list[str] = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.goto(path.as_uri() + route)
+    pg.wait_for_selector("main [data-testid]")
+    pg.wait_for_timeout(300)
+    return ctx, pg, errors
+
+
+HIVE_GEOMETRY = """(root) => {
+  const scope = document.querySelector(root);
+  const cells = [...scope.querySelectorAll('[data-testid=cluster-bubble], [data-testid=hive-more]')].map((a) => {
+    const r = a.querySelector('path').getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height };
+  });
+  const texts = [...scope.querySelectorAll('[data-testid=hex-name]')].map((t) => {
+    const r = t.getBoundingClientRect();
+    const cell = t.closest('a').querySelector('path').getBoundingClientRect();
+    return { r: [r.left, r.top, r.right, r.bottom], cell: [cell.left, cell.top, cell.right, cell.bottom] };
+  });
+  return { cells, texts };
+}"""
+
+
+def _assert_hive_geometry(pg, root):
+    g = pg.evaluate(HIVE_GEOMETRY, root)
+    cells = g["cells"]
+    assert cells
+    for i, a in enumerate(cells):
+        for b in cells[i + 1 :]:
+            # Neighbouring hexagons are one cell width plus the gap apart; never closer.
+            assert ((a["x"] - b["x"]) ** 2 + (a["y"] - b["y"]) ** 2) ** 0.5 >= a["w"] - 0.5, (a, b)
+    for t in g["texts"]:
+        r, c = t["r"], t["cell"]
+        assert r[0] >= c[0] - 0.5 and r[2] <= c[2] + 0.5 and r[1] >= c[1] - 0.5 and r[3] <= c[3] + 0.5, t
+    return g
+
+
+@pytest.mark.parametrize("viewport", [(1920, 1080), (1366, 768)], ids=["1920", "1366"])
+@pytest.mark.parametrize("mode", ["platform", "gates"])
+@pytest.mark.parametrize("n", [60, 500])
+def test_at_e2e_51_hive_fits_one_screen_without_overlap(browser, hive_pages, n, mode, viewport):
+    width, height = viewport
+    ctx, pg, errors = _hive_page(browser, hive_pages[(n, mode)], width, height)
+    sec = pg.eval_on_selector("section[aria-labelledby=domains-h]", "e => { const r = e.getBoundingClientRect(); return { top: r.top + scrollY, bottom: r.bottom + scrollY, h: r.height } }")
+    if mode == "platform":
+        # The first screen: headline numbers and the whole map, no scrolling.
+        assert sec["bottom"] <= height, sec
+    else:
+        # After the quarter summary: the whole panel fits one screen under the sticky header.
+        header = pg.eval_on_selector("header", "e => e.getBoundingClientRect().height")
+        assert sec["h"] <= height - header, (sec, header)
+    g = _assert_hive_geometry(pg, "[data-testid=hive-map]")
+    assert min(c["w"] for c in g["cells"]) >= 23.5, "cells keep a 24 px target"
+    blocks = pg.locator("[data-testid^=hive-block-]").count()
+    assert len(g["cells"]) <= blocks * 12
+    if n == 500:
+        assert pg.locator("[data-testid=hive-more]").count() > 0
+        assert pg.locator("[data-testid=hive-sample-note]").count() == 1
+    assert errors == [], errors
+    ctx.close()
+
+
+def test_at_e2e_52_more_opens_the_full_domain_hive(browser, hive_pages):
+    snap = _hive_snapshot(500, False)
+    ctx, pg, errors = _hive_page(browser, hive_pages[(500, "platform")], 1920, 1080)
+    more = pg.locator("[data-testid=hive-more]").last
+    domain = more.get_attribute("data-domain")
+    mine = [p for p in snap["products"] if p["domain"] == domain]
+    shown = pg.locator(f"[data-testid=hive-block-{domain}] [data-testid=cluster-bubble]").count()
+    assert int(more.get_attribute("data-count")) + shown == len(mine)
+    # The label counts every product of the domain, not the sample.
+    assert pg.inner_text(f"[data-testid=hive-counts-{domain}]").startswith(f"{len(mine)} products")
+    assert "source" in pg.inner_text(f"[data-testid=hive-label-{domain}]")
+    more.click()
+    pg.wait_for_selector("[data-testid=domain-view]")
+    assert f"d={domain}" in pg.evaluate("location.hash")
+    pg.wait_for_timeout(300)
+    assert pg.locator("[data-testid=domain-cluster-map] [data-testid=cluster-bubble]").count() == len(mine)
+    assert pg.locator("[data-testid=domain-cluster-map] [data-testid=hive-more]").count() == 0
+    _assert_hive_geometry(pg, "[data-testid=domain-cluster-map]")
+    assert errors == [], errors
+    ctx.close()
+
+
+@pytest.mark.parametrize("mode", ["platform", "gates"])
+def test_at_e2e_53_keyboard_focus_on_a_cell_opens_the_preview(browser, hive_pages, mode):
+    ctx, pg, errors = _hive_page(browser, hive_pages[(60, mode)], 1920, 1080)
+    pg.focus("[data-testid=domains-view-table]")
+    pg.keyboard.press("Tab")
+    assert pg.evaluate("document.activeElement.dataset.testid") == "cluster-bubble"
+    urn = pg.evaluate("document.activeElement.dataset.urn")
+    name = next(p["name"] for p in _hive_snapshot(60, mode == "gates")["products"] if p["urn"] == urn)
+    assert name in pg.inner_text("[data-testid=product-preview]")
+    assert pg.evaluate("getComputedStyle(document.activeElement.querySelector('.focus-ring')).opacity") == "1"
+    pg.keyboard.press("Tab")
+    assert pg.evaluate("document.activeElement.dataset.urn") != urn
+    assert errors == [], errors
+    ctx.close()
+
+
+@pytest.mark.parametrize("mode", ["platform", "gates"])
+def test_at_e2e_54_hive_prints_light(browser, hive_pages, mode):
+    ctx, pg, errors = _hive_page(browser, hive_pages[(60, mode)], 1400, 900)
+    pg.emulate_media(media="print")
+    # The overview prints the domain table in place of the map.
+    assert not pg.is_visible("[data-testid=hive-map]")
+    assert pg.is_visible("table[aria-label='Domain summary']")
+    pg.emulate_media(media="screen")
+    pg.goto(pg.url.split("#")[0] + "#/domain/techops")
+    pg.wait_for_selector("[data-testid=domain-cluster-map]")
+    pg.emulate_media(media="print")
+    base = pg.eval_on_selector("[data-testid=domain-cluster-map] [data-testid=cluster-bubble] path", "e => getComputedStyle(e).fill")
+    assert base == "rgb(242, 248, 250)", base  # panel-2 in the light palette
+    name = pg.query_selector("[data-testid=domain-cluster-map] [data-testid=hex-name]")
+    if name:
+        assert name.evaluate("e => getComputedStyle(e).fill") == "rgb(0, 40, 52)"
+    assert errors == [], errors
+    ctx.close()
+
+
+@pytest.mark.skipif(not AXE.exists(), reason="axe-core not installed in app/node_modules")
+@pytest.mark.parametrize("route", ["#/", "#/domain/techops"])
+def test_at_e2e_55_axe_on_a_large_hive(browser, hive_pages, route):
+    ctx, pg, errors = _hive_page(browser, hive_pages[(500, "platform")], 1400, 900, route)
+    _axe(pg)
+    assert errors == [], errors
+    ctx.close()
+
+
+def test_at_e2e_56_large_hive_fits_a_phone(browser, hive_pages):
+    for route in ["#/", "#/domain/techops"]:
+        ctx, pg, errors = _hive_page(browser, hive_pages[(500, "platform")], 390, 844, route)
+        assert pg.evaluate("document.documentElement.scrollWidth") <= 390, route
+        assert errors == [], errors
+        ctx.close()

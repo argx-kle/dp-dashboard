@@ -145,6 +145,10 @@
   }
 }
 
+/* Hive cells (HiveMap): the outline and level line take the stage colour (--hex-c); print darkens it so the light
+   greens keep their contrast on white. */
+.hive-cell { --hex-edge: var(--hex-c); }
+
 /* Print and the PDF one-pager: light, executive overview on one A4 landscape page. */
 @media print {
   @page { size: A4 landscape; margin: 10mm; }
@@ -168,4 +172,5 @@
   .no-print { display: none !important; }
   .print-break-avoid { break-inside: avoid; }
   a { text-decoration: none; color: inherit; }
+  .hive-cell { --hex-edge: color-mix(in srgb, var(--hex-c) 45%, #002834); }
 }

@@ -1,13 +1,13 @@
 /* #/domain/:id  One domain: its quarter, its products, technical readiness, speed and adoption, coverage. While the
    register has no gate dates: its products by platform stage beside what is failing now, readiness, coverage. */
 
-import ClusterMap from '@/components/ClusterMap';
+import HiveMap from '@/components/HiveMap';
 import AttentionList, { MilestonesList } from '@/components/AttentionList';
 import ProductTable from '@/components/ProductTable';
 import StatStrip, { TechnicalReadiness } from '@/components/StatStrip';
 import ReportingStrip from '@/components/Coverage';
 import HealthBadge from '@/components/HealthBadge';
-import { StageLegend } from '@/components/DomainClusters';
+import { StageLegend } from '@/components/DomainHive';
 import { DomainRing, headline } from '@/components/QuarterSummary';
 import { ArrowLeftIcon } from '@/components/Icons';
 import { OutsideNote } from '@/components/DomainFilter';
@@ -35,7 +35,7 @@ export default function DomainView({ id }: { id: string }) {
   const h = gates ? healthOf(s, id) : undefined;
   const fc = metricValue(s, 'g4_forecast', id);
   const products = s.products.filter((p) => p.domain === id);
-  const groups = [{ id, label: d.name, items: products, meta: plural(products.length, 'data product') }];
+  const groups = [{ id, name: d.name, items: products }];
 
   return (
     <div className="space-y-6" data-testid="domain-view">
@@ -89,7 +89,8 @@ export default function DomainView({ id }: { id: string }) {
             Products
           </h2>
           <div className="px-6 pt-2 pb-6">
-            <ClusterMap groups={groups} bubbleR={38} ariaLabel={`${d.name} products. Each circle is a product; its ring shows ${gates ? 'its lifecycle stage' : 'how far it has got on the promotion path'}.`} testId="domain-cluster-map" />
+            {/* The full hive: every product of the domain, named where the 80% rule allows (lib/hive.ts). */}
+            <HiveMap groups={groups} ariaLabel={`${d.name} products. Each hexagon is a product; how full it is shows ${gates ? 'its lifecycle stage' : 'how far it has got on the promotion path'}.`} testId="domain-cluster-map" />
             <div className="mt-3 border-t border-line pt-4">
               <StageLegend products={products} domain={id} />
             </div>

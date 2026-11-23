@@ -17,6 +17,8 @@ self-contained `index.html`; React app in `app/`. Start with `README.md`, `PRODU
 
 - Real data never enters git (`inbox/`, `state/`, `out/`, `.publish/` are ignored). Fixtures use made-up values.
 - No individual tracking: no developer or admin logins, commit authors or emails in the inbox tables, snapshot or HTML.
+  One exception (user decision 2026-11-23, item 1.3): a product's declared owner may be shown by work email when no
+  display name exists. Never a GitHub login, never developers, admins or consumers.
 - Template size budget in `tests/e2e/test_dashboard.py` (ADR-001).
 - Real weeks have no gate dates: `hasGates()` in `app/src/lib/platform.ts` switches to platform mode. Support both.
 - GitHub access is read-only. Never push, open pull requests or publish to the CDP app without the user's go.
