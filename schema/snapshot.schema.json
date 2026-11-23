@@ -606,8 +606,9 @@
         "status": {
           "type": "string",
           "enum": ["ahead", "on-track", "at-risk", "off-track", "above-target", "met-target", "below-target", "no-target"],
-          "description": "Current quarter, by pace = certified / expected: ahead >= 110%, on-track 90-109%, at-risk (shown as Behind) 70-89%, off-track < 70% (on-track or ahead while expected is 0). Closed quarter: above-target, met-target or below-target. no-target: no target set."
+          "description": "Current quarter, by pace = certified / expected: on-track >= 90%, at-risk 70-89%, off-track < 70% (on-track while expected is 0). Closed quarter: above-target, met-target or below-target. no-target: no target set. ahead: legacy value in approved snapshots written before 2026-11-23 (ADR-003 revision); read it as on-track with ahead = true."
         },
+        "ahead": { "type": "boolean", "description": "Current quarter with a target only: true when pace >= 110%, or when something is certified while expected is 0 (the detail behind \"On track (ahead of pace)\"). Absent for a closed quarter, no target, and snapshots written before 2026-11-23." },
         "certified": { "type": "integer", "minimum": 0 },
         "expected": { "type": ["integer", "null"], "description": "target x elapsed, to the nearest whole product (halves up): what should be certified by the as-of date" },
         "pace": { "type": ["number", "null"], "description": "certified / expected; null while expected is 0" },

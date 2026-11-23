@@ -465,7 +465,9 @@ class TrendPoint(_Model):
 class HealthItem(_Model):
     quarter: str
     scope: str
-    status: Literal["ahead", "on-track", "at-risk", "off-track", "above-target", "met-target", "below-target", "no-target"]
+    # The pipeline writes three open-quarter states (ADR-003 revision 2026-11-23). The schema also accepts the legacy
+    # "ahead" so approved snapshots written before then still validate; it reads as on-track with ahead = true.
+    status: Literal["on-track", "at-risk", "off-track", "above-target", "met-target", "below-target", "no-target"]
     certified: int
     target: int | None
     expected: int | None
@@ -474,6 +476,7 @@ class HealthItem(_Model):
     forecast: int
     late: int
     lateUrns: list[str]
+    ahead: bool | None = None
 
 
 class WeeklyPoint(_Model):

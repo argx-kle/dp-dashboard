@@ -1,8 +1,10 @@
 """Seed register.xlsx from the platform files: one Products row per counted product, everything else empty.
 
-Prefilled: urn (nxd:<product>), name, domain, and dpo when the repository declares an owner (as the
-email's user name; replace it with the person's name). Gate dates, plans, usage, targets and capacity stay
-empty for DPOs and the program lead. A Provenance sheet records where each prefilled value came from.
+Prefilled: urn (nxd:<product>), name and domain. dpo stays empty, unless the optional inbox/owner-names.yaml gives a
+display name for the product (by URN, product key or repository name) whose email is the owner the repository declares
+today. No part of an email is ever written: a user name is not a display name, and the owner screening cannot catch it
+(privacy decision 2026-11-23). Gate dates, plans, usage, targets and capacity stay empty for DPOs and the program lead.
+A Provenance sheet records where each prefilled value came from.
 
 Usage
   python scripts/seed_register.py --inbox inbox             # writes inbox/register.xlsx (refuses to overwrite without --force)
@@ -19,12 +21,19 @@ from openpyxl.styles import Font
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from pipeline.owners import OWNER_NAMES, read_owner_names  # noqa: E402
 from pipeline.platform import load_platform, resolve  # noqa: E402
 from pipeline.readers.register import SPECS  # noqa: E402
-from pipeline.registry import load_domains, load_platform_config  # noqa: E402
+from pipeline.registry import load_domains, load_platform_config, load_screening  # noqa: E402
 from scripts.make_register import template  # noqa: E402
 
 OWNER_STATUSES = {"Declared", "Drift"}
+
+
+def _repo_name(git: str | None) -> str | None:
+    """The repository name at the end of a git URL or path, without .git."""
+    tail = (git or "").strip().rstrip("/").rsplit("/", 1)[-1]
+    return (tail[:-4] if tail.endswith(".git") else tail) or None
 
 
 def seed_rows(inbox: Path) -> tuple[list[dict], list[tuple[str, str, str, str]], list[str]]:
@@ -35,7 +44,9 @@ def seed_rows(inbox: Path) -> tuple[list[dict], list[tuple[str, str, str, str]],
     if not src.present:
         raise SystemExit(f"No platform files under {inbox}/nextdata or {inbox}/validation")
     res = resolve(src, cfg)
-    rows, prov, warnings = [], [], []
+    names = read_owner_names(inbox, load_screening())  # screened display names; fixed messages, no emails
+    rows, prov, warnings = [], [], [i.message for i in names.issues]
+    unnamed = 0
     order = {d.id: i for i, d in enumerate(domains.domains)}
     for p in res.included:
         urn = f"nxd:{p.key}"
@@ -49,9 +60,17 @@ def seed_rows(inbox: Path) -> tuple[list[dict], list[tuple[str, str, str, str]],
         prov.append((urn, "domain", dom.name, {"product-domains.yaml": "registry/product-domains.yaml", "name rule": "name rule (registry/platform.yaml)", "team": "team of the name prefix", "default": "no rule matched: Unknown"}.get(p.domain_rule, p.domain_rule)))
         rec = p.validation
         if rec and rec.owner_email and rec.owner_status in OWNER_STATUSES:
-            row["dpo"] = rec.owner_email.split("@")[0]
-            prov.append((urn, "dpo", row["dpo"], f"repository owner ({rec.owner_status}); replace with the person's name"))
+            roles = [urn, p.key, _repo_name(rec.git)]
+            entry = next((names.entries[r] for r in roles if r and r in names.entries), None)
+            if entry is not None and entry[1] == rec.owner_email.strip().lower():
+                row["dpo"] = entry[0]
+                prov.append((urn, "dpo", entry[0], f"{OWNER_NAMES}, for the repository owner ({rec.owner_status})"))
+            else:
+                unnamed += 1
+                prov.append((urn, "dpo", "", f"the repository declares an owner ({rec.owner_status}); enter the person's name, or add it to {OWNER_NAMES}"))
         rows.append(row)
+    if unnamed:
+        warnings.append(f"{unnamed} products declare an owner with no display name in {OWNER_NAMES}; their dpo is left empty")
     rows.sort(key=lambda r: (order[domains.resolve(r["domain"]).id], r["name"].lower()))
     return rows, prov, warnings
 

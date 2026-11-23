@@ -54,3 +54,14 @@ Executive feedback on the 2026-10-07 dashboard: product counts on the summary mu
 - Stage colours become one green ramp, brighter as the product advances (the round 3 slate-to-amber ramp read as too colourful).
 - Hovering a product dims every map on the page, not only its own area.
 - The quarter key line is replaced by hover labels on the ring.
+
+## Revision, 2026-11-23: three health states (roadmap item 1.9)
+
+Decided by: the user (decision 2026-11-22, recorded 2026-11-23).
+
+- **Three states for the current quarter: On track, At risk, Off track.** Reason: this matches the roadmap's three states (On Track / At Risk / Off Track).
+- **Mapping from the four states of round 2:** Ahead and On track → On track; At risk (shown as "Behind" since round 4) → At risk; Off track → Off track. The "Behind" display word of round 4 is replaced by "At risk". Closed quarters (Above, Met, Below target) and No target are unchanged.
+- **Boundaries:** On track = pace ≥ 90%, At risk = 70% to 89%, Off track < 70%, with `expected` still a whole number (round 4). The 90% and 70% boundaries do not move, so no domain changes between On track, At risk and Off track, and the BEHIND flag (At risk or Off track) fires for exactly the same domains. Only the 110% boundary stops being a state. While `expected` is 0 a domain is On track, also when something is already certified.
+- **The pace forecast stays.** `pace`, `expected` and `elapsed` stay on each health item, and the new optional `HealthItem.ahead` is true when pace ≥ 110% or something is certified while nothing is due yet, so the app can show "On track (ahead of pace)" as a detail.
+- **Older snapshots:** approved snapshots written before this revision can hold `ahead`. The schema still accepts it as a legacy value (read as On track with `ahead` = true); the pipeline no longer writes it. The "what changed" note compares the BEHIND flag, not the health word, so Ahead becoming On track is not reported as a change.
+- Health shows only where gate dates exist (gates mode); real weeks are platform mode, so this applies once gate dates arrive.

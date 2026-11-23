@@ -6,7 +6,7 @@
 
 Every value is written out below, so the same script always gives the same week. The as-of date is Friday
 20 Nov 2026 (week 47), 55% into Q4, late enough for every health state to show: two domains off track, one
-behind, three on track, two ahead, one without a target; Logistics has no products and stays hidden. All four areas
+at risk, five on track (two of them ahead of pace), one without a target; Logistics has no products and stays hidden. All four areas
 have products. HCP fell behind pace in October and caught up in November (visible week by week); Q3 started slow
 and finished above target. Every lifecycle stage and every flag appears, with usage, consumers, a revision, a
 retirement, a cancellation, NextData deployments, validation scores and a GitHub extract (the Delivery view). Weeks 45 and 46 are built and approved
@@ -61,7 +61,7 @@ PRODUCTS = [
     ("Patient", "Patient Universe", "Maya Okafor", "test", "2026-12-10", "comment=Certification evidence pack in review."),
     ("Patient", "Patient Sentiment", "Daniel Reyes", "design", "2027-04-15", ""),
     ("Patient", "Caregiver Insights", "Maya Okafor", "idea", "", ""),
-    # Commercial · HCP: target 2, nothing until W46, then 2 (ahead)
+    # Commercial · HCP: target 2, nothing until W46, then 2 (on track, ahead of pace)
     ("HCP", "HCP HCO Master", "Priya Nair", "live", "2025-12-09", "users=181"),
     ("HCP", "Call Interaction", "Priya Nair", "live", "2026-03-18", "users=64 inputs=hcp-hco-master"),
     ("HCP", "Territory and Alignment", "Lukas Brandt", "live", "2026-06-04", "users=22 inputs=hcp-hco-master"),
@@ -107,7 +107,7 @@ PRODUCTS = [
     ("TechOps", "Warehouse Temperature", "Jonas Pieters", "test", "2026-12-12", ""),
     ("TechOps", "Inventory Positions", "Elena Rossi", "dev", "2026-12-20", "overdue=2026-10-25"),
     ("TechOps", "Maintenance Work Orders", "", "design", "2027-03-15", "nodpo"),
-    # R&D: target 2, 2 live (ahead)
+    # R&D: target 2, 2 live (on track, ahead of pace)
     ("R&D", "Clinical Trial Enrollment", "Farid Amin", "live", "2026-04-08", "users=55"),
     ("R&D", "Lab Results Harmonised", "Farid Amin", "live", "2026-09-09", "users=24"),
     ("R&D", "Site Performance", "Dana Voss", "live", "2026-10-20", "users=12 inputs=clinical-trial-enrollment"),

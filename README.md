@@ -70,7 +70,7 @@ Behind the BearingPoint proxy (Netskope) nothing else is needed on Windows: Pyth
 
 ```bash
 python scripts/seed_crosswalk.py --inbox inbox   # writes inbox/crosswalk.csv (crosswalk.proposed.csv if one exists): review it, set reviewed=yes
-python scripts/seed_register.py  --inbox inbox   # writes inbox/register.xlsx, one Products row per counted product
+python scripts/seed_register.py  --inbox inbox   # writes inbox/register.xlsx, one Products row per counted product; dpo only from owner-names.yaml
 ```
 
 How names become products, what is counted and how each product gets its business domain are in `docs/metric-definitions.md` ("Platform sources"). A product's domain comes from the crosswalk's `domain` column, else `registry/product-domains.yaml` (edit it when a product moves), else the name rules in `registry/platform.yaml`, else Unknown.

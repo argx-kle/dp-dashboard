@@ -332,7 +332,7 @@
         "code": "BEHIND",
         "label": "Behind",
         "level": "domain",
-        "definition": "The domain is at risk or off track. Certified is less than 90% of the number expected today.",
+        "definition": "The domain's health is At risk or Off track. Certified is less than 90% of the number expected by today (below target once the quarter is closed).",
         "signal": "red"
       },
       {
@@ -4710,7 +4710,7 @@
     {
       "quarter": "2026-Q4",
       "scope": "org",
-      "status": "ahead",
+      "status": "on-track",
       "certified": 1,
       "target": 4,
       "expected": 0,
@@ -4718,6 +4718,7 @@
       "forecast": 2,
       "late": 0,
       "lateUrns": [],
+      "ahead": true,
       "pace": null
     },
     {
@@ -4731,12 +4732,13 @@
       "forecast": 1,
       "late": 0,
       "lateUrns": [],
+      "ahead": false,
       "pace": null
     },
     {
       "quarter": "2026-Q4",
       "scope": "hcp",
-      "status": "ahead",
+      "status": "on-track",
       "certified": 1,
       "target": 2,
       "expected": 0,
@@ -4744,6 +4746,7 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "ahead": true,
       "pace": null
     },
     {
@@ -4809,6 +4812,7 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "ahead": false,
       "pace": null
     },
     {

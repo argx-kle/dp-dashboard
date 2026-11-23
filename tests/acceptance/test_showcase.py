@@ -23,7 +23,9 @@ def test_at_show_01_every_stage_flag_and_health(show):
     assert {p["lifecycle"] for p in show["products"]} == {"Ideation", "In design", "In development", "In testing", "Live", "Failed / retired"}
     assert {f["code"] for p in show["products"] for f in p["flags"]} == {"OVERDUE", "SLIPPING", "UNUSED", "NO_DPO", "NOT_UPDATED", "PENDING_URN"}
     now = {h["status"] for h in show["health"] if h["quarter"] == show["quarter"] and h["scope"] != "org"}
-    assert {"ahead", "on-track", "at-risk", "off-track", "no-target"} <= now
+    assert now == {"on-track", "at-risk", "off-track", "no-target"}  # three states since ADR-003 2026-11-23
+    ahead = {h["scope"] for h in show["health"] if h["quarter"] == show["quarter"] and h.get("ahead")}
+    assert ahead == {"hcp", "r-and-d"}  # on track, ahead of pace
     closed = {h["status"] for h in show["health"] if h["quarter"] != show["quarter"] and h["scope"] == "org"}
     assert closed == {"below-target", "met-target", "above-target"}
 

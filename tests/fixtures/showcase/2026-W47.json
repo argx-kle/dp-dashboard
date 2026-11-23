@@ -325,7 +325,7 @@
         "code": "BEHIND",
         "label": "Behind",
         "level": "domain",
-        "definition": "The domain is at risk or off track. Certified is less than 90% of the number expected today.",
+        "definition": "The domain's health is At risk or Off track. Certified is less than 90% of the number expected by today (below target once the quarter is closed).",
         "signal": "red"
       },
       {
@@ -18899,7 +18899,8 @@
         "urn:dp:com:payer-performance",
         "urn:dp:ga:travel-and-expense",
         "urn:dp:tq:inventory-positions"
-      ]
+      ],
+      "ahead": false
     },
     {
       "quarter": "2026-Q4",
@@ -18912,12 +18913,13 @@
       "elapsed": 0.5543,
       "forecast": 1,
       "late": 0,
-      "lateUrns": []
+      "lateUrns": [],
+      "ahead": false
     },
     {
       "quarter": "2026-Q4",
       "scope": "hcp",
-      "status": "ahead",
+      "status": "on-track",
       "certified": 2,
       "target": 2,
       "expected": 1,
@@ -18925,7 +18927,8 @@
       "elapsed": 0.5543,
       "forecast": 1,
       "late": 0,
-      "lateUrns": []
+      "lateUrns": [],
+      "ahead": true
     },
     {
       "quarter": "2026-Q4",
@@ -18940,7 +18943,8 @@
       "late": 1,
       "lateUrns": [
         "urn:dp:com:payer-performance"
-      ]
+      ],
+      "ahead": false
     },
     {
       "quarter": "2026-Q4",
@@ -18966,7 +18970,8 @@
       "elapsed": 0.5543,
       "forecast": 1,
       "late": 0,
-      "lateUrns": []
+      "lateUrns": [],
+      "ahead": false
     },
     {
       "quarter": "2026-Q4",
@@ -18979,7 +18984,8 @@
       "elapsed": 0.5543,
       "forecast": 1,
       "late": 0,
-      "lateUrns": []
+      "lateUrns": [],
+      "ahead": false
     },
     {
       "quarter": "2026-Q4",
@@ -19007,12 +19013,13 @@
       "late": 1,
       "lateUrns": [
         "urn:dp:tq:inventory-positions"
-      ]
+      ],
+      "ahead": false
     },
     {
       "quarter": "2026-Q4",
       "scope": "r-and-d",
-      "status": "ahead",
+      "status": "on-track",
       "certified": 2,
       "target": 2,
       "expected": 1,
@@ -19020,7 +19027,8 @@
       "elapsed": 0.5543,
       "forecast": 0,
       "late": 0,
-      "lateUrns": []
+      "lateUrns": [],
+      "ahead": true
     },
     {
       "quarter": "2026-Q4",
@@ -19035,7 +19043,8 @@
       "late": 1,
       "lateUrns": [
         "urn:dp:ga:travel-and-expense"
-      ]
+      ],
+      "ahead": false
     },
     {
       "quarter": "2026-Q4",

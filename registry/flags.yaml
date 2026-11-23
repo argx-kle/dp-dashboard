@@ -21,7 +21,7 @@
 - code: BEHIND
   label: Behind
   level: domain
-  definition: The domain is at risk or off track. Certified is less than 90% of the number expected today.
+  definition: The domain's health is At risk or Off track. Certified is less than 90% of the number expected by today (below target once the quarter is closed).
   signal: red
   fn: pipeline.flags.behind
   reason: "{certified} live, {expected} expected by today, target {target}"
