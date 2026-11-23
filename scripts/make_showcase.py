@@ -70,7 +70,7 @@ PRODUCTS = [
     ("HCP", "Survey Interaction", "Priya Nair", "live", "2026-11-10", "users=4 inputs=hcp-hco-master consumer=6"),
     ("HCP", "Omnichannel Engagement", "Lukas Brandt", "live", "2026-11-12", "users=3 inputs=call-interaction;media-interaction consumer=5"),
     ("HCP", "Rep Next Best Action", "Lukas Brandt", "test", "2026-12-05", ""),
-    ("HCP", "KOL Network Graph", "Priya Nair", "dev", "2027-02-26", ""),
+    ("HCP", "KOL Network Graph", "", "dev", "2027-02-26", ""),  # owner declared in its repository (GH_OWNERS)
     ("HCP", "Speaker Programs", "", "design", "2027-05-20", "nodpo"),
     # Commercial · Market access: target 2, none live (off track)
     ("Market access", "Payer Master", "Tom Verbeke", "live", "2026-04-22", "users=51"),
@@ -277,13 +277,22 @@ GH_EXTRA = [("rnd", "genomics_raw", "dev"), ("ops", "vendor_returns", "test"), (
 GH_DECLARED = {"edp-rnd-dp-genomics_raw": ("research", ""), "edp-ops-dp-vendor_returns": ("commercial", "commercial")}
 
 
+# Owners declared in the repositories (github/owners.csv, item 1.3) of three products without a register owner: an
+# email the team chose (shown), the onboarding default, a team head (shown as the default, still flagged No DPO), and
+# a GitHub login (never shown: No DPO). Every other repository declares none; the register names their owners.
+GH_OWNERS = {"kol-network-graph": ("declared", "kol.owner@example.test"), "speaker-programs": ("default", "head.hcp@example.test"), "maintenance-work-orders": ("login_like", "")}
+GH_HEADS = 4  # team heads read from domain-owners.yaml (fetch.csv owner_heads)
+
+
 def _github(products: list[tuple[str, str, str, str, int]]) -> dict[str, list[dict]]:
-    """products: (repo, key, kind, live-since date or '', index). Returns the five tables of `dp fetch-github`."""
-    repos, deps, sts = [], [], []
+    """products: (repo, key, kind, live-since date or '', index). Returns the six tables of `dp fetch-github`."""
+    repos, deps, sts, owners = [], [], [], []
     dep_id = 5000
     domain_of = {slug(name): domain for domain, name, *_ in PRODUCTS}
     for repo, key, kind, since, i in products:
         req, nxd = GH_DECLARED.get(repo) or (domain_of.get(key, ""),) * 2
+        status, email = GH_OWNERS.get(key, ("missing", ""))
+        owners.append({"repo_name": repo, "ref": "dev", "source": "params" if email else "", "status": status, "owner_email": email, "mismatch": False})
         repos.append({"repo_id": 9000 + i, "repo_name": repo, "full_name": f"example-org/{repo}", "html_url": f"https://github.example/example-org/{repo}", "archived": "False", "data_product_urn": "", "data_product_urn_source": "", "request_domain": req, "nxd_domain": nxd})
         start, end = GH_START, AS_OF
         if kind == "retired":
@@ -313,8 +322,8 @@ def _github(products: list[tuple[str, str, str, str, int]]) -> dict[str, list[di
                     sts.append({"repo_name": repo, "deployment_id": dep_id, "state": "failure" if bad else "success", "created_at": (at + timedelta(minutes=6)).isoformat().replace("+00:00", "Z"), "source": "GraphQL"})
             n += 1
             d += timedelta(days=every)
-    fetch = [{"fetched_at": f"{AS_OF.isoformat()}T06:00:00+00:00", "org": "example-org", "repos": len(repos)}]
-    return {"repositories": repos, "deployments": deps, "deployment_statuses": sts, "issues": [], "fetch": fetch}
+    fetch = [{"fetched_at": f"{AS_OF.isoformat()}T06:00:00+00:00", "org": "example-org", "repos": len(repos), "owner_heads": GH_HEADS}]
+    return {"repositories": repos, "deployments": deps, "deployment_statuses": sts, "owners": sorted(owners, key=lambda r: r["repo_name"]), "issues": [], "fetch": fetch}
 
 
 # Dependencies (items 1.7, 1.8): every register input of a product with a repository is also declared in its spec,

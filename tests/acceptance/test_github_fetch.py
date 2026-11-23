@@ -105,8 +105,8 @@ def test_at_gh_fetch_04_end_to_end_files_are_what_the_reader_expects(tmp_path):
     assert all(m in ("GET", "POST") for m, _ in adapter.calls)
     write_tables(result.tables, tmp_path / "github")
     assert sorted(p.stem for p in (tmp_path / "github").iterdir()) == sorted(TABLES)
-    # who ran the extract is not kept (privacy, 2026-11-23): no login column, the login in no file
-    assert TABLES["fetch"] == ["fetched_at", "org", "repos"]
+    # who ran the extract is not kept (privacy, 2026-11-23): no login column, the login in no file; owner_heads: 1.3
+    assert TABLES["fetch"] == ["fetched_at", "org", "repos", "owner_heads"]
     assert not [p.name for p in (tmp_path / "github").iterdir() if "example-user" in p.read_text(encoding="utf-8-sig")]
     run, issues = read_github(tmp_path / "github")
     assert issues == []

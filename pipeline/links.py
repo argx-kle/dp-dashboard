@@ -7,6 +7,8 @@ Rules: docs/metric-definitions.md, section "Dependencies". Three sources:
   product, so it is a snapshot.grants row, not a link.
 A link runs from the producer to the consumer. Its ends are repository names when a repository is known, else
 register URNs, else the data product name as the spec writes it (that case is a SPEC_INPUT_UNKNOWN warning).
+A spec input or access request whose names carry a login or an email address is left out (LINK_NAME_REJECTED,
+count only; QA 2026-11-23): the build never passes such a name on, whatever the extract holds.
 """
 
 from __future__ import annotations
@@ -20,6 +22,21 @@ from pipeline.registry import PlatformConfig
 from pipeline.spec_inputs import scrub
 
 SOURCE_ORDER = {"spec": 0, "grant": 1, "register": 2}
+
+
+def _clean(*values: str | None) -> bool:
+    """No login, email address, partial email or @ in any of these names (as scrub() would change them)."""
+    return all(v is None or (scrub(v) == v and "@" not in v) for v in values)
+
+
+def clean_inputs(run: GithubRun) -> list:
+    """The spec inputs whose names carry no person. The fetch refuses such names, but the build reads inputs.csv as
+    it is (hand edited, or an older extract): a row naming a login or an email is left out (LINK_NAME_REJECTED)."""
+    return [i for i in run.inputs if _clean(i.producer, i.consumer, i.port, i.input_name)]
+
+
+def clean_grants(run: GithubRun) -> list:
+    return [g for g in run.grants if _clean(g.team, g.product, g.port, *g.environments)]
 
 
 def producer_index(run: GithubRun) -> dict[str, str]:
@@ -64,13 +81,19 @@ def dependency_checks(run: GithubRun, match: GithubMatch) -> list[DQItem]:
         many = len(names) != 1
         issues.append(DQItem("warning", "SPEC_MISSING", f"{len(names)} counted {team} repositor{'ies have' if many else 'y has'} no nextdata/spec.py on the default branch or main, so {'their' if many else 'its'} inputs are not known: {', '.join(sorted(names))}", file="github/spec_issues.csv"))
 
+    inputs, grants = clean_inputs(run), clean_grants(run)
+    dropped_inputs, dropped_grants = len(run.inputs) - len(inputs), len(run.grants) - len(grants)
+    if dropped_inputs or dropped_grants:
+        parts = [f"{n} {what}" for n, what in ((dropped_inputs, f"spec input{'s' if dropped_inputs != 1 else ''} (inputs.csv)"), (dropped_grants, f"access request{'s' if dropped_grants != 1 else ''} (access.csv)")) if n]
+        issues.append(DQItem("warning", "LINK_NAME_REJECTED", f"{' and '.join(parts)} name a login or an email address and {'are' if dropped_inputs + dropped_grants != 1 else 'is'} left out of the interaction map; run `dp fetch-github` again", file="github/inputs.csv" if dropped_inputs else "github/access.csv"))
+
     index = producer_index(run)
-    for i in run.inputs:
+    for i in inputs:
         if i.producer.lower() not in index:
             issues.append(DQItem("warning", "SPEC_INPUT_UNKNOWN", f"{i.consumer} reads {i.producer} (port {i.port}; {i.ref} {_where('nextdata/spec.py', i.line)}), which matches no repository of the GitHub extract; the link shows the name as written", urn=urn_of.get(i.consumer), file="github/inputs.csv"))
 
-    edges = {(repo_names(i.consumer)[0] or "", index.get(i.producer.lower(), ""), i.port.lower()) for i in run.inputs}
-    for g in run.grants:
+    edges = {(repo_names(i.consumer)[0] or "", index.get(i.producer.lower(), ""), i.port.lower()) for i in inputs}
+    for g in grants:
         envs = ", ".join(g.environments) or "no environment"
         if g.product not in run.repos:
             msg = f"Team {g.team} may read {g.product} (port {g.port}; {envs}), which is not in the GitHub extract"
@@ -120,7 +143,7 @@ def compute_links(products: list, run: GithubRun | None, match: GithubMatch | No
 
     if run is not None:
         index = producer_index(run)
-        for i in run.inputs:
+        for i in clean_inputs(run):
             add(index.get(i.producer.lower(), i.producer), i.consumer, i.port, "spec")
     for pc in products:
         if not pc.d.active:
@@ -130,5 +153,5 @@ def compute_links(products: list, run: GithubRun | None, match: GithubMatch | No
     links = sorted(found.values(), key=lambda link: (SOURCE_ORDER[link.source], link.from_, link.to, link.port or ""))
     grants = None
     if run is not None and run.has_access:
-        grants = sorted({(g.team, g.product, g.port): Grant(team=scrub(g.team), product=g.product, port=scrub(g.port), environments=[scrub(e) for e in g.environments]) for g in run.grants}.values(), key=lambda g: (g.product, g.team, g.port))
+        grants = sorted({(g.team, g.product, g.port): Grant(team=scrub(g.team), product=g.product, port=scrub(g.port), environments=[scrub(e) for e in g.environments]) for g in clean_grants(run)}.values(), key=lambda g: (g.product, g.team, g.port))
     return links, grants

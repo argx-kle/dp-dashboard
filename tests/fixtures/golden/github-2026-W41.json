@@ -1829,6 +1829,8 @@
       "name": "Journey insights",
       "domain": "patient",
       "dpo": "Dana Voss",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Design/Develop",
       "status": "In build",
       "lifecycle": "In development",
@@ -2030,6 +2032,8 @@
       "name": "CRM system",
       "domain": "hcp",
       "dpo": "Ana Lane",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Operate/Support",
       "status": "Live",
       "lifecycle": "Live",
@@ -2271,6 +2275,8 @@
       "name": "HCP master",
       "domain": "hcp",
       "dpo": "Chris Ngata",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Operate/Support",
       "status": "Live",
       "lifecycle": "Live",
@@ -2483,6 +2489,8 @@
       "name": "Rx claims",
       "domain": "market-access",
       "dpo": "Farid Amin",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Discovery",
       "status": "In design",
       "lifecycle": "In design",
@@ -2625,6 +2633,8 @@
       "name": "Legacy cube",
       "domain": "revenue-vials",
       "dpo": "Ana Lane",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Discovery",
       "status": "In design",
       "lifecycle": "In design",
@@ -2754,6 +2764,7 @@
       "urn": "nxd:hubservice-nxd",
       "name": "Hub service",
       "domain": "unknown",
+      "ownerStatus": "missing",
       "stage": "Inception",
       "status": "In design",
       "lifecycle": "Ideation",
@@ -3161,6 +3172,11 @@
   "dataQuality": [
     {
       "severity": "warning",
+      "rule": "OWNER_MISSING",
+      "message": "No owner recorded for 1 of 6 products (none in the register, the NextData catalog or the repository; a GitHub login is not an owner)"
+    },
+    {
+      "severity": "warning",
       "rule": "ND_NOT_IN_REGISTER",
       "message": "Rxfeed (Source systems) is counted on the platform but has no row on the Products sheet",
       "urn": "nxd:dp-ops-rxfeed",
@@ -3293,6 +3309,12 @@
     },
     {
       "severity": "warning",
+      "rule": "OWNER_LOGIN_VALUE",
+      "message": "1 counted repository names a GitHub login, not an email, as owner (EDP_OWNER_EMAIL or the spec); a login is never shown",
+      "file": "github/owners.csv"
+    },
+    {
+      "severity": "warning",
       "rule": "GH_DUPLICATE",
       "message": "Repository edp-patient-dp-crmsys also matches this product, which uses edp-ops-dp-crmsys; its deployments are not counted",
       "urn": "nxd:dp-ops-crmsys",
@@ -3391,12 +3413,6 @@
       "rule": "ND_NOT_FOUND",
       "message": "dp-ops-crmsys: in the NextData listing, but the catalog lookup returned NOT FOUND",
       "urn": "nxd:dp-ops-crmsys",
-      "file": "nextdata/nextdata_catalog.csv"
-    },
-    {
-      "severity": "warning",
-      "rule": "ND_NO_OWNER",
-      "message": "NextData records no owner for 16 of 17 products",
       "file": "nextdata/nextdata_catalog.csv"
     },
     {

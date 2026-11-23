@@ -159,7 +159,18 @@ export interface ProductRow {
    * Domain id
    */
   domain: string;
+  /**
+   * The Data Product Owner shown: a display name, else (from the repository or NextData) the declared owner's work email; never a GitHub login. Absent when ownerStatus is missing or not_confirmed. Rules 2026-11-23 (item 1.3).
+   */
   dpo?: string;
+  /**
+   * Where the owner comes from, first found: the register, the NextData catalog, the repository (nextdata/.nxd-params.json EDP_OWNER_EMAIL, else nextdata/spec.py); default: the repository keeps the onboarding default, the head of a team (domain-owners.yaml). Added 2026-11-23 (item 1.3).
+   */
+  dpoSource?: "register" | "nextdata" | "spec" | "default";
+  /**
+   * declared: an owner is named (counts for Owner named); default: the onboarding default (Default owner (domain head)), not counted as named; missing: no owner recorded (a GitHub login is never an owner); not_confirmed: the validation tool marks the repository owner Suspect, Drift, Unconfirmed or Unresolved, so it is not shown. Added 2026-11-23 (item 1.3).
+   */
+  ownerStatus?: "declared" | "default" | "missing" | "not_confirmed";
   stage: "Inception" | "Discovery" | "Design/Develop" | "Test/Launch" | "Operate/Support" | "Retire";
   status: "In design" | "In build" | "In certification" | "Live" | "Live · in revision" | "Retired" | "Cancelled";
   /**

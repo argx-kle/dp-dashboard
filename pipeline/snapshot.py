@@ -63,6 +63,7 @@ def dq_to_model(items: list[DQItem]) -> list[dict]:
     return [
         {k: v for k, v in {"severity": i.severity, "rule": i.rule, "message": i.message, "urn": i.urn, "file": i.file, "row": i.row}.items() if v is not None}
         for i in items
+        if not i.report_only
     ]
 
 

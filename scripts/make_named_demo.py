@@ -143,7 +143,8 @@ def generate(inbox: Path) -> None:
         for alias in p.names[1:]:
             deps.append((alias, "dev", "1.0.0-dev", "Failed"))
         team_domain = f"EDP/{p.team.upper()}" if p.team in ("ops", "hcp", "patient", "claims") else "COMMERCIAL"
-        cat.append((p.key, team_domain, version, envs[0][1] if envs else "", rec["dpo"]))
+        # No catalog owner, as in the real export: since 1.3 a catalog owner would stand in for a register without one.
+        cat.append((p.key, team_domain, version, envs[0][1] if envs else "", ""))
 
         maturity = {"live": 0.82, "certified_qtd": 0.86, "revision": 0.8, "retired": 0.7, "cert": 0.76, "build": 0.66, "design": 0.52, "cancelled": 0.45, "inception": 0.35}[prof]
         score = max(0.2, min(0.97, rng.gauss(maturity, 0.06)))

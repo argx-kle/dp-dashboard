@@ -29,6 +29,7 @@ class DQItem:
     urn: str | None = None
     file: str | None = None
     row: int | None = None
+    report_only: bool = False  # in dq-report.html only, never in the snapshot (e.g. OWNER_MISMATCH, item 1.3)
 
 
 @dataclass
@@ -426,6 +427,8 @@ class ProductRow(_Model):
     name: str
     domain: str
     dpo: str | None = None
+    dpoSource: Literal["register", "nextdata", "spec", "default"] | None = None
+    ownerStatus: Literal["declared", "default", "missing", "not_confirmed"] | None = None
     stage: Stage
     status: Status
     lifecycle: Lifecycle

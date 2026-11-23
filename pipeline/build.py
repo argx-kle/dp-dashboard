@@ -58,9 +58,11 @@ from pipeline.github import (
     weeks,
 )
 from pipeline.health import compute_health
-from pipeline.inject import inject, inject_file
+from pipeline.inject import inject
 from pipeline.links import compute_links, dependency_checks
 from pipeline.metrics.registry_runner import compute_metrics
+from pipeline import privacy
+from pipeline.owners import owner_of, read_owner_names, resolve_owners
 from pipeline.platform import PlatformSources, Resolution, load_platform, platform_checks, resolve
 from pipeline.readers.register import read_register
 from pipeline.registry import (
@@ -103,6 +105,7 @@ class CheckResult:
     resolution: Resolution | None = None
     github: GithubSources | None = None
     github_match: GithubMatch | None = None
+    owner_emails: set[str] = field(default_factory=set)  # owner emails placed in the snapshot (privacy allowlist)
 
     @property
     def blockers(self) -> list[DQItem]:
@@ -143,7 +146,10 @@ def run_check(inbox_dir: Path, as_of: date, regs: Registries | None = None) -> t
     github = load_github(inbox_dir)
     inbox.sources.extend(github.sources)
     issues.extend(github.issues)
-    ctx, match = None, None
+    names = read_owner_names(inbox_dir, regs.screening)
+    if names.source is not None:
+        inbox.sources.append(names.source)
+    ctx, match, owner_emails = None, None, set()
     if not inbox.blockers:
         ctx = build_context(inbox, as_of, regs.domains)
         ctx.platform_cfg = regs.platform
@@ -163,10 +169,15 @@ def run_check(inbox_dir: Path, as_of: date, regs: Registries | None = None) -> t
                 pc.github = match.by_urn.get(pc.urn)
             issues.extend(run_github_checks(ctx, match, github.run, as_of))
             issues.extend(dependency_checks(github.run, match))
+        owners = resolve_owners(ctx.products, github.run, match, names, regs.screening, has_catalog=bool(res is not None and platform.has_catalog))
+        for pc in ctx.products:
+            pc.owner = owners.owners[pc.urn]
+        issues.extend(owners.issues)
+        owner_emails = owners.emails
     else:
         issues.extend(run_checks(inbox, as_of, regs.screening, None))
     issues = _dedupe(issues)
-    return CheckResult(inbox=inbox, issues=issues, as_of=as_of, platform=platform if res else None, resolution=res, github=github if github.run else None, github_match=match), ctx
+    return CheckResult(inbox=inbox, issues=issues, as_of=as_of, platform=platform if res else None, resolution=res, github=github if github.run else None, github_match=match, owner_emails=owner_emails), ctx
 
 
 def _dedupe(issues: list[DQItem]) -> list[DQItem]:
@@ -219,6 +230,7 @@ def _product_rows(ctx: MetricContext, ga_slips: dict, ng_slips: dict, flag_defs:
 
     for pc in sorted(ctx.products, key=order):
         p, d = pc.p, pc.d
+        owner = owner_of(pc)
         gates = [GateRecord(gate=g.gate, date=g.date.isoformat(), iteration=g.iteration, g5Path=g.g5_path, evidenceUrl=g.evidence_url) for g in d.gates]
         next_gate = None
         nxt = d.next_gate()
@@ -240,7 +252,9 @@ def _product_rows(ctx: MetricContext, ga_slips: dict, ng_slips: dict, flag_defs:
                 urn=p.urn,
                 name=p.name,
                 domain=p.domain,
-                dpo=p.dpo,
+                dpo=owner.value,
+                dpoSource=owner.source,
+                ownerStatus=owner.status,
                 stage=d.stage,
                 status=d.status,
                 lifecycle=d.lifecycle,
@@ -405,11 +419,20 @@ def run_build(
         result.files.append(out_dir / "dq-report.html")
         return result
 
+    # The privacy scan (item 1.3): no email, @ sign or login outside the owner fields, in the snapshot or the page.
+    html = inject(template_path.read_text(encoding="utf-8"), dumps_compact(data)) if template_path.exists() else None
+    findings = privacy.snapshot_findings(data, check.owner_emails) + (privacy.html_findings(html, check.owner_emails) if html is not None else [])
+    if findings:
+        check.issues.extend(DQItem("blocker", "PRIVACY_SCAN", f"{f}; nothing is written until it is gone") for f in findings)
+        (out_dir / "dq-report.html").write_text(render_dq(week_id, as_of_date.isoformat(), check.inbox.sources, check.issues, built=False, resolution=check.resolution), encoding="utf-8")
+        result.files.append(out_dir / "dq-report.html")
+        return result
+
     json_text = dumps(data)
     (out_dir / "snapshot.json").write_text(json_text, encoding="utf-8")
     result.files.append(out_dir / "snapshot.json")
-    if template_path.exists():
-        inject_file(template_path, dumps_compact(data), out_dir / "index.html")
+    if html is not None:
+        (out_dir / "index.html").write_text(html, encoding="utf-8")
         result.files.append(out_dir / "index.html")
     else:
         check.issues.append(DQItem("warning", "NO_TEMPLATE", f"App template not found at {template_path}; index.html not written (run `sh scripts/setup.sh`, or `npm run build` in app/)"))
@@ -450,6 +473,10 @@ def run_approve(week_id: str, approved_by: str, out_root: Path, state_dir: Path,
             html = inject(source.read_text(encoding="utf-8"), dumps_compact(data))
         except ValueError as exc:
             raise RuntimeError(f"Cannot put the approved snapshot into {source}: {exc}; run `dp build --week {week_id}` again") from exc
+    try:
+        privacy.check(data, html)
+    except privacy.PrivacyError as exc:
+        raise RuntimeError(f"{exc}; {week_id} is not approved") from None
     json_text = dumps(data)
     snapshot_path.write_text(json_text, encoding="utf-8")
     if html is not None:

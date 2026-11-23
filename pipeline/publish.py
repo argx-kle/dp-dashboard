@@ -7,7 +7,8 @@ branch and open a pull request. Merging the pull request is left to a person.
 Refusals, so the live pack never gets worse by accident:
 - the pack has no embedded snapshot, or it belongs to another week;
 - the pack is a draft (only `dp approve`d weeks go live; --demo is the exception, for the made-up showcase);
-- the live pack is a signed-off week newer than this one, or a signed-off week the demo would replace (--force overrides).
+- the live pack is a signed-off week newer than this one, or a signed-off week the demo would replace (--force overrides);
+- the privacy scan finds an email address, @ sign or login outside the owner fields (pipeline/privacy.py, item 1.3).
 """
 
 from __future__ import annotations
@@ -18,6 +19,8 @@ import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+
+from pipeline import privacy
 
 APP_REPO = "argenxDataAI/cdp-apps-tech-delivery-dashboard"
 PACK_PATH = Path("app") / "pack" / "index.html"
@@ -70,6 +73,10 @@ def check_pack(data: dict, week: str | None, demo: bool) -> str:
         raise PublishError(f"The pack is for {pack_week}, not {week}")
     if not demo and not _is_approved(data):
         raise PublishError(f"{pack_week} is a draft: run `dp approve --week {pack_week} --by ...` first")
+    try:
+        privacy.check(data)
+    except privacy.PrivacyError as exc:
+        raise PublishError(f"{exc}; {pack_week} is not published") from None
     return pack_week
 
 
@@ -106,6 +113,10 @@ def prepare(pack: Path, week: str | None, checkout: Path, remote_url: str, demo:
     """Check the pack, then commit it as app/pack/index.html on publish/<week>, branched from the app's main."""
     data = read_snapshot(pack)
     week = check_pack(data, week, demo)
+    try:
+        privacy.check(html=pack.read_text(encoding="utf-8"))
+    except privacy.PrivacyError as exc:
+        raise PublishError(f"{exc}; {week} is not published") from None
     sync_checkout(checkout, remote_url)
     branch = f"publish/demo-{week}" if demo else f"publish/{week}"
     _git(checkout, "checkout", "--quiet", "--force", "-B", branch, "origin/main")

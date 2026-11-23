@@ -241,7 +241,7 @@ def test_at_plat_12_platform_checks(src, res, platform_cfg):
     for i in issues:
         by.setdefault(i.rule, []).append(i)
     assert [i.urn for i in by["ND_NOT_FOUND"]] == ["nxd:dp-ops-crmsys"]
-    assert by["ND_NO_OWNER"][0].message == "NextData records no owner for 16 of 17 products"
+    assert "ND_NO_OWNER" not in by  # replaced by OWNER_MISSING (pipeline/owners.py, item 1.3)
     claims = next(i for i in by["ND_DOMAIN"] if "Claims" in i.message)
     assert claims.message == "2 Claims team products are registered under COMMERCIAL; the team domain EDP/CLAIMS holds 0"
     assert {i.urn for i in by["ND_DUPLICATE"]} == {"nxd:dp-ops-crmsys", "nxd:dp-patient-journey-insights"}

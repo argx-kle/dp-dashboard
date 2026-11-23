@@ -126,7 +126,7 @@ def test_at_deps_01_fetch_writes_the_fixture_tables(fetched, tmp_path):
     """The made-up specs give exactly tests/fixtures/github/{inputs,spec_issues,access,specs}.csv."""
     result, _ = fetched
     write_tables(result.tables, tmp_path)
-    for t in ("inputs", "spec_issues", "access", "specs"):
+    for t in ("inputs", "spec_issues", "access", "specs", "owners"):
         assert _csv(tmp_path / f"{t}.csv") == _csv(GITHUB / f"{t}.csv"), t
     cols = ("dp_name", "request_domain", "nxd_domain")
     names = {r["repo_name"]: tuple(r[c] for c in cols) for r in _csv(tmp_path / "repositories.csv")}
@@ -173,7 +173,7 @@ def test_at_deps_05_only_reads_and_only_the_files_it_needs(fetched):
     _, stub = fetched
     assert {m for m, _ in stub.calls} <= {"GET", "POST"}
     files = sorted({unquote(urlparse(u).path).split("/contents/", 1)[1] for _, u in stub.calls if "/contents/" in u})
-    allowed = re.compile(r"^(nextdata/spec\.py|nextdata/\.nxd-params\.json|nextdata/edp_platform/design_rules\.toml|nextdata/[a-z_/]+\.py|DP-TO-DP-ACCESS/[^/]+/[^/]+\.ya?ml|requests/data-product/[^/]+\.ya?ml)$")
+    allowed = re.compile(r"^(nextdata/spec\.py|nextdata/\.nxd-params\.json|nextdata/edp_platform/design_rules\.toml|nextdata/[a-z_/]+\.py|DP-TO-DP-ACCESS/[^/]+/[^/]+\.ya?ml|requests/data-product/[^/]+\.ya?ml|domain-owners\.yaml)$")
     assert [f for f in files if not allowed.match(f)] == []
     assert "nextdata/layout.py" in files
     assert "nextdata/models.py" not in files  # imported by journey_insights, but no source needs it

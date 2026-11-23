@@ -1804,6 +1804,8 @@
       "name": "Journey insights",
       "domain": "patient",
       "dpo": "Dana Voss",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Design/Develop",
       "status": "In build",
       "lifecycle": "In development",
@@ -1913,6 +1915,8 @@
       "name": "CRM system",
       "domain": "hcp",
       "dpo": "Ana Lane",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Operate/Support",
       "status": "Live",
       "lifecycle": "Live",
@@ -2035,6 +2039,8 @@
       "name": "HCP master",
       "domain": "hcp",
       "dpo": "Chris Ngata",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Operate/Support",
       "status": "Live",
       "lifecycle": "Live",
@@ -2148,6 +2154,8 @@
       "name": "Rx claims",
       "domain": "market-access",
       "dpo": "Farid Amin",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Discovery",
       "status": "In design",
       "lifecycle": "In design",
@@ -2209,6 +2217,8 @@
       "name": "Legacy cube",
       "domain": "revenue-vials",
       "dpo": "Ana Lane",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Discovery",
       "status": "In design",
       "lifecycle": "In design",
@@ -2249,6 +2259,7 @@
       "urn": "nxd:hubservice-nxd",
       "name": "Hub service",
       "domain": "unknown",
+      "ownerStatus": "missing",
       "stage": "Inception",
       "status": "In design",
       "lifecycle": "Ideation",
@@ -2575,6 +2586,11 @@
   "dataQuality": [
     {
       "severity": "warning",
+      "rule": "OWNER_MISSING",
+      "message": "No owner recorded for 1 of 6 products (none in the register or the NextData catalog)"
+    },
+    {
+      "severity": "warning",
       "rule": "ND_NOT_IN_REGISTER",
       "message": "Rxfeed (Source systems) is counted on the platform but has no row on the Products sheet",
       "urn": "nxd:dp-ops-rxfeed",
@@ -2742,12 +2758,6 @@
       "rule": "ND_NOT_FOUND",
       "message": "dp-ops-crmsys: in the NextData listing, but the catalog lookup returned NOT FOUND",
       "urn": "nxd:dp-ops-crmsys",
-      "file": "nextdata/nextdata_catalog.csv"
-    },
-    {
-      "severity": "warning",
-      "rule": "ND_NO_OWNER",
-      "message": "NextData records no owner for 16 of 17 products",
       "file": "nextdata/nextdata_catalog.csv"
     },
     {

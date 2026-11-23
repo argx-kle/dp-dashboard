@@ -20,6 +20,11 @@ requests/data-product/*.yaml) give each repository's request_domain. Only team, 
 a request (never developers, admins, consumer_okta_group_owners or the design owner); the request belongs to the
 repository edp-<team>-dp-<product>, whatever the file is called. nxd_domain is EDP_DATA_PRODUCT_DOMAIN of the
 repository's own nextdata/.nxd-params.json. pipeline/github.py (assign_domains) decides what they mean.
+
+Owners (added 2026-11-23, item 1.3): github/owners.csv, each repository's declared owner from EDP_OWNER_EMAIL of its
+.nxd-params.json and the owner().user(...) / "data_product_owner" values of its spec, on the same branch as the spec
+(pipeline/owners.py). Only a value that is one email address is written; a GitHub login never is. The team heads of
+domain-owners.yaml (github.domain_owners) stay in memory: they only tell the onboarding default from a chosen owner.
 """
 
 from __future__ import annotations
@@ -41,6 +46,7 @@ from pathlib import Path
 import requests
 import yaml
 
+from pipeline import owners as owner_rules
 from pipeline import spec_inputs
 
 API = "https://api.github.com"
@@ -58,8 +64,10 @@ TABLES = {
     "inputs": ["consumer_repo", "producer_dp_name", "port", "input_name", "resolved_how", "ref", "line"],
     "spec_issues": ["repo", "ref", "file", "line", "code", "reason"],
     "access": ["requesting_team", "product", "port", "environments", "file"],
+    "owners": ["repo_name", "ref", "source", "status", "owner_email", "mismatch"],
     "issues": ["request", "detail"],
-    "fetch": ["fetched_at", "org", "repos"],  # no login: who ran the extract is not kept (privacy, 2026-11-23)
+    # no login: who ran the extract is not kept (privacy, 2026-11-23); owner_heads: team heads read (blank: not read)
+    "fetch": ["fetched_at", "org", "repos", "owner_heads"],
 }
 
 SPEC_PATH = spec_inputs.SPEC_PATH
@@ -181,6 +189,7 @@ class GitHub:
         self.issues: list[dict] = []
         self._lock = threading.Lock()
         self._trees: dict[str, tuple[str, list[dict]] | None] = {}
+        self.heads: set[str] | None = None  # team head emails (domain-owners.yaml), in memory only
 
     def issue(self, request: str, detail: str) -> None:
         with self._lock:
@@ -306,13 +315,16 @@ class GitHub:
         nextdata/spec.py at all. Classification: the terms the spec links, then EDP_DESIGN in .nxd-params.json for
         the kinds the spec does not link (repositories whose spec builds the product with edp.data_product()).
         """
-        out: dict[str, list[dict]] = {"specs": [], "inputs": [], "spec_issues": [], "meta": []}
+        out: dict[str, list[dict]] = {"specs": [], "inputs": [], "spec_issues": [], "meta": [], "owners": []}
         ref, spec = default, self.text(name, SPEC_PATH, default)
         if spec is None and default != "main":
             fallback = self.text(name, SPEC_PATH, "main")
             if fallback is not None:
                 ref, spec = "main", fallback
-        params = spec_inputs.parse_params(self.text(name, spec_inputs.PARAMS_PATH, ref))
+        params_text = self.text(name, spec_inputs.PARAMS_PATH, ref)
+        out["owners"] = [owner_rules.owner_row(name, ref, spec, params_text, self.heads)]  # the same branch as the spec
+        params = spec_inputs.parse_params(params_text)
+        del params_text
         out["meta"] = [{"dp_name": params.dp_name or spec_inputs.literal_name(spec), "nxd_domain": _declared(params.values.get("EDP_DATA_PRODUCT_DOMAIN"))}]
         terms = spec_terms(spec or "")
         out["specs"] += [{"repo_name": name, "ref": ref, "path": SPEC_PATH, "kind": k, "code": c, "term": t} for k, c, t in terms]
@@ -457,6 +469,13 @@ class GitHub:
                 self._trees[repo] = (ref, list(tree.get("tree") or []))
         return self._trees[repo]
 
+    def domain_heads(self, repo: str, path: str) -> set[str] | None:
+        """Team head emails of domain-owners.yaml in the onboarding repository, default branch; None when unavailable."""
+        got = self._tree(repo)
+        if got is None:
+            return None
+        return owner_rules.domain_heads(self.text(repo, path, got[0]))
+
     def onboarding_requests(self, repo: str, folder: str = REQUEST_FOLDER) -> tuple[dict[str, str | None], list[dict]]:
         """Declared domain per repository from the onboarding requests <folder>/*.yaml, default branch.
 
@@ -502,9 +521,10 @@ class GitHub:
             found.setdefault(name, (domain, path))
         return {name: d for name, (d, _) in found.items()}, issues
 
-    def fetch(self, pattern: str, only: list[str] | None = None, workers: int = 4, login: str | None = None, progress: Callable[[], None] = lambda: None, access_repo: str | None = None, access_folder: str = "DP-TO-DP-ACCESS", request_folder: str | None = REQUEST_FOLDER) -> FetchResult:
+    def fetch(self, pattern: str, only: list[str] | None = None, workers: int = 4, login: str | None = None, progress: Callable[[], None] = lambda: None, access_repo: str | None = None, access_folder: str = "DP-TO-DP-ACCESS", request_folder: str | None = REQUEST_FOLDER, domain_owners: str | None = "domain-owners.yaml") -> FetchResult:
         t0 = time.time()
         login = login or self.check_connection()["login"]
+        self.heads = self.domain_heads(access_repo, domain_owners) if access_repo and domain_owners else None
         repos = self.list_repos(pattern)
         if only:
             repos = [r for r in repos if r["name"] in set(only)]
@@ -532,11 +552,11 @@ class GitHub:
                 tables["spec_issues"] += issues
                 for row in tables["repositories"]:
                     row["request_domain"] = declared.get(row["repo_name"])
-        for t, n in (("repositories", 3), ("deployments", 3), ("deployment_statuses", 3), ("specs", 3), ("inputs", 4), ("spec_issues", 4), ("access", 4)):
+        for t, n in (("repositories", 3), ("deployments", 3), ("deployment_statuses", 3), ("specs", 3), ("inputs", 4), ("spec_issues", 4), ("access", 4), ("owners", 1)):
             tables[t].sort(key=lambda row, t=t, n=n: [str(row.get(c) if row.get(c) is not None else "") for c in TABLES[t][:n]])  # stable: specs keep file order
         tables["issues"] = list(self.issues)
         fetched_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        tables["fetch"] = [{"fetched_at": fetched_at, "org": self.org, "repos": len(repos)}]
+        tables["fetch"] = [{"fetched_at": fetched_at, "org": self.org, "repos": len(repos), "owner_heads": len(self.heads) if self.heads is not None else None}]
         return FetchResult(tables=tables, login=login, rate_remaining=self.rate_remaining(), seconds=time.time() - t0, issues=list(self.issues))
 
 

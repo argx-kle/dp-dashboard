@@ -1,0 +1,6 @@
+# Made-up team heads, as the onboarding repository's domain-owners.yaml (team -> head email). The fetch reads them into
+# memory only, to tell an owner left at the onboarding default from one the team chose (item 1.3).
+ops: head.ops@example.test
+hcp: head.hcp@example.test
+patient: head.patient@example.test
+claims: head.claims@example.test

@@ -86,6 +86,9 @@ github:
   # same repository, default branch. Only team, product and domain are read; a request belongs to the repository
   # edp-<team>-dp-<product>, whatever the file is called.
   request_folder: requests/data-product
+  # Team heads (dp fetch-github, item 1.3): team id -> email, in this file of the same repository, default branch.
+  # Held in memory only, to tell an owner left at the onboarding default (the head of any team) from one the team chose.
+  domain_owners: domain-owners.yaml
   # Declared domain values (onboarding request domain, EDP_DATA_PRODUCT_DOMAIN of .nxd-params.json) that name only
   # an area or no business domain: commercial, dt (digital technology), governance (gov). They stay in the extract
   # but place no repository and raise no GH_UNKNOWN_DOMAIN; the next rule decides (docs/metric-definitions.md).

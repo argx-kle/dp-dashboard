@@ -10,6 +10,7 @@ from collections.abc import Callable
 
 from pipeline.context import MetricContext, ProductCtx
 from pipeline.contracts import ReportingItem
+from pipeline.owners import owner_of
 
 
 def _kinds(ctx: MetricContext) -> list[tuple[str, Callable[[ProductCtx], bool], Callable[[ProductCtx], bool]]]:
@@ -18,7 +19,7 @@ def _kinds(ctx: MetricContext) -> list[tuple[str, Callable[[ProductCtx], bool], 
         ("gates", lambda pc: pc.d.active, lambda pc: bool(pc.d.gates)),
         ("plans", lambda pc: pc.d.active and pc.d.first_g4 is None, lambda pc: pc.p.planned_ga_date is not None),
         ("reviewed", lambda pc: pc.d.active, lambda pc: pc.p.reviewed_on is not None),
-        ("dpo", lambda pc: pc.d.active, lambda pc: bool(pc.p.dpo)),
+        ("dpo", lambda pc: pc.d.active, lambda pc: owner_of(pc).named),  # the onboarding default is not named (1.3)
         ("usage", lambda pc: pc.d.live, lambda pc: pc.p.active_users_30d is not None),
         ("consumers", lambda pc: pc.d.live, lambda pc: pc.p.first_consumer_date is not None),
     ]

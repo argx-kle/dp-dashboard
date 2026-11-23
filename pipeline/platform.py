@@ -562,9 +562,8 @@ def platform_checks(src: PlatformSources, res: Resolution, cfg: PlatformConfig) 
                 e = src.catalog.get(n)
                 if e is not None and not e.found:
                     issues.append(DQItem("warning", "ND_NOT_FOUND", f"{n}: in the NextData listing, but the catalog lookup returned NOT FOUND", urn=f"nxd:{p.key}", file=cat_file))
-        missing_owner = [p for p in included if p.names and not p.catalog_owner]
-        if missing_owner:
-            issues.append(DQItem("warning", "ND_NO_OWNER", f"NextData records no owner for {len(missing_owner)} of {len([p for p in included if p.names])} products", file=cat_file))
+        # A product without a catalog owner is counted in OWNER_MISSING (pipeline/owners.py), which replaced
+        # ND_NO_OWNER on 2026-11-23 (item 1.3): the repository may still declare one.
 
     tree = {n.path: n for n in src.tree}
     if tree:

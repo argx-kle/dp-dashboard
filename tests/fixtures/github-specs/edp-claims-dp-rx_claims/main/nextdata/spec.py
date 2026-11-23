@@ -11,3 +11,6 @@ spec = (
     .input("cube", data_product_input().source(_CUBE))
     .input("upstream", data_product_input().source("/data-product/<upstream-name>#/output/port/<port>"))
 )
+
+# Made-up owner metadata (item 1.3): it disagrees with EDP_OWNER_EMAIL of .nxd-params.json, which is used.
+_METADATA = {"data_product_owner": "dpo.rx.spec@example.test"}
