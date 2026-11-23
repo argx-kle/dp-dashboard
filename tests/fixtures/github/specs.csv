@@ -1,8 +1,13 @@
-repo_name,ref,path,kind,code,term
+﻿repo_name,ref,path,kind,code,term
+edp-hcp-dp-hcp_master,dev,nextdata/spec.py,data_product_type,DPT2,data_product_type_DPT2_aggregate
+edp-hcp-dp-hcp_master,dev,nextdata/spec.py,confidentiality,C2,confidentiality_C2_internal
+edp-nxd-dp-template,dev,nextdata/.nxd-params.json,data_product_type,DPT2,data_product_type_DPT2_aggregated
+edp-nxd-dp-template,dev,nextdata/.nxd-params.json,consumer_type,CT1,consumer_type_CT1_human
+edp-nxd-dp-template,dev,nextdata/.nxd-params.json,confidentiality,C2,confidentiality_C2_internal
+edp-nxd-dp-template,dev,nextdata/.nxd-params.json,gxp_classification,GxP1,gxp_classification_GxP1_out_of_scope
+edp-nxd-dp-template,dev,nextdata/.nxd-params.json,ai-act_tier,AIA1,ai-act_tier_AIA1_minimal
 edp-ops-dp-crmsys,dev,nextdata/spec.py,data_product_type,DPT1,data_product_type_DPT1_source_aligned
 edp-ops-dp-crmsys,dev,nextdata/spec.py,confidentiality,C3,confidentiality_C3_confidential
 edp-ops-dp-crmsys,dev,nextdata/spec.py,consumer_type,CT3,consumer_type_CT3_both
-edp-hcp-dp-hcp_master,dev,nextdata/spec.py,data_product_type,DPT2,data_product_type_DPT2_aggregate
-edp-hcp-dp-hcp_master,dev,nextdata/spec.py,confidentiality,C2,confidentiality_C2_internal
 edp-patient-dp-journey_insights,main,nextdata/spec.py,data_product_type,DPT3,data_product_type_DPT3_consumer_aligned
 edp-patient-dp-journey_insights,main,nextdata/spec.py,confidentiality,C4,confidentiality_C4_highly_sensitive

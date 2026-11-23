@@ -7,7 +7,13 @@ Elsewhere set SSL_CERT_FILE to a PEM bundle that contains it.
 
 Only GET requests and read-only GraphQL queries are sent. Deployment statuses come from GraphQL, 100
 deployments per call (one REST call per deployment would use most of the hourly limit); a batch that fails
-falls back to REST. What the files mean: docs/metric-definitions.md, section "Platform sources".
+falls back to REST. What the files mean: docs/metric-definitions.md, sections "Platform sources" and "Dependencies".
+
+Dependencies (added 2026-11-22): each repository's nextdata/spec.py on its default branch (main only when the
+default branch has no spec), the modules of its nextdata folder that the spec imports names from, and
+nextdata/.nxd-params.json are read as text and never run (pipeline/spec_inputs.py). Team access requests come
+from the onboarding repository (github.access_repo in registry/platform.yaml). Fields read are allowlisted:
+no `.user(...)` arguments, owner or consumer emails, admins, developers or CODEOWNERS reach the inbox.
 """
 
 from __future__ import annotations
@@ -27,6 +33,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
+import yaml
+
+from pipeline import spec_inputs
 
 API = "https://api.github.com"
 TLS_HINT = (
@@ -36,15 +45,18 @@ TLS_HINT = (
 
 # Columns of each file in inbox/github/. pipeline/readers/github.py reads them.
 TABLES = {
-    "repositories": ["repo_id", "repo_name", "full_name", "html_url", "archived", "data_product_urn", "data_product_urn_source"],
+    "repositories": ["repo_id", "repo_name", "full_name", "html_url", "archived", "data_product_urn", "data_product_urn_source", "dp_name"],
     "deployments": ["repo_name", "deployment_id", "environment", "production_environment", "sha", "created_at"],
     "deployment_statuses": ["repo_name", "deployment_id", "state", "created_at", "source"],
     "specs": ["repo_name", "ref", "path", "kind", "code", "term"],
+    "inputs": ["consumer_repo", "producer_dp_name", "port", "input_name", "resolved_how", "ref", "line"],
+    "spec_issues": ["repo", "ref", "file", "line", "code", "reason"],
+    "access": ["requesting_team", "product", "port", "environments", "file"],
     "issues": ["request", "detail"],
     "fetch": ["fetched_at", "org", "login", "repos"],
 }
 
-SPEC_PATH = "nextdata/spec.py"
+SPEC_PATH = spec_inputs.SPEC_PATH
 # Data control framework terms linked in a product's spec (glossary of edp-gov-dp-data_control_framework), e.g.
 # confidentiality_C3_confidential. registry/platform.yaml (github.classification) names the codes.
 SPEC_KINDS = ["data_product_type", "confidentiality", "consumer_type", "data_quality_integrity", "gxp_classification", "ai-act_tier", "security_integrity"]
@@ -258,19 +270,61 @@ class GitHub:
     def list_repos(self, pattern: str) -> list[dict]:
         return [r for r in self.all_pages(f"/orgs/{self.org}/repos", type="all") or [] if pattern in r["name"]]
 
+    def text(self, repo: str, path: str, ref: str) -> str | None:
+        """A file's text on a branch; None when it is not there (or is a folder). Held in memory only."""
+        blob = self.get(f"/repos/{self.org}/{repo}/contents/{path}", quiet404=True, ref=ref)
+        if not isinstance(blob, dict) or blob.get("type", "file") != "file" or not blob.get("content"):
+            return None
+        return base64.b64decode(blob["content"]).decode("utf-8", "ignore")
+
+    def read_spec(self, name: str, default: str) -> dict[str, list[dict]]:
+        """Classification, inputs and spec issues of one repository, and its data product name.
+
+        Everything comes from the default branch (where the teams work); main only when the default branch has no
+        nextdata/spec.py at all. Classification: the terms the spec links, then EDP_DESIGN in .nxd-params.json for
+        the kinds the spec does not link (repositories whose spec builds the product with edp.data_product()).
+        """
+        out: dict[str, list[dict]] = {"specs": [], "inputs": [], "spec_issues": [], "dp_name": []}
+        ref, spec = default, self.text(name, SPEC_PATH, default)
+        if spec is None and default != "main":
+            fallback = self.text(name, SPEC_PATH, "main")
+            if fallback is not None:
+                ref, spec = "main", fallback
+        params = spec_inputs.parse_params(self.text(name, spec_inputs.PARAMS_PATH, ref))
+        out["dp_name"] = [{"dp_name": params.dp_name or spec_inputs.literal_name(spec)}]
+        terms = spec_terms(spec or "")
+        out["specs"] += [{"repo_name": name, "ref": ref, "path": SPEC_PATH, "kind": k, "code": c, "term": t} for k, c, t in terms]
+        have = {k for k, _, _ in terms}
+        if params.design and len(have) < len(SPEC_KINDS):
+            fields = spec_inputs.design_fields(self.text(name, spec_inputs.DESIGN_RULES_PATH, ref))
+            for term in spec_inputs.design_terms(params.design, fields):
+                for k, c, t in spec_terms(term):
+                    if k not in have:
+                        have.add(k)
+                        out["specs"].append({"repo_name": name, "ref": ref, "path": spec_inputs.PARAMS_PATH, "kind": k, "code": c, "term": t})
+        if spec is None:
+            where = default if default == "main" else f"{default} or main"
+            out["spec_issues"].append({"repo": name, "ref": default, "file": SPEC_PATH, "line": None, "code": "SPEC_MISSING", "reason": f"no {SPEC_PATH} on {where}"})
+            return out
+
+        def module(mod: str) -> str | None:
+            return self.text(name, f"nextdata/{mod.replace('.', '/')}.py", ref)
+
+        inputs, issues = spec_inputs.scan_spec(spec, module, params.values)
+        out["inputs"] += [
+            {"consumer_repo": name, "producer_dp_name": i.producer, "port": i.port, "input_name": i.input_name, "resolved_how": i.how, "ref": ref, "line": i.line}
+            for i in inputs
+        ]
+        out["spec_issues"] += [{"repo": name, "ref": ref, "file": SPEC_PATH, "line": i.line, "code": "SPEC_UNPARSED", "reason": i.reason} for i in issues]
+        return out
+
     def collect_repo(self, listed: dict) -> dict[str, list[dict]]:
         name = listed["name"]
         r = self.get(f"/repos/{self.org}/{name}") or listed  # the org listing carries the same fields
-        out: dict[str, list[dict]] = {"repositories": [], "deployments": [], "specs": []}
-        out["repositories"].append({"repo_id": r.get("id"), "repo_name": name, "full_name": r.get("full_name"), "html_url": r.get("html_url"), "archived": r.get("archived")})
-        # The spec on the default branch (where the teams work), else on main.
-        for ref in dict.fromkeys([r.get("default_branch") or "main", "main"]):
-            blob = self.get(f"/repos/{self.org}/{name}/contents/{SPEC_PATH}", quiet404=True, ref=ref) or {}
-            text = base64.b64decode(blob.get("content") or "").decode("utf-8", "ignore")
-            terms = spec_terms(text)
-            if terms:
-                out["specs"] += [{"repo_name": name, "ref": ref, "path": SPEC_PATH, "kind": k, "code": c, "term": t} for k, c, t in terms]
-                break
+        out: dict[str, list[dict]] = {"repositories": [], "deployments": []}
+        spec = self.read_spec(name, r.get("default_branch") or "main")
+        out["repositories"].append({"repo_id": r.get("id"), "repo_name": name, "full_name": r.get("full_name"), "html_url": r.get("html_url"), "archived": r.get("archived"), "dp_name": spec.pop("dp_name")[0]["dp_name"]})
+        out.update(spec)
         for d in self.all_pages(f"/repos/{self.org}/{name}/deployments") or []:
             out["deployments"].append(
                 {
@@ -331,7 +385,45 @@ class GitHub:
                     found[name] = (m.group(1), f"code: {item['path']}")
         return found
 
-    def fetch(self, pattern: str, only: list[str] | None = None, workers: int = 4, login: str | None = None, progress: Callable[[], None] = lambda: None) -> FetchResult:
+    def access_requests(self, repo: str, folder: str) -> tuple[list[dict], list[dict]]:
+        """Team access requests: <folder>/<owner team>/<product>.yaml in the onboarding repository, default branch.
+
+        Only requesting_team, port and environments are read from each request. Returns (access rows, spec issues).
+        """
+        info = self.get(f"/repos/{self.org}/{repo}")
+        if not info:
+            return [], []
+        ref = info.get("default_branch") or "main"
+        tree = self.get(f"/repos/{self.org}/{repo}/git/trees/{ref}", recursive=1) or {}
+        if tree.get("truncated"):
+            self.issue(f"/repos/{self.org}/{repo}/git/trees/{ref}", "the file list is truncated; some access requests may be missing")
+        rows, issues = [], []
+        for entry in tree.get("tree") or []:
+            path = str(entry.get("path") or "")
+            parts = path.split("/")
+            if entry.get("type") != "blob" or len(parts) != 3 or parts[0] != folder or not parts[2].endswith((".yaml", ".yml")):
+                continue
+            team, product = parts[1], parts[2].rsplit(".", 1)[0]
+            text = self.text(repo, path, ref)
+            if text is None:
+                continue
+            try:
+                doc = yaml.safe_load(text) or {}
+            except yaml.YAMLError as exc:
+                mark = getattr(exc, "problem_mark", None)
+                issues.append({"repo": repo, "ref": ref, "file": path, "line": mark.line + 1 if mark else None, "code": "SPEC_UNPARSED", "reason": "the access request file is not valid YAML"})
+                continue
+            requests_ = doc.get("requests") if isinstance(doc, dict) else None
+            for req in requests_ or []:
+                if not isinstance(req, dict) or not req.get("requesting_team") or not req.get("port"):
+                    issues.append({"repo": repo, "ref": ref, "file": path, "line": None, "code": "SPEC_UNPARSED", "reason": "an access request without requesting_team or port"})
+                    continue
+                envs = req.get("environments")
+                envs = [str(e) for e in envs] if isinstance(envs, list) else [str(envs)] if envs else []
+                rows.append({"requesting_team": str(req["requesting_team"]), "product": f"edp-{team.lower()}-dp-{product}", "port": str(req["port"]), "environments": ";".join(envs), "file": path})
+        return rows, issues
+
+    def fetch(self, pattern: str, only: list[str] | None = None, workers: int = 4, login: str | None = None, progress: Callable[[], None] = lambda: None, access_repo: str | None = None, access_folder: str = "DP-TO-DP-ACCESS") -> FetchResult:
         t0 = time.time()
         login = login or self.check_connection()["login"]
         repos = self.list_repos(pattern)
@@ -352,8 +444,12 @@ class GitHub:
         urns = self.urn_lookup([r["name"] for r in repos])
         for row in tables["repositories"]:
             row["data_product_urn"], row["data_product_urn_source"] = urns.get(row["repo_name"], (None, None))
-        for t in ("repositories", "deployments", "deployment_statuses", "specs"):
-            tables[t].sort(key=lambda row, t=t: [str(row.get(c) or "") for c in TABLES[t][:3]])
+        if access_repo:
+            rows, issues = self.access_requests(access_repo, access_folder)
+            tables["access"] += rows
+            tables["spec_issues"] += issues
+        for t, n in (("repositories", 3), ("deployments", 3), ("deployment_statuses", 3), ("specs", 3), ("inputs", 4), ("spec_issues", 4), ("access", 4)):
+            tables[t].sort(key=lambda row, t=t, n=n: [str(row.get(c) if row.get(c) is not None else "") for c in TABLES[t][:n]])  # stable: specs keep file order
         tables["issues"] = list(self.issues)
         fetched_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         tables["fetch"] = [{"fetched_at": fetched_at, "org": self.org, "login": login, "repos": len(repos)}]

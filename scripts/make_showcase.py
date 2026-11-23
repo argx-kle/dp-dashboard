@@ -258,7 +258,7 @@ def generate() -> None:
             r["display_name"] = next(n for _, n, *_ in PRODUCTS if slug(n) == r["product"])
     _write(OUT / "crosswalk.csv", CROSSWALK_COLUMNS, xw)
     gh += [(f"edp-{team}-dp-{name}", name, kind, "", 100 + j) for j, (team, name, kind) in enumerate(GH_EXTRA)]
-    write_tables(_github(gh), OUT / "github")
+    write_tables(_github(gh) | _dependencies(), OUT / "github")
     (OUT / "slipping.txt").write_text("\n".join(slipping) + "\n", encoding="utf-8")
     print(f"wrote {OUT}: {len(rows)} products, {len(gates)} gate events, {len(deps)} deployments, {len(gh)} GitHub repositories")
 
@@ -309,6 +309,35 @@ def _github(products: list[tuple[str, str, str, str, int]]) -> dict[str, list[di
             d += timedelta(days=every)
     fetch = [{"fetched_at": f"{AS_OF.isoformat()}T06:00:00+00:00", "org": "example-org", "login": "showcase", "repos": len(repos)}]
     return {"repositories": repos, "deployments": deps, "deployment_statuses": sts, "issues": [], "fetch": fetch}
+
+
+# Dependencies (items 1.7, 1.8): every register input of a product with a repository is also declared in its spec,
+# and three cross-domain inputs only the specs know. One spec has an unfilled template placeholder; two teams have
+# access requests, one of them used by no spec (GRANT_WITHOUT_INPUT).
+SPEC_EXTRA = [("Patient Journey 360", "HCP HCO Master"), ("Omnichannel Engagement", "Patient Master"), ("Gross to Net", "Medical Claims")]
+SPEC_PLACEHOLDER = "Rebate Accruals"
+GRANTS = [("HCP", "Patient Master", "snowflake", "dev;val;prod"), ("rnd", "HCP HCO Master", "snowflake", "dev")]
+HOWS = ["literal", "imported", "constant", "helper", "env_default"]
+
+
+def _dependencies() -> dict[str, list[dict]]:
+    """inputs, spec_issues and access tables of `dp fetch-github` for the showcase."""
+    info = {name: (domain, kind, _mods(mods)) for domain, name, _, kind, _, mods in PRODUCTS}
+    by_slug = {slug(n): n for n in info}
+
+    def repo(name: str) -> str | None:
+        domain, kind, _ = info[name]
+        return None if kind in ("idea", "cancelled") else f"edp-{GH_TEAM[domain]}-dp-{slug(name).replace('-', '_')}"
+
+    pairs = [(name, by_slug[s]) for name, (_, _, m) in info.items() if "inputs" in m for s in m["inputs"].split(";")] + SPEC_EXTRA
+    inputs = []
+    for k, (consumer, producer) in enumerate(pairs):
+        if repo(consumer) is None or repo(producer) is None:
+            continue
+        inputs.append({"consumer_repo": repo(consumer), "producer_dp_name": f"dp-{GH_TEAM[info[producer][0]]}-{slug(producer)}", "port": "snowflake", "input_name": slug(producer).replace("-", "_"), "resolved_how": HOWS[k % len(HOWS)], "ref": "dev", "line": 20 + 3 * (k % 4)})
+    issues = [{"repo": repo(SPEC_PLACEHOLDER), "ref": "dev", "file": "nextdata/spec.py", "line": 31, "code": "SPEC_UNPARSED", "reason": "placeholder in the source: /data-product/<upstream-name>#/output/port/<port>"}]
+    access = [{"requesting_team": team, "product": repo(name), "port": port, "environments": envs, "file": f"DP-TO-DP-ACCESS/{GH_TEAM[info[name][0]]}/{slug(name).replace('-', '_')}.yaml"} for team, name, port, envs in GRANTS]
+    return {"inputs": sorted(inputs, key=lambda r: (r["consumer_repo"], r["producer_dp_name"])), "spec_issues": issues, "access": sorted(access, key=lambda r: (r["requesting_team"], r["product"]))}
 
 
 def _write(path: Path, cols: list[str], rows: list[dict]) -> None:

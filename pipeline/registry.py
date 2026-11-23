@@ -171,6 +171,8 @@ class PlatformConfig:
     github_prod_environments: list[str] = field(default_factory=list)
     github_environments: dict[str, str] = field(default_factory=dict)  # promotion path in order: environment -> label
     github_classification: list[ClassificationKind] = field(default_factory=list)  # spec terms, display order
+    github_access_repo: str | None = None  # the onboarding repository with the team access requests
+    github_access_folder: str = "DP-TO-DP-ACCESS"
 
     def env_index(self, env: str | None) -> int:
         return self.env_rank.index(env) if env in self.env_rank else len(self.env_rank)
@@ -206,6 +208,8 @@ def load_platform_config(registry_dir: Path = REGISTRY_DIR) -> PlatformConfig:
             ClassificationKind(kind=str(k), label=str(v["label"]), codes={str(c): (str(d[0]), str(d[1])) for c, d in (v.get("codes") or {}).items()})
             for k, v in (gh.get("classification") or {}).items()
         ],
+        github_access_repo=str(gh["access_repo"]) if gh.get("access_repo") else None,
+        github_access_folder=str(gh.get("access_folder") or "DP-TO-DP-ACCESS"),
     )
 
 

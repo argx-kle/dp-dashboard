@@ -4,6 +4,10 @@ One record per repository with every deployment and its outcome. A deployment's 
 status (success, failure or error); GitHub marks a superseded success inactive, and queued or in_progress say
 nothing yet, so those are ignored. A deployment with no terminal status is pending. Optional input: problems
 are warnings.
+
+Dependencies (added 2026-11-22): inputs.csv (the inputs each spec declares), spec_issues.csv (what could not be
+read) and access.csv (team access requests). An extract made before these files existed has none of them; that is
+a GH_FETCH warning, so a missing map is never mistaken for a product without dependencies.
 """
 
 from __future__ import annotations
@@ -41,6 +45,37 @@ class GithubRepo:
     urn: str | None = None
     deployments: list[GhDeployment] = field(default_factory=list)
     classification: dict[str, str] = field(default_factory=dict)  # kind -> code, from the spec (specs.csv)
+    dp_name: str | None = None  # the data product name (EDP_DP_NAME), which other specs use to name it
+
+
+@dataclass
+class GhInput:
+    consumer: str  # repository
+    producer: str  # data product name, as the spec writes it
+    port: str
+    input_name: str | None
+    how: str
+    ref: str
+    line: int | None
+
+
+@dataclass
+class GhSpecIssue:
+    repo: str
+    ref: str
+    file: str
+    line: int | None
+    code: str  # SPEC_UNPARSED | SPEC_MISSING
+    reason: str
+
+
+@dataclass
+class GhGrant:
+    team: str  # the requesting team, as the request writes it
+    product: str  # repository of the product the team may read
+    port: str
+    environments: list[str]
+    file: str
 
 
 @dataclass
@@ -48,6 +83,11 @@ class GithubRun:
     fetched_at: datetime
     org: str | None
     repos: dict[str, GithubRepo]
+    inputs: list[GhInput] = field(default_factory=list)
+    spec_issues: list[GhSpecIssue] = field(default_factory=list)
+    grants: list[GhGrant] = field(default_factory=list)
+    has_inputs: bool = False  # inputs.csv is in the extract
+    has_access: bool = False  # access.csv is in the extract
 
 
 def _rows(path: Path) -> list[dict[str, str]]:
@@ -64,6 +104,13 @@ def _time(value: str) -> datetime | None:
     return (t if t.tzinfo else t.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
 
 
+def _int(value: str) -> int | None:
+    try:
+        return int((value or "").strip())
+    except ValueError:
+        return None
+
+
 def read_github(folder: Path) -> tuple[GithubRun | None, list[DQItem]]:
     repo_file = folder / "repositories.csv"
     if not repo_file.is_file():
@@ -74,7 +121,7 @@ def read_github(folder: Path) -> tuple[GithubRun | None, list[DQItem]]:
         for r in _rows(repo_file):
             name = r.get("repo_name", "").strip()
             if name:
-                repos[name] = GithubRepo(name=name, url=r.get("html_url") or None, archived=r.get("archived", "").lower() == "true", urn=(r.get("data_product_urn") or "").strip() or None)
+                repos[name] = GithubRepo(name=name, url=r.get("html_url") or None, archived=r.get("archived", "").lower() == "true", urn=(r.get("data_product_urn") or "").strip() or None, dp_name=(r.get("dp_name") or "").strip() or None)
 
         statuses: dict[str, list[tuple[datetime, str]]] = {}
         if (folder / "deployment_statuses.csv").is_file():
@@ -90,6 +137,26 @@ def read_github(folder: Path) -> tuple[GithubRun | None, list[DQItem]]:
                 kind, code = r.get("kind", "").strip(), r.get("code", "").strip()
                 if repo is not None and kind and code:
                     repo.classification.setdefault(kind, code)
+
+        inputs, spec_issues, grants = [], [], []
+        has_inputs, has_access = (folder / "inputs.csv").is_file(), (folder / "access.csv").is_file()
+        if has_inputs:
+            for r in _rows(folder / "inputs.csv"):
+                consumer, producer, port = r.get("consumer_repo", "").strip(), r.get("producer_dp_name", "").strip(), r.get("port", "").strip()
+                if consumer and producer and port:
+                    inputs.append(GhInput(consumer, producer, port, r.get("input_name", "").strip() or None, r.get("resolved_how", "").strip(), r.get("ref", "").strip(), _int(r.get("line", ""))))
+        if (folder / "spec_issues.csv").is_file():
+            for r in _rows(folder / "spec_issues.csv"):
+                if r.get("repo", "").strip():
+                    spec_issues.append(GhSpecIssue(r["repo"].strip(), r.get("ref", "").strip(), r.get("file", "").strip(), _int(r.get("line", "")), r.get("code", "").strip() or "SPEC_UNPARSED", r.get("reason", "").strip()))
+        if has_access:
+            for r in _rows(folder / "access.csv"):
+                team, product, port = r.get("requesting_team", "").strip(), r.get("product", "").strip(), r.get("port", "").strip()
+                if team and product and port:
+                    envs = [e.strip() for e in r.get("environments", "").replace(",", ";").split(";") if e.strip()]
+                    grants.append(GhGrant(team, product, port, envs, r.get("file", "").strip()))
+        if repos and not has_inputs:
+            issues.append(DQItem("warning", "GH_FETCH", "The GitHub extract has no inputs.csv (it was made before specs were read for dependencies), so no spec dependencies are shown; run `dp fetch-github`", file="github/inputs.csv"))
 
         bad = 0
         if (folder / "deployments.csv").is_file():
@@ -122,4 +189,4 @@ def read_github(folder: Path) -> tuple[GithubRun | None, list[DQItem]]:
                     issues.append(DQItem("warning", "GH_FETCH", f"GitHub request unavailable when the extract ran: {r.get('request', '')}: {r.get('detail', '')}", file="github/issues.csv"))
     except Exception as exc:  # noqa: BLE001 - an unreadable optional file is a warning
         return None, [DQItem("warning", "UNREADABLE", f"The GitHub extract could not be read: {exc}", file="github/")]
-    return GithubRun(fetched_at=fetched_at, org=org, repos=repos), issues
+    return GithubRun(fetched_at=fetched_at, org=org, repos=repos, inputs=inputs, spec_issues=spec_issues, grants=grants, has_inputs=has_inputs, has_access=has_access), issues

@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 # ---------------------------------------------------------------------------
 # Inbox contract
@@ -23,7 +23,7 @@ G5_PATHS = ["scope change", "bug fix"]
 
 @dataclass
 class DQItem:
-    severity: Literal["blocker", "warning"]
+    severity: Literal["blocker", "warning", "info"]
     rule: str
     message: str
     urn: str | None = None
@@ -493,12 +493,35 @@ class QuarterView(_Model):
 
 
 class DataQualityItem(_Model):
-    severity: Literal["blocker", "warning"]
+    severity: Literal["blocker", "warning", "info"]
     rule: str
     message: str
     urn: str | None = None
     file: str | None = None
     row: int | None = None
+
+
+class LinkPath(_Model):
+    from_: str | None = Field(default=None, alias="from")
+    to: str | None = None
+
+
+class Link(_Model):
+    from_: str = Field(alias="from")
+    to: str
+    port: str | None = None
+    source: Literal["spec", "grant", "register"]
+    crossDomain: bool | None
+    fromDomain: str | None = None
+    toDomain: str | None = None
+    onPath: LinkPath | None = None
+
+
+class Grant(_Model):
+    team: str
+    product: str
+    port: str
+    environments: list[str]
 
 
 class Snapshot(_Model):
@@ -522,7 +545,9 @@ class Snapshot(_Model):
     weekly: list[WeeklyPoint] | None = None
     quarters: list[QuarterView] | None = None
     delivery: Delivery | None = None
+    links: list[Link] | None = None
+    grants: list[Grant] | None = None
 
 
 # Fields that stay in the JSON even when null (required + nullable in the schema).
-NULLABLE_REQUIRED = {MetricValue: ("value",), TrendPoint: ("target",), HealthItem: ("pace", "expected", "target")}  # tuples: a fixed key order in the JSON
+NULLABLE_REQUIRED = {MetricValue: ("value",), TrendPoint: ("target",), HealthItem: ("pace", "expected", "target"), Link: ("crossDomain",)}  # tuples: a fixed key order in the JSON

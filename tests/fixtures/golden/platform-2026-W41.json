@@ -8699,5 +8699,23 @@
         }
       ]
     }
+  ],
+  "links": [
+    {
+      "from": "nxd:dp-ops-crmsys",
+      "to": "nxd:dp-hcp-hcp-master",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp"
+    },
+    {
+      "from": "nxd:dp-ops-crmsys",
+      "to": "nxd:dp-patient-journey-insights",
+      "source": "register",
+      "crossDomain": true,
+      "fromDomain": "hcp",
+      "toDomain": "patient"
+    }
   ]
 }

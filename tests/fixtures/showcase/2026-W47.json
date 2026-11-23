@@ -14102,6 +14102,13 @@
     },
     {
       "severity": "warning",
+      "rule": "SPEC_UNPARSED",
+      "message": "edp-ops-dp-rebate_accruals (dev) nextdata/spec.py:31: placeholder in the source: /data-product/<upstream-name>#/output/port/<port>. This dependency is not on the interaction map.",
+      "urn": "urn:dp:com:rebate-accruals",
+      "file": "github/spec_issues.csv"
+    },
+    {
+      "severity": "warning",
       "rule": "ND_STATUS",
       "message": "Live in the register, but NextData shows no running production deployment (Started in dev)",
       "urn": "urn:dp:tq:cold-chain-monitoring",
@@ -14162,6 +14169,13 @@
       "urn": "urn:dp:ga:workforce-planning",
       "file": "products.csv",
       "row": 60
+    },
+    {
+      "severity": "info",
+      "rule": "GRANT_WITHOUT_INPUT",
+      "message": "Team rnd may read edp-hcp-dp-hcp_hco_master (port snowflake; dev), but no nextdata/spec.py of a rnd repository declares it as an input",
+      "urn": "urn:dp:com:hcp-hco-master",
+      "file": "github/access.csv"
     }
   ],
   "reporting": [
@@ -28774,5 +28788,616 @@
         ]
       }
     }
-  }
+  },
+  "links": [
+    {
+      "from": "edp-claims-dp-medical_claims",
+      "to": "edp-claims-dp-payer_performance",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "market-access",
+      "toDomain": "market-access",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-v"
+      }
+    },
+    {
+      "from": "edp-claims-dp-medical_claims",
+      "to": "edp-ops-dp-gross_to_net",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": true,
+      "fromDomain": "market-access",
+      "toDomain": "revenue-vials",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-claims-dp-payer_master",
+      "to": "edp-claims-dp-medical_claims",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "market-access",
+      "toDomain": "market-access",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-claims-dp-payer_master",
+      "to": "edp-claims-dp-payer_performance",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "market-access",
+      "toDomain": "market-access",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-v"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-call_interaction",
+      "to": "edp-hcp-dp-hcp_targeting",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-call_interaction",
+      "to": "edp-hcp-dp-omnichannel_engagement",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-hcp_hco_master",
+      "to": "edp-hcp-dp-call_interaction",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-hcp_hco_master",
+      "to": "edp-hcp-dp-hcp_targeting",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-hcp_hco_master",
+      "to": "edp-hcp-dp-media_interaction",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-hcp_hco_master",
+      "to": "edp-hcp-dp-survey_interaction",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-hcp_hco_master",
+      "to": "edp-hcp-dp-territory_and_alignment",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-hcp_hco_master",
+      "to": "edp-patient-dp-patient_journey_360",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": true,
+      "fromDomain": "hcp",
+      "toDomain": "patient",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-media_interaction",
+      "to": "edp-hcp-dp-omnichannel_engagement",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-medaff-dp-medical_inquiries",
+      "to": "edp-medaff-dp-field_medical_insights",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "medical-affairs",
+      "toDomain": "medical-affairs",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-ops-dp-vials_sold",
+      "to": "edp-ops-dp-gross_to_net",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "revenue-vials",
+      "toDomain": "revenue-vials",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-ops-dp-vials_sold",
+      "to": "edp-ops-dp-rebate_accruals",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "revenue-vials",
+      "toDomain": "revenue-vials",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-d"
+      }
+    },
+    {
+      "from": "edp-patient-dp-patient_master",
+      "to": "edp-hcp-dp-omnichannel_engagement",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": true,
+      "fromDomain": "patient",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-patient-dp-patient_master",
+      "to": "edp-patient-dp-patient_journey_360",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "patient",
+      "toDomain": "patient",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-patient-dp-patient_master",
+      "to": "edp-patient-dp-patient_program_enrollment",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "patient",
+      "toDomain": "patient",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-patient-dp-patient_master",
+      "to": "edp-patient-dp-patient_support_calls",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "patient",
+      "toDomain": "patient",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-patient-dp-patient_master",
+      "to": "edp-patient-dp-patient_treatment_adherence",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "patient",
+      "toDomain": "patient",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-patient-dp-patient_program_enrollment",
+      "to": "edp-patient-dp-patient_treatment_adherence",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "patient",
+      "toDomain": "patient",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-rnd-dp-clinical_trial_enrollment",
+      "to": "edp-rnd-dp-site_performance",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "r-and-d",
+      "toDomain": "r-and-d",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-techops-dp-batch_genealogy",
+      "to": "edp-techops-dp-cold_chain_monitoring",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "techops",
+      "toDomain": "techops",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-techops-dp-batch_genealogy",
+      "to": "edp-techops-dp-lot_release_cycle_time",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "techops",
+      "toDomain": "techops",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-claims-dp-medical_claims",
+      "to": "edp-claims-dp-payer_performance",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "market-access",
+      "toDomain": "market-access",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-v"
+      }
+    },
+    {
+      "from": "edp-claims-dp-payer_master",
+      "to": "edp-claims-dp-medical_claims",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "market-access",
+      "toDomain": "market-access",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-claims-dp-payer_master",
+      "to": "edp-claims-dp-payer_performance",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "market-access",
+      "toDomain": "market-access",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-v"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-call_interaction",
+      "to": "edp-hcp-dp-hcp_targeting",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-call_interaction",
+      "to": "edp-hcp-dp-omnichannel_engagement",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-hcp_hco_master",
+      "to": "edp-hcp-dp-call_interaction",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-hcp_hco_master",
+      "to": "edp-hcp-dp-hcp_targeting",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-hcp_hco_master",
+      "to": "edp-hcp-dp-media_interaction",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-hcp_hco_master",
+      "to": "edp-hcp-dp-survey_interaction",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-hcp_hco_master",
+      "to": "edp-hcp-dp-territory_and_alignment",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-media_interaction",
+      "to": "edp-hcp-dp-omnichannel_engagement",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-medaff-dp-medical_inquiries",
+      "to": "edp-medaff-dp-field_medical_insights",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "medical-affairs",
+      "toDomain": "medical-affairs",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-ops-dp-vials_sold",
+      "to": "edp-ops-dp-gross_to_net",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "revenue-vials",
+      "toDomain": "revenue-vials",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-ops-dp-vials_sold",
+      "to": "edp-ops-dp-rebate_accruals",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "revenue-vials",
+      "toDomain": "revenue-vials",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-d"
+      }
+    },
+    {
+      "from": "edp-patient-dp-patient_master",
+      "to": "edp-patient-dp-patient_journey_360",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "patient",
+      "toDomain": "patient",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-patient-dp-patient_master",
+      "to": "edp-patient-dp-patient_program_enrollment",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "patient",
+      "toDomain": "patient",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-patient-dp-patient_master",
+      "to": "edp-patient-dp-patient_support_calls",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "patient",
+      "toDomain": "patient",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-patient-dp-patient_master",
+      "to": "edp-patient-dp-patient_treatment_adherence",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "patient",
+      "toDomain": "patient",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-patient-dp-patient_program_enrollment",
+      "to": "edp-patient-dp-patient_treatment_adherence",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "patient",
+      "toDomain": "patient",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-rnd-dp-clinical_trial_enrollment",
+      "to": "edp-rnd-dp-site_performance",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "r-and-d",
+      "toDomain": "r-and-d",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-techops-dp-batch_genealogy",
+      "to": "edp-techops-dp-cold_chain_monitoring",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "techops",
+      "toDomain": "techops",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-techops-dp-batch_genealogy",
+      "to": "edp-techops-dp-lot_release_cycle_time",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "techops",
+      "toDomain": "techops",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    }
+  ],
+  "grants": [
+    {
+      "team": "rnd",
+      "product": "edp-hcp-dp-hcp_hco_master",
+      "port": "snowflake",
+      "environments": [
+        "dev"
+      ]
+    },
+    {
+      "team": "HCP",
+      "product": "edp-patient-dp-patient_master",
+      "port": "snowflake",
+      "environments": [
+        "dev",
+        "val",
+        "prod"
+      ]
+    }
+  ]
 }

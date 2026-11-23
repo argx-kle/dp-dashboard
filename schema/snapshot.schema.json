@@ -64,6 +64,16 @@
     "delivery": {
       "$ref": "#/definitions/Delivery",
       "description": "Every data product repository in the GitHub extract and how it deploys, whether or not it is in the register. Present when the inbox has a GitHub extract. Added 2026-11-02."
+    },
+    "links": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/Link" },
+      "description": "Dependencies between data products, producer to consumer: the inputs each repository's nextdata/spec.py declares (source spec) and the register's input_products (source register). One entry per producer, consumer, port and source. Added 2026-11-22 (items 1.7, 1.8)."
+    },
+    "grants": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/Grant" },
+      "description": "Team access requests to a product's output port (onboarding repository, DP-TO-DP-ACCESS). Present when the GitHub extract has access.csv. Added 2026-11-22 (item 1.7)."
     }
   },
   "definitions": {
@@ -640,13 +650,51 @@
         "products": { "type": "array", "items": { "$ref": "#/definitions/QuarterProduct" }, "description": "Products with a gate passed by the quarter end, from their gate history" }
       }
     },
+    "LinkPath": {
+      "title": "LinkPath",
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The furthest step of the promotion path (an environment id of DeliveryEnv) each end's repository reached with a successful deployment, as of the as-of date. Absent for an end without a repository.",
+      "properties": {
+        "from": { "type": "string" },
+        "to": { "type": "string" }
+      }
+    },
+    "Link": {
+      "title": "Link",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "source", "crossDomain"],
+      "properties": {
+        "from": { "type": "string", "description": "The producer: a repository name (DeliveryRepo.name) when one is known, else a register URN, else the data product name as the spec writes it (SPEC_INPUT_UNKNOWN)" },
+        "to": { "type": "string", "description": "The consumer: a repository name when one is known, else a register URN" },
+        "port": { "type": "string", "description": "The producer's output port the consumer reads (spec links only)" },
+        "source": { "type": "string", "enum": ["spec", "grant", "register"], "description": "spec: nextdata/spec.py inputs; register: the register's input_products; grant: reserved for a product-to-product access grant (today's grants name a team, so they are in grants[] and no link has this source)" },
+        "crossDomain": { "type": ["boolean", "null"], "description": "Producer and consumer are in different business domains; null when either domain is unknown" },
+        "fromDomain": { "type": "string", "description": "Domain id of the producer, when known (not Unknown)" },
+        "toDomain": { "type": "string", "description": "Domain id of the consumer, when known (not Unknown)" },
+        "onPath": { "$ref": "#/definitions/LinkPath" }
+      }
+    },
+    "Grant": {
+      "title": "Grant",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["team", "product", "port", "environments"],
+      "properties": {
+        "team": { "type": "string", "description": "The requesting EDP team, as the request writes it" },
+        "product": { "type": "string", "description": "Repository name of the product whose port the team may read" },
+        "port": { "type": "string" },
+        "environments": { "type": "array", "items": { "type": "string" }, "description": "dev, val, prod" }
+      }
+    },
     "DataQualityItem": {
       "title": "DataQualityItem",
       "type": "object",
       "additionalProperties": false,
       "required": ["severity", "rule", "message"],
       "properties": {
-        "severity": { "type": "string", "enum": ["blocker", "warning"] },
+        "severity": { "type": "string", "enum": ["blocker", "warning", "info"], "description": "info added 2026-11-22: a finding to know about that needs no action this week (GRANT_WITHOUT_INPUT)" },
         "rule": { "type": "string" },
         "message": { "type": "string" },
         "urn": { "type": "string" },

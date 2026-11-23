@@ -1,0 +1,3 @@
+﻿requesting_team,product,port,environments,file
+HCP,edp-patient-dp-patient_master,snowflake,dev;val;prod,DP-TO-DP-ACCESS/patient/patient_master.yaml
+rnd,edp-hcp-dp-hcp_hco_master,snowflake,dev,DP-TO-DP-ACCESS/hcp/hcp_hco_master.yaml

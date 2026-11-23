@@ -192,7 +192,9 @@ def test_at_del_12_onboarding(delivery):
 def test_at_del_13_classification_from_the_spec(delivery):
     assert _repo(delivery, "edp-ops-dp-crmsys")["classification"] == {"data_product_type": "DPT1", "confidentiality": "C3", "consumer_type": "CT3"}
     assert _repo(delivery, "edp-patient-dp-journey_insights")["classification"] == {"data_product_type": "DPT3", "confidentiality": "C4"}
-    assert "classification" not in _repo(delivery, "edp-ops-dp-legacy_cube")  # no spec read
+    assert "classification" not in _repo(delivery, "edp-ops-dp-legacy_cube")  # its spec links no term, no EDP_DESIGN
+    # EDP_DESIGN in .nxd-params.json (item 1.8): the template's spec on its default branch links no term
+    assert _repo(delivery, "edp-nxd-dp-template")["classification"]["data_product_type"] == "DPT2"
     kinds = {k["kind"]: k for k in delivery["classification"]}
     assert list(kinds)[:2] == ["data_product_type", "confidentiality"]
     assert [(c["code"], c["label"]) for c in kinds["data_product_type"]["codes"]] == [("DPT1", "Source-aligned"), ("DPT2", "Aggregated"), ("DPT3", "Consumer-aligned")]

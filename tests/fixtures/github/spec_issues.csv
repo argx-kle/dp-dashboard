@@ -1,0 +1,4 @@
+﻿repo,ref,file,line,code,reason
+edp-claims-dp-rx_claims,main,nextdata/spec.py,12,SPEC_UNPARSED,placeholder in the source: /data-product/<upstream-name>#/output/port/<port>
+edp-github-repo-onboarding,main,DP-TO-DP-ACCESS/patient/pj_app.yaml,4,SPEC_UNPARSED,the access request file is not valid YAML
+edp-patient-dp-crmsys,main,nextdata/spec.py,,SPEC_MISSING,no nextdata/spec.py on main

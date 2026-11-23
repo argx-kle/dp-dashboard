@@ -10,7 +10,7 @@ from typing import Any
 from jsonschema import Draft7Validator
 
 from pipeline import SCHEMA_PATH
-from pipeline.contracts import NULLABLE_REQUIRED, DQItem, HealthItem, MetricValue, Snapshot, TrendPoint
+from pipeline.contracts import NULLABLE_REQUIRED, DQItem, HealthItem, Link, MetricValue, Snapshot, TrendPoint
 
 
 @lru_cache(maxsize=1)
@@ -29,7 +29,7 @@ def _strip_none(obj: Any) -> Any:
 
 def to_json_dict(snapshot: Snapshot) -> dict:
     """Snapshot -> plain dict matching the schema: optional nulls dropped, required nulls kept."""
-    data = _strip_none(snapshot.model_dump())
+    data = _strip_none(snapshot.model_dump(by_alias=True))
     for m in data["metrics"]:
         for k in NULLABLE_REQUIRED[MetricValue]:
             m.setdefault(k, None)
@@ -39,6 +39,10 @@ def to_json_dict(snapshot: Snapshot) -> dict:
     for h in data.get("health") or []:
         for k in NULLABLE_REQUIRED[HealthItem]:
             h.setdefault(k, None)
+    order = [f.alias or k for k, f in Link.model_fields.items()]
+    data_links = data.get("links")
+    if data_links:  # crossDomain stays in its place when null
+        data["links"] = [{k: link.get(k) for k in order if k in link or k in NULLABLE_REQUIRED[Link]} for link in data_links]
     for q in data.get("quarters") or []:
         for m in q["metrics"]:
             for k in NULLABLE_REQUIRED[MetricValue]:

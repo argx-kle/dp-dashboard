@@ -1,0 +1,5 @@
+# Made-up access requests to dp-ops-crmsys.
+requests:
+  - requesting_team: HCP
+    port: snowflake
+    environments: [dev, val, prod]

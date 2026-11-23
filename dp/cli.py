@@ -114,14 +114,17 @@ def fetch_github(inbox: Path, check_only: bool, repos: tuple[str, ...], workers:
         if check_only:
             return
         click.echo("Reading repositories and deployments", nl=False)
-        result = gh.fetch(cfg.github_repo_pattern, only=list(repos) or None, workers=workers, login=conn["login"], progress=lambda: click.echo(".", nl=False))
+        result = gh.fetch(
+            cfg.github_repo_pattern, only=list(repos) or None, workers=workers, login=conn["login"], progress=lambda: click.echo(".", nl=False),
+            access_repo=cfg.github_access_repo, access_folder=cfg.github_access_folder,
+        )
     except FetchError as exc:
         click.echo(f"\nNot fetched: {exc}")
         sys.exit(1)
     folder = inbox / "github"
     write_tables(result.tables, folder)
     click.echo(f"\nDone in {result.seconds:.0f}s -> {folder} (REST rate limit left {result.rate_remaining})")
-    for t in ("repositories", "deployments", "deployment_statuses", "specs"):
+    for t in ("repositories", "deployments", "deployment_statuses", "specs", "inputs", "spec_issues", "access"):
         click.echo(f"  {t:<22}{len(result.tables[t]):>6} rows")
     if result.issues:
         click.echo(f"{len(result.issues)} requests were unavailable; see {folder / 'issues.csv'} (affected values are blank)")

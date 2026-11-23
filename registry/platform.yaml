@@ -76,6 +76,11 @@ github:
     iac-apply-d: Dev
     iac-apply-v: Validation
     iac-apply-p: Production
+  # Team access requests to other products' output ports (dp fetch-github, github/access.csv):
+  # <access_folder>/<owner team>/<product>.yaml in this repository, default branch. Only requesting_team, port and
+  # environments are read.
+  access_repo: edp-github-repo-onboarding
+  access_folder: DP-TO-DP-ACCESS
   # Data control framework classification, read from each repository's nextdata/spec.py (dp fetch-github,
   # github/specs.csv). Names and definitions from the framework glossary (edp-gov-dp-data_control_framework,
   # nextdata/glossary.yaml). The code decides: specs spell some terms differently (aggregate / aggregated).

@@ -1,0 +1,11 @@
+repo_name,default_branch
+edp-ops-dp-crmsys,dev
+edp-hcp-dp-hcp_master,dev
+edp-patient-dp-journey_insights,main
+edp-claims-dp-rx_claims,main
+edp-ops-dp-legacy_cube,dev
+edp-patient-dp-pj_app,main
+edp-patient-dp-crmsys,main
+edp-ops-dp-orphan_feed,main
+edp-nxd-dp-template,dev
+edp-hcp-dp-survey_test,dev

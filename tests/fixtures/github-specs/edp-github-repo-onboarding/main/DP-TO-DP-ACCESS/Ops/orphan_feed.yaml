@@ -1,0 +1,4 @@
+requests:
+  - requesting_team: claims
+    port: snowflake
+    environments: [dev]

@@ -2939,6 +2939,12 @@
     },
     {
       "severity": "warning",
+      "rule": "SPEC_INPUT_UNKNOWN",
+      "message": "edp-ops-dp-orphan_feed reads dp-ops-ghost-feed (port files; main nextdata/spec.py:4), which matches no repository of the GitHub extract; the link shows the name as written",
+      "file": "github/inputs.csv"
+    },
+    {
+      "severity": "warning",
       "rule": "GH_DUPLICATE",
       "message": "Repository edp-patient-dp-crmsys also matches this product, which uses edp-ops-dp-crmsys; its deployments are not counted",
       "urn": "nxd:dp-ops-crmsys",
@@ -2955,6 +2961,25 @@
       "rule": "GH_NO_DOMAIN",
       "message": "1 counted ops repository matches no domain rule; it shows under Unknown (set a domain in the crosswalk, source github, or in registry/product-domains.yaml): edp-ops-dp-orphan_feed",
       "file": "github/repositories.csv"
+    },
+    {
+      "severity": "warning",
+      "rule": "SPEC_MISSING",
+      "message": "1 counted patient repository has no nextdata/spec.py on the default branch or main, so its inputs are not known: edp-patient-dp-crmsys",
+      "file": "github/spec_issues.csv"
+    },
+    {
+      "severity": "warning",
+      "rule": "SPEC_UNPARSED",
+      "message": "edp-claims-dp-rx_claims (main) nextdata/spec.py:12: placeholder in the source: /data-product/<upstream-name>#/output/port/<port>. This dependency is not on the interaction map.",
+      "urn": "nxd:dp-claims-rx-claims",
+      "file": "github/spec_issues.csv"
+    },
+    {
+      "severity": "warning",
+      "rule": "SPEC_UNPARSED",
+      "message": "edp-github-repo-onboarding (main) DP-TO-DP-ACCESS/patient/pj_app.yaml:4: the access request file is not valid YAML. This dependency is not on the interaction map.",
+      "file": "github/spec_issues.csv"
     },
     {
       "severity": "warning",
@@ -3029,6 +3054,12 @@
       "urn": "nxd:hubservice-nxd",
       "file": "products.csv",
       "row": 5
+    },
+    {
+      "severity": "info",
+      "rule": "GRANT_WITHOUT_INPUT",
+      "message": "Team claims may read edp-ops-dp-orphan_feed (port snowflake; dev), but no nextdata/spec.py of a claims repository declares it as an input",
+      "file": "github/access.csv"
     }
   ],
   "reporting": [
@@ -9407,7 +9438,14 @@
         ],
         "failingNow": [
           "iac-apply-d"
-        ]
+        ],
+        "classification": {
+          "data_product_type": "DPT2",
+          "consumer_type": "CT1",
+          "confidentiality": "C2",
+          "gxp_classification": "GxP1",
+          "ai-act_tier": "AIA1"
+        }
       },
       {
         "name": "edp-ops-dp-crmsys",
@@ -10796,5 +10834,145 @@
         ]
       }
     }
-  }
+  },
+  "links": [
+    {
+      "from": "dp-ops-ghost-feed",
+      "to": "edp-ops-dp-orphan_feed",
+      "port": "files",
+      "source": "spec",
+      "crossDomain": null,
+      "onPath": {
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-hcp_master",
+      "to": "edp-hcp-dp-survey_test",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-v"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-hcp_master",
+      "to": "edp-patient-dp-journey_insights",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": true,
+      "fromDomain": "hcp",
+      "toDomain": "patient",
+      "onPath": {
+        "from": "iac-apply-v",
+        "to": "iac-apply-d"
+      }
+    },
+    {
+      "from": "edp-ops-dp-crmsys",
+      "to": "edp-hcp-dp-hcp_master",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-v"
+      }
+    },
+    {
+      "from": "edp-ops-dp-crmsys",
+      "to": "edp-ops-dp-legacy_cube",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": true,
+      "fromDomain": "hcp",
+      "toDomain": "revenue-vials",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-ops-dp-legacy_cube",
+      "to": "edp-claims-dp-rx_claims",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": true,
+      "fromDomain": "revenue-vials",
+      "toDomain": "market-access",
+      "onPath": {
+        "from": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-patient-dp-journey_insights",
+      "to": "edp-patient-dp-pj_app",
+      "port": "api",
+      "source": "spec",
+      "crossDomain": null,
+      "fromDomain": "patient",
+      "onPath": {
+        "from": "iac-apply-d"
+      }
+    },
+    {
+      "from": "edp-ops-dp-crmsys",
+      "to": "edp-hcp-dp-hcp_master",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-v"
+      }
+    },
+    {
+      "from": "edp-ops-dp-crmsys",
+      "to": "edp-patient-dp-journey_insights",
+      "source": "register",
+      "crossDomain": true,
+      "fromDomain": "hcp",
+      "toDomain": "patient",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-d"
+      }
+    }
+  ],
+  "grants": [
+    {
+      "team": "Patient",
+      "product": "edp-hcp-dp-hcp_master",
+      "port": "snowflake",
+      "environments": [
+        "dev",
+        "val",
+        "prod"
+      ]
+    },
+    {
+      "team": "HCP",
+      "product": "edp-ops-dp-crmsys",
+      "port": "snowflake",
+      "environments": [
+        "dev",
+        "val",
+        "prod"
+      ]
+    },
+    {
+      "team": "claims",
+      "product": "edp-ops-dp-orphan_feed",
+      "port": "snowflake",
+      "environments": [
+        "dev"
+      ]
+    }
+  ]
 }

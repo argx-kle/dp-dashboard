@@ -54,6 +54,14 @@ export interface Snapshot {
    */
   quarters?: QuarterView[];
   delivery?: Delivery;
+  /**
+   * Dependencies between data products, producer to consumer: the inputs each repository's nextdata/spec.py declares (source spec) and the register's input_products (source register). One entry per producer, consumer, port and source. Added 2026-11-22 (items 1.7, 1.8).
+   */
+  links?: Link[];
+  /**
+   * Team access requests to a product's output port (onboarding repository, DP-TO-DP-ACCESS). Present when the GitHub extract has access.csv. Added 2026-11-22 (item 1.7).
+   */
+  grants?: Grant[];
 }
 export interface SignOff {
   status: "draft" | "approved";
@@ -346,7 +354,10 @@ export interface TrendPoint {
   target: number | null;
 }
 export interface DataQualityItem {
-  severity: "blocker" | "warning";
+  /**
+   * info added 2026-11-22: a finding to know about that needs no action this week (GRANT_WITHOUT_INPUT)
+   */
+  severity: "blocker" | "warning" | "info";
   rule: string;
   message: string;
   urn?: string;
@@ -728,4 +739,57 @@ export interface DeliveryScope {
    */
   weekly: DeliveryWeek[];
   teams: DeliveryTeam[];
+}
+export interface Link {
+  /**
+   * The producer: a repository name (DeliveryRepo.name) when one is known, else a register URN, else the data product name as the spec writes it (SPEC_INPUT_UNKNOWN)
+   */
+  from: string;
+  /**
+   * The consumer: a repository name when one is known, else a register URN
+   */
+  to: string;
+  /**
+   * The producer's output port the consumer reads (spec links only)
+   */
+  port?: string;
+  /**
+   * spec: nextdata/spec.py inputs; register: the register's input_products; grant: reserved for a product-to-product access grant (today's grants name a team, so they are in grants[] and no link has this source)
+   */
+  source: "spec" | "grant" | "register";
+  /**
+   * Producer and consumer are in different business domains; null when either domain is unknown
+   */
+  crossDomain: boolean | null;
+  /**
+   * Domain id of the producer, when known (not Unknown)
+   */
+  fromDomain?: string;
+  /**
+   * Domain id of the consumer, when known (not Unknown)
+   */
+  toDomain?: string;
+  onPath?: LinkPath;
+}
+/**
+ * The furthest step of the promotion path (an environment id of DeliveryEnv) each end's repository reached with a successful deployment, as of the as-of date. Absent for an end without a repository.
+ */
+export interface LinkPath {
+  from?: string;
+  to?: string;
+}
+export interface Grant {
+  /**
+   * The requesting EDP team, as the request writes it
+   */
+  team: string;
+  /**
+   * Repository name of the product whose port the team may read
+   */
+  product: string;
+  port: string;
+  /**
+   * dev, val, prod
+   */
+  environments: string[];
 }

@@ -58,6 +58,7 @@ from pipeline.github import (
 )
 from pipeline.health import compute_health
 from pipeline.inject import inject_file
+from pipeline.links import compute_links, dependency_checks
 from pipeline.metrics.registry_runner import compute_metrics
 from pipeline.platform import PlatformSources, Resolution, load_platform, platform_checks, resolve
 from pipeline.readers.register import read_register
@@ -160,6 +161,7 @@ def run_check(inbox_dir: Path, as_of: date, regs: Registries | None = None) -> t
             for pc in ctx.products:
                 pc.github = match.by_urn.get(pc.urn)
             issues.extend(run_github_checks(ctx, match, github.run, as_of))
+            issues.extend(dependency_checks(github.run, match))
     else:
         issues.extend(run_checks(inbox, as_of, regs.screening, None))
     issues = _dedupe(issues)
@@ -174,7 +176,7 @@ def _dedupe(issues: list[DQItem]) -> list[DQItem]:
         if key not in seen:
             seen.add(key)
             out.append(i)
-    order = {"blocker": 0, "warning": 1}
+    order = {"blocker": 0, "warning": 1, "info": 2}
     return sorted(out, key=lambda i: (order[i.severity], i.file or "", i.row or 0, i.rule))
 
 
@@ -336,6 +338,8 @@ def assemble(ctx: MetricContext, check: CheckResult, week_id: str, regs: Registr
     apply_product_flags(ctx, regs.flags, ga_slips)
     metrics = compute_metrics(ctx, regs.metrics, regs.flags)
     quarters, past_health = compute_quarters(check.inbox, ctx, regs.metrics, regs.flags)
+    run = check.github.run if check.github else None
+    links, grants = compute_links(ctx.products, run, check.github_match if run else None, regs.platform, ctx.as_of)
     snapshot = Snapshot(
         schemaVersion=SCHEMA_VERSION,
         weekId=week_id,
@@ -357,6 +361,8 @@ def assemble(ctx: MetricContext, check: CheckResult, week_id: str, regs: Registr
         weekly=compute_weekly(ctx),
         quarters=quarters,
         delivery=compute_delivery(check.github.run, check.github_match, regs.platform, ctx.as_of, regs.domains.ids) if check.github and check.github_match else None,
+        links=links,
+        grants=grants,
     )
     data = to_json_dict(snapshot)
     data["changes"] = compute_changes(data, previous)
