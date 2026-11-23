@@ -126,7 +126,7 @@ def test_at_deps_01_fetch_writes_the_fixture_tables(fetched, tmp_path):
     """The made-up specs give exactly tests/fixtures/github/{inputs,spec_issues,access,specs}.csv."""
     result, _ = fetched
     write_tables(result.tables, tmp_path)
-    for t in ("inputs", "spec_issues", "access", "specs", "owners"):
+    for t in ("inputs", "spec_issues", "access", "specs", "owners", "owner_heads"):
         assert _csv(tmp_path / f"{t}.csv") == _csv(GITHUB / f"{t}.csv"), t
     cols = ("dp_name", "request_domain", "nxd_domain")
     names = {r["repo_name"]: tuple(r[c] for c in cols) for r in _csv(tmp_path / "repositories.csv")}

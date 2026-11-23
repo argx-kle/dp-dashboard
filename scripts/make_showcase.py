@@ -29,6 +29,7 @@ sys.path.insert(0, str(ROOT))
 
 from pipeline.build import run_approve, run_build  # noqa: E402
 from pipeline.github_fetch import write_tables  # noqa: E402
+from pipeline.owners import head_hash  # noqa: E402
 from pipeline.platform import CROSSWALK_COLUMNS, crosswalk_rows, load_platform, resolve  # noqa: E402
 from pipeline.readers.register import SPECS  # noqa: E402
 from pipeline.registry import load_platform_config  # noqa: E402
@@ -281,7 +282,9 @@ GH_DECLARED = {"edp-rnd-dp-genomics_raw": ("research", ""), "edp-ops-dp-vendor_r
 # email the team chose (shown), the onboarding default, a team head (shown as the default, still flagged No DPO), and
 # a GitHub login (never shown: No DPO). Every other repository declares none; the register names their owners.
 GH_OWNERS = {"kol-network-graph": ("declared", "kol.owner@example.test"), "speaker-programs": ("default", "head.hcp@example.test"), "maintenance-work-orders": ("login_like", "")}
-GH_HEADS = 4  # team heads read from domain-owners.yaml (fetch.csv owner_heads)
+# Made-up team heads of domain-owners.yaml: the extract keeps only their SHA-256 hashes (owner_heads.csv).
+GH_HEAD_EMAILS = ["head.hcp@example.test", "head.patient@example.test", "head.claims@example.test", "head.ops@example.test"]
+GH_HEADS = len(GH_HEAD_EMAILS)  # fetch.csv owner_heads
 
 
 def _github(products: list[tuple[str, str, str, str, int]]) -> dict[str, list[dict]]:
@@ -323,7 +326,8 @@ def _github(products: list[tuple[str, str, str, str, int]]) -> dict[str, list[di
             n += 1
             d += timedelta(days=every)
     fetch = [{"fetched_at": f"{AS_OF.isoformat()}T06:00:00+00:00", "org": "example-org", "repos": len(repos), "owner_heads": GH_HEADS}]
-    return {"repositories": repos, "deployments": deps, "deployment_statuses": sts, "owners": sorted(owners, key=lambda r: r["repo_name"]), "issues": [], "fetch": fetch}
+    return {"repositories": repos, "deployments": deps, "deployment_statuses": sts, "owners": sorted(owners, key=lambda r: r["repo_name"]),
+            "owner_heads": sorted(({"head_hash": head_hash(e)} for e in GH_HEAD_EMAILS), key=lambda r: r["head_hash"]), "issues": [], "fetch": fetch}
 
 
 # Dependencies (items 1.7, 1.8): every register input of a product with a repository is also declared in its spec,

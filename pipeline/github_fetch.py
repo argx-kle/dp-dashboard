@@ -24,7 +24,8 @@ repository's own nextdata/.nxd-params.json. pipeline/github.py (assign_domains) 
 Owners (added 2026-11-23, item 1.3): github/owners.csv, each repository's declared owner from EDP_OWNER_EMAIL of its
 .nxd-params.json and the owner().user(...) / "data_product_owner" values of its spec, on the same branch as the spec
 (pipeline/owners.py). Only a value that is one email address is written; a GitHub login never is. The team heads of
-domain-owners.yaml (github.domain_owners) stay in memory: they only tell the onboarding default from a chosen owner.
+domain-owners.yaml (github.domain_owners) stay in memory; github/owner_heads.csv keeps only their SHA-256 hashes, so
+the build can tell the onboarding default from a chosen owner whichever source names it.
 """
 
 from __future__ import annotations
@@ -65,6 +66,7 @@ TABLES = {
     "spec_issues": ["repo", "ref", "file", "line", "code", "reason"],
     "access": ["requesting_team", "product", "port", "environments", "file"],
     "owners": ["repo_name", "ref", "source", "status", "owner_email", "mismatch"],
+    "owner_heads": ["head_hash"],  # SHA-256 of each team head's lower-cased email; the emails are never written
     "issues": ["request", "detail"],
     # no login: who ran the extract is not kept (privacy, 2026-11-23); owner_heads: team heads read (blank: not read)
     "fetch": ["fetched_at", "org", "repos", "owner_heads"],
@@ -557,6 +559,7 @@ class GitHub:
         tables["issues"] = list(self.issues)
         fetched_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         tables["fetch"] = [{"fetched_at": fetched_at, "org": self.org, "repos": len(repos), "owner_heads": len(self.heads) if self.heads is not None else None}]
+        tables["owner_heads"] = sorted(({"head_hash": owner_rules.head_hash(h)} for h in self.heads or ()), key=lambda r: r["head_hash"])
         return FetchResult(tables=tables, login=login, rate_remaining=self.rate_remaining(), seconds=time.time() - t0, issues=list(self.issues))
 
 

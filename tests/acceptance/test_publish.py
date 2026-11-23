@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
@@ -13,9 +14,15 @@ from pipeline.inject import escape_for_script
 from pipeline.publish import PACK_PATH, PublishError, prepare, read_snapshot
 
 
+GOLDEN = Path(__file__).parents[1] / "fixtures" / "golden" / "2026-W41.json"
+
+
 def _pack(path, week, status="approved", by="Program lead", extra=""):
+    """A pack holding a schema-valid snapshot (dp publish validates it first, QA 2026-11-23): the golden week with
+    another week id and sign-off, and a notice that tries to close the script element."""
     sign = {"status": status} if status == "draft" else {"status": status, "approvedBy": by, "approvedAt": "2026-11-20T10:00:00+00:00"}
-    snapshot = escape_for_script(json.dumps({"weekId": week, "signOff": sign, "note": "</script> " + extra}))
+    data = json.loads(GOLDEN.read_text(encoding="utf-8")) | {"weekId": week, "signOff": sign, "notice": "</script> " + extra}
+    snapshot = escape_for_script(json.dumps(data))
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(f'<!doctype html><html><body><script type="application/json" id="snapshot">{snapshot}</script></body></html>', encoding="utf-8")
     return path

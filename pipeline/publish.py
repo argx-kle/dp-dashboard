@@ -65,7 +65,15 @@ def _is_approved(data: dict) -> bool:
 
 
 def check_pack(data: dict, week: str | None, demo: bool) -> str:
-    """Return the pack's week, or raise if it must not go live."""
+    """Return the pack's week, or raise if it must not go live. The schema comes first (QA 2026-11-23): a pack that
+    is not a snapshot of schema/snapshot.schema.json (an unknown key anywhere, say) is never published."""
+    from pipeline.snapshot import validate
+    from pipeline.spec_inputs import scrub
+
+    problems = validate(data)
+    if problems:
+        shown = "; ".join(scrub(p.message) for p in problems[:5])  # a schema message can quote the rejected value
+        raise PublishError(f"The snapshot fails schema validation ({len(problems)} problem(s): {shown}); it is not published")
     pack_week = data.get("weekId")
     if not pack_week:
         raise PublishError("The snapshot has no weekId")

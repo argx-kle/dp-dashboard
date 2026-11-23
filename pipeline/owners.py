@@ -22,6 +22,7 @@ name is ever carried forward from an earlier week.
 from __future__ import annotations
 
 import ast
+import hashlib
 import json
 import re
 from dataclasses import dataclass, field
@@ -43,12 +44,26 @@ EMAIL_STATUSES = ("declared", "default")
 FETCH_STATUSES = ("declared", "default", "login_like", "not_email", "empty", "missing", "no_spec")
 # Catalog owner values that name nobody.
 PLACEHOLDERS = {"", "-", "–", "unassigned", "not assigned", "tbd", "n/a", "na", "none", "null", "unknown"}
-# Validation owner statuses that hide an owner found in the repository: "Owner not confirmed" (PO decision C3).
+# Validation owner statuses (pipeline/readers/validation.py matches them exactly, any case). Declared (or no status)
+# shows a repository owner; the others hide it ("Owner not confirmed", PO decision C3), and so does any other value,
+# which is also counted in VALIDATION_OWNER_STATUS_UNKNOWN (QA 2026-11-23: a substring match could read "Not declared").
 NOT_CONFIRMED = {"Suspect", "Drift", "Unconfirmed", "Unresolved"}
+KNOWN_VALIDATION_STATUSES = {"Declared", *NOT_CONFIRMED}
 
 
 def is_email(value: str | None) -> bool:
     return bool(value) and bool(EMAIL_FULL.match(value.strip()))
+
+
+def is_owner_email(value: str | None) -> bool:
+    """One email address that is not a login with a domain (argx-...@...)."""
+    return is_email(value) and not LOGIN.search(value)
+
+
+def head_hash(email: str) -> str:
+    """SHA-256 of the lower-cased, trimmed email: how the build knows the team heads without keeping their emails
+    (github/owner_heads.csv, PO decision 2026-11-23)."""
+    return hashlib.sha256(email.strip().lower().encode("utf-8")).hexdigest()
 
 
 # ---------------------------------------------------------------------------
@@ -123,7 +138,7 @@ def domain_heads(text: str | None) -> set[str] | None:
         return None
     if not isinstance(raw, dict):
         return None
-    return {v.strip().lower() for v in raw.values() if isinstance(v, str) and is_email(v)}
+    return {v.strip().lower() for v in raw.values() if isinstance(v, str) and is_owner_email(v)}
 
 
 def _kind(values: list[str]) -> str:
@@ -139,8 +154,8 @@ def owner_row(repo: str, ref: str, spec_text: str | None, params_text: str | Non
     """One github/owners.csv row. owner_email is written only for a declared or default owner."""
     pv = params_owner_value(params_text)
     sv = spec_owner_values(spec_text)
-    p_email = pv.strip() if is_email(pv) else None
-    s_email = next((v.strip() for v in sv if is_email(v)), None)
+    p_email = pv.strip() if is_owner_email(pv) else None  # a login with a domain is a login: never written
+    s_email = next((v.strip() for v in sv if is_owner_email(v)), None)
     chosen = p_email or s_email
     row = {"repo_name": repo, "ref": ref, "source": None, "status": None, "owner_email": None, "mismatch": False}
     if chosen:
@@ -244,7 +259,13 @@ def resolve_owners(products: list, run, match, names: OwnerNames, screening, has
     used: set[str] = set()
     rows = run.owners if run is not None else {}
     defaults = {r.email.lower() for r in rows.values() if r.status == "default" and r.email}
+    head_hashes = (run.head_hashes if run is not None else None) or set()
     catalog_logins = 0
+    unknown_status = 0
+
+    def is_head(email: str) -> bool:
+        """The onboarding default: the email of any team head, whatever source names it."""
+        return email.strip().lower() in defaults or head_hash(email) in head_hashes
 
     def shown(pc, value: str) -> str:
         """The display name of owner-names.yaml when its email is the owner's, else the email itself."""
@@ -269,13 +290,14 @@ def resolve_owners(products: list, run, match, names: OwnerNames, screening, has
             hit = screening.match(dpo)
             if hit:
                 issues.append(DQItem("blocker", "OWNER_SCREENING", f"The register owner (dpo) matches screening rule ({hit}); the register takes display names only", urn=pc.urn, file="Products", row=pc.p.row))
-            owner = Owner(dpo, "register", "declared")
+            default = is_email(dpo) and is_head(dpo)
+            owner = Owner(dpo, "default" if default else "register", "default" if default else "declared")
         elif catalog and not LOGIN.search(catalog):
             hit = screening.match(catalog, skip=("email",) if is_email(catalog) else ())
             if hit:
                 issues.append(DQItem("blocker", "OWNER_SCREENING", f"The NextData catalog owner matches screening rule ({hit}); it is not shown", urn=pc.urn, file="nextdata"))
             elif is_email(catalog):
-                status = "default" if catalog.lower() in defaults else "declared"
+                status = "default" if is_head(catalog) else "declared"
                 owner = Owner(shown(pc, catalog), "nextdata" if status == "declared" else "default", status)
                 if owner.value == catalog:
                     emails.add(catalog.lower())
@@ -288,18 +310,25 @@ def resolve_owners(products: list, run, match, names: OwnerNames, screening, has
             if hit:
                 issues.append(DQItem("blocker", "OWNER_SCREENING", f"The owner declared in {pc.github.name} matches screening rule ({hit}); it is not shown", urn=pc.urn, file="github/owners.csv"))
             else:
-                source = "default" if row.status == "default" else "spec"
+                status = "default" if row.status == "default" or is_head(row.email) else "declared"
+                source = "default" if status == "default" else "spec"
                 rec = getattr(pc.platform, "validation", None)
-                if getattr(rec, "owner_status", None) in NOT_CONFIRMED:
+                vstatus = getattr(rec, "owner_status", None)
+                if vstatus is not None and vstatus not in KNOWN_VALIDATION_STATUSES:
+                    unknown_status += 1
+                if vstatus is not None and vstatus != "Declared":
                     owner = Owner(None, source, "not_confirmed")
                 else:
-                    owner = Owner(shown(pc, row.email), source, row.status)
+                    owner = Owner(shown(pc, row.email), source, status)
                     if owner.value == row.email:
                         emails.add(row.email.lower())
         elif catalog:
             catalog_logins += 1
         owners[pc.urn] = owner
 
+    if unknown_status:
+        many = unknown_status != 1
+        issues.append(DQItem("info", "VALIDATION_OWNER_STATUS_UNKNOWN", f"The validation tool gives {unknown_status} product{'s' if many else ''} an owner status that is not Declared, Suspect, Drift, Unconfirmed or Unresolved; {'their' if many else 'its'} repository owner is shown as not confirmed"))
     for role in sorted(set(names.entries) - used):
         issues.append(DQItem("warning", "OWNER_NAME_STALE", f"{OWNER_NAMES}: the entry for {role} matches no product with a declared owner this week; it is not used", file=OWNER_NAMES))
     if run is not None and run.has_owners:

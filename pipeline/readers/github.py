@@ -14,12 +14,14 @@ Declared domain (added 2026-11-23): repositories.csv request_domain (the onboard
 neither (has_domain_sources is False); pipeline/github.py says so.
 
 Owners (added 2026-11-23, item 1.3): owners.csv, each repository's declared owner (pipeline/owners.py) and
-fetch.csv owner_heads (how many team heads domain-owners.yaml gave; blank when it could not be read). Only an email of
-a declared or default owner is kept from owners.csv; any other value is dropped as it is read.
+fetch.csv owner_heads (how many team heads domain-owners.yaml gave; blank when it could not be read), owner_heads.csv
+(head_hash: SHA-256 of each head's lower-cased email, so a head named by any source counts as the onboarding default).
+Only an email of a declared or default owner is kept from owners.csv; any other value is dropped as it is read.
 """
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -112,6 +114,7 @@ class GithubRun:
     owners: dict[str, GhOwner] = field(default_factory=dict)  # repository -> declared owner (owners.csv)
     has_owners: bool = False  # owners.csv is in the extract
     owner_heads: int | None = None  # team heads read from domain-owners.yaml; None when not read
+    head_hashes: set[str] | None = None  # SHA-256 of each team head's email (owner_heads.csv); None when absent
 
 
 def _rows(path: Path) -> list[dict[str, str]]:
@@ -200,6 +203,10 @@ def read_github(folder: Path) -> tuple[GithubRun | None, list[DQItem]]:
                 if status in EMAIL_STATUSES and (not is_email(email) or LOGIN.search(email)):
                     status = "not_email"
                 owners[name] = GhOwner(name, r.get("ref", "").strip(), (r.get("source") or "").strip() or None, status, email if status in EMAIL_STATUSES else None, r.get("mismatch", "").strip().lower() == "true")
+        head_hashes = None
+        if (folder / "owner_heads.csv").is_file():
+            hashes = (r.get("head_hash", "").strip().lower() for r in _rows(folder / "owner_heads.csv"))
+            head_hashes = {h for h in hashes if re.fullmatch(r"[0-9a-f]{64}", h)}
         if repos and not has_owners:
             issues.append(DQItem("warning", "GH_FETCH", "The GitHub extract has no owners.csv (it was made before owners were read), so no repository owners are shown; run `dp fetch-github`", file="github/owners.csv"))
         if repos and not has_inputs:
@@ -238,5 +245,5 @@ def read_github(folder: Path) -> tuple[GithubRun | None, list[DQItem]]:
     except Exception as exc:  # noqa: BLE001 - an unreadable optional file is a warning
         return None, [DQItem("warning", "UNREADABLE", f"The GitHub extract could not be read: {exc}", file="github/")]
     return GithubRun(fetched_at=fetched_at, org=org, repos=repos, inputs=inputs, spec_issues=spec_issues, grants=grants, has_inputs=has_inputs, has_access=has_access, has_domain_sources=has_domain_sources,
-        owners=owners, has_owners=has_owners, owner_heads=owner_heads,
+        owners=owners, has_owners=has_owners, owner_heads=owner_heads, head_hashes=head_hashes,
     ), issues

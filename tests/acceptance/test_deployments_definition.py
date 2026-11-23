@@ -139,7 +139,7 @@ def test_at_dep_04_the_fetcher_asks_github_for_deployments_only():
     """dp fetch-github writes no pull request, merge or commit table and calls no such endpoint (the dependency
     tables of item 1.8, inputs, spec_issues and access, come from spec and access request files; owners, item 1.3, from
     the spec and .nxd-params.json)."""
-    assert set(github_fetch.TABLES) == {"repositories", "deployments", "deployment_statuses", "specs", "inputs", "spec_issues", "access", "owners", "issues", "fetch"}
+    assert set(github_fetch.TABLES) == {"repositories", "deployments", "deployment_statuses", "specs", "inputs", "spec_issues", "access", "owners", "owner_heads", "issues", "fetch"}
     src = inspect.getsource(github_fetch)
     for endpoint in ("/pulls", "/commits", "/merges", "/compare", "/actions/runs", "pullRequests", "mergedAt"):
         assert endpoint not in src, endpoint

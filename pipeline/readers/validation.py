@@ -66,11 +66,14 @@ def _score(value: str) -> float | None:
 
 
 def _owner_status(raw_status: str, owner: str) -> str | None:
+    """The status as one of OWNER_STATUSES when it is exactly one (any case); else the value as written. Exact, not a
+    substring: "Not declared" must not read as Declared (QA 2026-11-23); the build hides an unknown value."""
+    raw = (raw_status or "").strip()
     for st in OWNER_STATUSES:
-        if st.lower() in (raw_status or "").lower():
+        if st.lower() == raw.lower():
             return st
-    if raw_status:
-        return raw_status.strip()
+    if raw:
+        return raw
     return "Declared" if EMAIL.search(owner or "") else ("Missing" if owner else None)
 
 

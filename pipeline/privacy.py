@@ -76,6 +76,9 @@ def snapshot_findings(data: dict, allowed: set[str] | None = None) -> list[str]:
                 walk(product, f"products/{i}")
                 continue
             for k, v in product.items():
+                kind = _kind(str(k))
+                if kind:
+                    findings.append(f"products/{i}: a key with an {kind}")
                 if k == "dpo" and _owner_email_ok(product, allowed):
                     continue
                 walk(v, f"products/{i}/{k}")

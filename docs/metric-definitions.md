@@ -239,13 +239,19 @@ source in GitHub maps teams to domain leads (user decision 2026-11-22).
   `nextdata` (the owner of the product in the NextData catalog; placeholders such as "Unassigned" name nobody),
   `spec` (the repository: `EDP_OWNER_EMAIL` of `nextdata/.nxd-params.json`, else the `owner().user(...)` or
   `"data_product_owner"` value of `nextdata/spec.py`, both on the branch the spec is read from), then none.
-  `default` is a repository owner equal to the head of any team in the onboarding repository's `domain-owners.yaml`:
-  the onboarding workflow fills the owner with the team's head until the team names one.
+  `default` is an owner, from any source, equal to the head of any team in the onboarding repository's
+  `domain-owners.yaml`: the onboarding workflow fills the owner with the team's head until the team names one. The
+  build compares SHA-256 hashes of the lower-cased email (`github/owner_heads.csv`), so the heads' emails are never
+  kept (QA 2026-11-23: before, a NextData owner equal to a head counted as declared unless a repository used it).
 - **Status (`ownerStatus`):** `declared` (an owner is named; counts for "Owner named"); `default` (shown as
   "Default owner (domain head)" with that email; not counted as named, so NO_DPO fires in gates mode and the
   platform view counts it as a gap); `missing` (no owner recorded: none in any source, or the repository names a
-  GitHub login, an empty value or something that is not one email address); `not_confirmed` (a repository owner
-  that the validation tool marks Suspect, Drift, Unconfirmed or Unresolved; not shown; register owners are kept).
+  GitHub login, a login with a domain such as `argx-...@...`, an empty value or something that is not one email
+  address); `not_confirmed` (a repository owner whose validation owner status is not Declared: Suspect, Drift,
+  Unconfirmed, Unresolved, or any other value; not shown; register owners are kept). The status is matched exactly,
+  in any case, never as a part of a longer text ("Not declared" is not Declared); a value outside the five known
+  ones is also counted in the information item `VALIDATION_OWNER_STATUS_UNKNOWN` (QA 2026-11-23).
+  `scripts/seed_register.py` seeds a register owner only for Declared, so it never names an owner the build hides.
 - **What is shown:** a display name; else (user decision 2026-11-23, CLAUDE.md guardrail exception) the work email
   of the owner declared in the repository or NextData. Never a GitHub login, never developers, admins, consumers or
   an access list. `inbox/owner-names.yaml` (optional, never in git) maps a role to a display name:
@@ -257,14 +263,16 @@ source in GitHub maps teams to domain leads (user decision 2026-11-22).
 - **The fetch (`github/owners.csv`):** `repo_name`, `ref`, `source` (params or spec), `status` (declared, default,
   login_like, not_email, empty, missing, no_spec), `owner_email` (written only for declared and default) and
   `mismatch`. `fetch.csv` `owner_heads` is the number of team heads read from `domain-owners.yaml`
-  (`github.domain_owners` in `registry/platform.yaml`); the heads themselves stay in memory. Blank when the file
-  could not be read: `OWNER_HEADS_UNKNOWN`, and owners left at the default count as declared.
+  (`github.domain_owners` in `registry/platform.yaml`), and `github/owner_heads.csv` (`head_hash` only) their SHA-256
+  hashes; the heads' emails stay in memory. Blank when the file could not be read: `OWNER_HEADS_UNKNOWN`, and owners
+  left at the default count as declared.
 - **Screening and the privacy scan:** a register owner, a name in `owner-names.yaml` or a NextData owner that
   matches `registry/screening.yaml` (now with `login`, `argx-...`) is a blocker (`OWNER_SCREENING`); an owner
   email is screened for everything but the email pattern. `dp build`, `dp approve` and `dp publish` scan the
-  snapshot and the HTML (`pipeline/privacy.py`): any email, @ sign or login outside the owner fields, or an email in
-  an owner field the build did not put there, is a blocker (`PRIVACY_SCAN`) and nothing is written, approved or
-  published.
+  snapshot and the HTML (`pipeline/privacy.py`): any email, @ sign or login outside the owner fields (in a value or
+  a key, at any depth), or an email in an owner field the build did not put there, is a blocker (`PRIVACY_SCAN`) and
+  nothing is written, approved or published. `dp publish` first checks the embedded snapshot against
+  `schema/snapshot.schema.json` (QA 2026-11-23).
 - **In the app (app side of 1.3, 2026-11-23):** the product page has an "Owner" fact in both modes: a declared
   owner by name or email with its source ("from the register", "from NextData", "from the repository"); "Default
   owner (domain head)" with the email, muted, its rule on hover; "No owner recorded"; "Owner not confirmed". The
@@ -333,6 +341,7 @@ Up to three lines comparing the current snapshot with the last approved one: new
 | Warning | NextData, validation, GitHub and crosswalk checks (see "Platform warnings" below) | `ND_*`, `VAL_*`, `GH_*`, `XWALK_*` |
 | Warning | A dependency declaration that cannot be read; counted repositories without a spec; an input naming no repository (see "Dependencies") | `SPEC_UNPARSED`, `SPEC_MISSING`, `SPEC_INPUT_UNKNOWN` |
 | Warning | Spec inputs or access requests in the extract whose names carry a login or an email address (hand edited, or an older extract): left out of `links` and `grants`, one line with the counts, no value. Added 2026-11-23 | `LINK_NAME_REJECTED` |
+| Information | Validation owner statuses outside Declared, Suspect, Drift, Unconfirmed, Unresolved (count only; the repository owner is not confirmed). Added 2026-11-23 | `VALIDATION_OWNER_STATUS_UNKNOWN` |
 | Warning | Products with no owner recorded (one line with the count); counted repositories that name a GitHub login as owner (count only); a stale or broken `owner-names.yaml` entry; team heads not read. See "Owners". Added 2026-11-23 | `OWNER_MISSING`, `OWNER_LOGIN_VALUE`, `OWNER_NAME_STALE`, `OWNER_NAMES`, `OWNER_HEADS_UNKNOWN` |
 | Report only | The spec and `.nxd-params.json` name different owners (in `dq-report.html`, never in the snapshot). Added 2026-11-23 | `OWNER_MISMATCH` |
 | Information | A team access request that no spec of the team uses (see "Dependencies"). Added 2026-11-22: information items need no action this week and are not counted as warnings | `GRANT_WITHOUT_INPUT` |
@@ -347,7 +356,7 @@ Optional inbox files, read every week when present. They never block a pack: eve
 | `nextdata/*.csv` with a `parent` column | NextData domain tree; used only to check domain hygiene and that its counts reconcile with the listing | One row per domain |
 | `nextdata/*.csv` otherwise | NextData catalog lookup: name, domain, version, state, owner (later URN and ports) | One row per name |
 | `validation/*.xlsx` or `*.csv` | Repo validation tool results: finish-spec score, component scores, owner declared in the repository. Either the status inventory (a `keyid` column) or the audit workbook itself (a `Data product` column naming the audited folder, `name-version (copy)`, read as keyid and version; `Completeness score` is the score) | One row per keyid |
-| `github/*.csv` | `dp fetch-github` output: `repositories.csv` (with `dp_name`, the product's `EDP_DP_NAME`; `request_domain` and `nxd_domain`, the declared domains, added 2026-11-23), `deployments.csv`, `deployment_statuses.csv`, `specs.csv` (classification), `inputs.csv`, `spec_issues.csv` and `access.csv` (dependencies, added 2026-11-22), `owners.csv` (the owner each repository declares, added 2026-11-23), `fetch.csv` (when and from which org; `owner_heads`, added 2026-11-23), `issues.csv` (requests GitHub did not answer) | One row per repository, deployment, status, term, input, issue or access request |
+| `github/*.csv` | `dp fetch-github` output: `repositories.csv` (with `dp_name`, the product's `EDP_DP_NAME`; `request_domain` and `nxd_domain`, the declared domains, added 2026-11-23), `deployments.csv`, `deployment_statuses.csv`, `specs.csv` (classification), `inputs.csv`, `spec_issues.csv` and `access.csv` (dependencies, added 2026-11-22), `owners.csv` (the owner each repository declares, added 2026-11-23), `owner_heads.csv` (SHA-256 hashes of the team heads' emails, added 2026-11-23), `fetch.csv` (when and from which org; `owner_heads`, added 2026-11-23), `issues.csv` (requests GitHub did not answer) | One row per repository, deployment, status, term, input, issue or access request |
 | `crosswalk.csv` | Program lead's decisions per name: product, counted or not, business domain (empty: use the product-to-domain map), display name, reviewed. Rows with `source` github link a repository to a product | One row per name |
 
 ### From names to products

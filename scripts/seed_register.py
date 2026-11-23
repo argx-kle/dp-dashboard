@@ -27,7 +27,7 @@ from pipeline.readers.register import SPECS  # noqa: E402
 from pipeline.registry import load_domains, load_platform_config, load_screening  # noqa: E402
 from scripts.make_register import template  # noqa: E402
 
-OWNER_STATUSES = {"Declared", "Drift"}
+OWNER_STATUSES = {"Declared"}  # Drift is hidden by the build (not_confirmed), so it is not seeded either (QA 2026-11-23)
 
 
 def _repo_name(git: str | None) -> str | None:

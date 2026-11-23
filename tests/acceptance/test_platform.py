@@ -320,7 +320,7 @@ def test_at_plat_16_seeded_dpo_only_from_owner_names(platform_copy):
     from scripts.seed_register import seed_rows
 
     res = resolve(load_platform(platform_copy), load_platform_config())
-    owners = {f"nxd:{p.key}": p.validation.owner_email for p in res.included if p.validation and p.validation.owner_email and p.validation.owner_status in ("Declared", "Drift")}
+    owners = {f"nxd:{p.key}": p.validation.owner_email for p in res.included if p.validation and p.validation.owner_email and p.validation.owner_status == "Declared"}  # Drift is not seeded (QA 2026-11-23)
     assert len(owners) >= 2, "the platform fixture declares owners"
     named, stale = sorted(owners)[:2]
     (platform_copy / "owner-names.yaml").write_text(
