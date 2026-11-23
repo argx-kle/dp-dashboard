@@ -7,6 +7,7 @@ import StageMark, { PlatformMark } from '@/components/StageMark';
 import { pathMilestones, platformStage, platformStages } from '@/lib/platform';
 import { AlertIcon, ArrowRightIcon, FLAG_ICONS } from '@/components/Icons';
 import { useSnapshot } from '@/lib/context';
+import { ScopeTag } from '@/components/DomainFilter';
 import { useFocusTarget } from '@/lib/focus';
 import { href } from '@/lib/router';
 import { fmtShort, humanize, plural, quarterLabel } from '@/lib/format';
@@ -74,9 +75,9 @@ function Frame({ sectionRef, headRef, title, count, testId, children }: { sectio
       <section ref={sectionRef} aria-labelledby={`${testId}-h`} className="flex flex-col overflow-hidden rounded-panel border border-line bg-panel print-break-avoid xl:absolute xl:inset-0" data-testid={testId}>
         <div ref={headRef} className="flex items-baseline justify-between gap-3 px-6 pt-6 pb-3">
           <h2 id={`${testId}-h`} className="text-heading font-semibold text-ink">
-            {title}
+            {title}<ScopeTag delivery={testId === 'milestones'} className="ml-1 align-middle" />
           </h2>
-          {count}
+          <span className="shrink-0 whitespace-nowrap">{count}</span>
         </div>
         {children}
       </section>

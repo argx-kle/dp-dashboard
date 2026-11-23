@@ -1,10 +1,10 @@
 /* Pure selectors over the snapshot. The UI never computes a metric; it only looks values up. */
 
-import type { DomainInfo, FlagDefinition, MetricDefinition, MetricValue, ProductRow, ReportingItem, Snapshot } from '@/types/snapshot';
+import type { Delivery, DeliveryScope, DomainInfo, FlagDefinition, MetricDefinition, MetricValue, ProductRow, ReportingItem, Snapshot } from '@/types/snapshot';
 import { CONFIDENTIALITY, TYPE, classKind, classLabel, matchesClass } from '@/lib/classification';
 import { SIGNALS, STAGES, type Stage } from '@/lib/theme';
 import { healthOf } from '@/lib/quarter';
-import { failingProducts, platformStage, platformStages } from '@/lib/platform';
+import { failingProducts, platformStage, platformStages, sameMode } from '@/lib/platform';
 
 export const ORG = 'org';
 
@@ -46,6 +46,83 @@ export function domainById(s: Snapshot, id: string): DomainInfo | undefined {
 
 export function domainName(s: Snapshot, id: string): string {
   return domainById(s, id)?.name ?? id;
+}
+
+/** The Unknown domain: products and repositories no rule placed in a business domain. */
+export const isUnknownDomain = (d: DomainInfo) => d.id === 'unknown' || d.area === 'Unassigned';
+
+/** A domain's name for filters and scope labels; Unknown says what it means. */
+export function domainLabel(s: Snapshot, id: string): string {
+  const d = domainById(s, id);
+  if (!d) return id;
+  return isUnknownDomain(d) ? `${d.name} (no domain assigned)` : d.name;
+}
+
+export interface DomainOption {
+  id: string;
+  label: string;
+  products: number;
+  /** Counted repositories in the GitHub extract; undefined when the week has no domain split. */
+  repos?: number;
+}
+
+/** The domains the global filter offers, in display order: every domain with a product or a counted repository,
+    and Unknown always, so how much is unassigned is one click away. */
+export function domainOptions(s: Snapshot): DomainOption[] {
+  const split = !!s.delivery?.byDomain;
+  const repos = (id: string) => (split ? (s.delivery!.repos.filter((r) => !r.excluded && r.domain === id).length) : undefined);
+  return s.domains
+    .map((d) => ({ id: d.id, label: domainLabel(s, d.id), products: s.products.filter((p) => p.domain === d.id).length, repos: repos(d.id), unknown: isUnknownDomain(d) }))
+    .filter((o) => o.products > 0 || (o.repos ?? 0) > 0 || o.unknown)
+    .map(({ unknown: _, ...o }) => o);
+}
+
+/** Delivery for one domain: its totals, environments, weeks and teams (Delivery.byDomain; zero when it has no
+    counted repository), and the organisation lists cut to its repositories. Without a domain split (weeks built
+    before 2026-11-20) the organisation's delivery is kept; the views say so. */
+export function domainDelivery(d: Delivery, id: string): Delivery {
+  if (!d.byDomain) return d;
+  const zero: DeliveryScope = {
+    totals: { repos: 0, active30d: 0, deploys30d: 0, failed30d: 0, prodAttempts30d: 0, prodFailed30d: 0, reachedProd: 0, notInRegister: 0, brokenNow: 0, pathEnvs: 0, bypass30d: 0, prodCommits30d: 0, recoverySamples: 0, onboarded: 0, succeeded30d: 0 },
+    envs: d.envs.map((e) => ({ ...e, repos: 0, deploys30d: 0, failed30d: 0 })),
+    weekly: d.weekly.map((w) => ({ ...w, deploys: 0, failed: 0, prodSuccess: 0, firstDeploys: 0, succeeded: 0 })),
+    teams: [],
+  };
+  const scope = d.byDomain[id] ?? zero;
+  const domainOf = new Map(d.repos.map((r) => [r.name, r.domain]));
+  const mine = (x: { repo: string }) => domainOf.get(x.repo) === id;
+  return {
+    ...d,
+    ...scope,
+    repos: d.repos.filter((r) => r.domain === id),
+    broken: d.broken.filter(mine),
+    bypass: d.bypass.filter(mine),
+    milestones: d.milestones.filter(mine),
+  };
+}
+
+/** The snapshot as one domain sees it (the global domain filter): its products, its domain only, and every
+    organisation figure (metrics, health, coverage, trend, weeks, delivery) replaced by that domain's. Views and
+    selectors below read it without knowing it was filtered, as they do for a closed quarter. */
+export function domainSnapshot(s: Snapshot, id: string): Snapshot {
+  const scoped = <T extends { scope: string }>(xs: T[]): T[] => xs.filter((x) => x.scope === id).flatMap((x) => [x, { ...x, scope: ORG }]);
+  return sameMode(
+    {
+      ...s,
+      domains: s.domains.filter((d) => d.id === id),
+      products: s.products.filter((p) => p.domain === id),
+      metrics: scoped(s.metrics),
+      reporting: s.reporting && scoped(s.reporting),
+      health: s.health && scoped(s.health),
+      trend: s.trend.filter((t) => t.domain === id),
+      weekly: s.weekly?.map((w) => ({ ...w, certified: w.byDomain[id] ?? 0, byDomain: w.byDomain[id] ? { [id]: w.byDomain[id] } : {} })),
+      quarters: s.quarters?.map((q) => ({ ...q, metrics: scoped(q.metrics) })),
+      // Organisation-wide sentences; they would not hold for one domain.
+      changes: [],
+      delivery: s.delivery && domainDelivery(s.delivery, id),
+    },
+    s,
+  );
 }
 
 export function flagDef(s: Snapshot, code: string): FlagDefinition | undefined {
@@ -135,11 +212,13 @@ export function filterProducts(s: Snapshot, params: URLSearchParams): Filter {
     chips.push({ key: 'metric', label: def?.shortLabel ?? metricId });
     if (scope !== ORG) chips.push({ key: 'scope', label: domainName(s, scope) });
   }
-  const domain = params.get('domain');
+  // The global domain filter (d) or the older Products parameter (domain). On a filtered page the snapshot is
+  // already one domain (domainSnapshot); this still names it in the title.
+  const domain = params.get('d') || params.get('domain');
   if (domain) {
     products = products.filter((p) => p.domain === domain);
-    chips.push({ key: 'domain', label: domainName(s, domain) });
-    if (!metricId) title = `${domainName(s, domain)} products`;
+    chips.push({ key: 'domain', label: domainLabel(s, domain) });
+    if (!metricId) title = `${domainLabel(s, domain)} products`;
   }
   const status = params.get('status');
   if (status) {

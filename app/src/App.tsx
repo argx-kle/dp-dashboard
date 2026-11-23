@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
-import { SnapshotContext } from '@/lib/context';
+import { useEffect, useMemo, useState } from 'react';
+import { SnapshotContext, useSnapshot } from '@/lib/context';
+import { DomainFilterContext, type DomainFilter } from '@/lib/domainFilter';
 import { FocusProvider } from '@/lib/focus';
 import { loadSnapshot } from '@/lib/snapshot';
-import { useRoute } from '@/lib/router';
+import { domainParam, useRoute } from '@/lib/router';
+import { domainById, domainLabel, domainSnapshot } from '@/lib/select';
 import type { Snapshot } from '@/types/snapshot';
 import DevBanner from '@/components/DevBanner';
 import Header from '@/components/Header';
@@ -41,29 +43,43 @@ export default function App() {
   );
 }
 
+/* The domain filter (d in the URL) cuts the executive overview, the products list and Delivery to one domain.
+   A product page, a domain page and the definitions show the whole week; a product or domain outside the filter
+   says so. The header and footer always read the whole week. */
+const FILTERED = new Set(['exec', 'products', 'delivery']);
+
 export function Shell() {
   const route = useRoute();
+  const full = useSnapshot();
+  const asked = domainParam(route.params);
+  const id = asked && domainById(full, asked) ? asked : undefined;
+  const filter = useMemo<DomainFilter>(() => ({ id, label: id ? domainLabel(full, id) : undefined, full, split: !!full.delivery?.byDomain }), [full, id]);
+  const view = useMemo(() => (id ? domainSnapshot(full, id) : full), [full, id]);
   return (
-    <div className="min-h-screen">
-      <DevBanner />
-      <Header route={route} />
-      <main className="mx-auto max-w-[1440px] px-6 pt-8 lg:px-10" id="main">
-        {route.view === 'exec' && <ExecView params={route.params} />}
-        {route.view === 'domain' && <DomainView id={route.id} />}
-        {route.view === 'products' && <ProductsView params={route.params} />}
-        {route.view === 'product' && <ProductView urn={route.urn} />}
-        {route.view === 'definitions' && <DefinitionsView />}
-        {route.view === 'delivery' && <DeliveryView params={route.params} />}
-        {route.view === 'notfound' && (
-          <div className="py-16">
-            <h1 className="text-title font-semibold text-ink">Nothing at this address</h1>
-            <p className="mt-2 text-lead text-ink-2">
-              <code className="text-ink-3">{route.path}</code> is not a view. <a href="#/">Back to the executive overview</a>.
-            </p>
-          </div>
-        )}
-        <Footer />
-      </main>
-    </div>
+    <DomainFilterContext.Provider value={filter}>
+      <div className="min-h-screen">
+        <DevBanner />
+        <Header route={route} />
+        <main className="mx-auto max-w-[1440px] px-6 pt-8 lg:px-10" id="main">
+          <SnapshotContext.Provider value={FILTERED.has(route.view) ? view : full}>
+            {route.view === 'exec' && <ExecView params={route.params} />}
+            {route.view === 'domain' && <DomainView id={route.id} />}
+            {route.view === 'products' && <ProductsView params={route.params} />}
+            {route.view === 'product' && <ProductView urn={route.urn} />}
+            {route.view === 'definitions' && <DefinitionsView />}
+            {route.view === 'delivery' && <DeliveryView params={route.params} />}
+            {route.view === 'notfound' && (
+              <div className="py-16">
+                <h1 className="text-title font-semibold text-ink">Nothing at this address</h1>
+                <p className="mt-2 text-lead text-ink-2">
+                  <code className="text-ink-3">{route.path}</code> is not a view. <a href="#/">Back to the executive overview</a>.
+                </p>
+              </div>
+            )}
+          </SnapshotContext.Provider>
+          <Footer />
+        </main>
+      </div>
+    </DomainFilterContext.Provider>
   );
 }

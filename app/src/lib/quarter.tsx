@@ -4,6 +4,7 @@
 
 import { createContext, useContext } from 'react';
 import type { HealthItem, Snapshot } from '@/types/snapshot';
+import { sameMode } from '@/lib/platform';
 
 export interface QuarterState {
   /** The quarter on screen, e.g. 2026-Q3. */
@@ -59,7 +60,7 @@ export function quarterSnapshot(s: Snapshot, quarter: string): Snapshot {
         flags: [],
       };
     });
-  return { ...s, quarter, asOfDate: asOf, metrics: view.metrics, products, reporting: undefined, changes: [] };
+  return sameMode({ ...s, quarter, asOfDate: asOf, metrics: view.metrics, products, reporting: undefined, changes: [] }, s);
 }
 
 export function healthOf(s: Snapshot, scope: string): HealthItem | undefined {

@@ -8,6 +8,7 @@ import { PlatformLabel } from '@/components/StageMark';
 import StatusPips from '@/components/StatusPips';
 import FlagBadge from '@/components/FlagBadge';
 import SourceLabel from '@/components/SourceLabel';
+import { OutsideNote } from '@/components/DomainFilter';
 import { ArrowLeftIcon, ArrowUpRightIcon } from '@/components/Icons';
 import { useSnapshot } from '@/lib/context';
 import { fmtDate, fmtShort, humanize } from '@/lib/format';
@@ -349,6 +350,7 @@ export default function ProductView({ urn }: { urn: string }) {
         <ArrowLeftIcon width={14} height={14} /> {domainName(s, p.domain)} products
       </a>
       <h1 className="mt-3 text-title font-semibold text-ink">{p.name}</h1>
+      <OutsideNote domain={p.domain} />
       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
         {gates ? <StatusPips product={p} /> : <PlatformLabel stage={platformStage(s, p)} className="text-body" />}
         <span className="text-small text-ink-3">

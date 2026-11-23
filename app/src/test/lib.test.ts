@@ -14,9 +14,12 @@ describe('router', () => {
     const exec = parseHash('#/?q=2026-Q3');
     expect(exec.view).toBe('exec');
     if (exec.view === 'exec') expect(exec.params.get('q')).toBe('2026-Q3');
-    expect(parseHash('#/definitions')).toEqual({ view: 'definitions' });
-    expect(parseHash('#/domain/market-access')).toEqual({ view: 'domain', id: 'market-access' });
-    expect(parseHash('#/products/urn:dp:com:x')).toEqual({ view: 'product', urn: 'urn:dp:com:x' });
+    expect(parseHash('#/definitions')).toMatchObject({ view: 'definitions' });
+    expect(parseHash('#/domain/market-access')).toMatchObject({ view: 'domain', id: 'market-access' });
+    expect(parseHash('#/products/urn:dp:com:x')).toMatchObject({ view: 'product', urn: 'urn:dp:com:x' });
+    const p = parseHash('#/products/urn:dp:com:x?d=hcp');
+    expect(p).toMatchObject({ view: 'product', urn: 'urn:dp:com:x' });
+    expect(p.params.get('d')).toBe('hcp');
     const r = parseHash('#/products?domain=hcp&flag=OVERDUE');
     expect(r.view).toBe('products');
     if (r.view === 'products') expect(r.params.get('flag')).toBe('OVERDUE');
@@ -24,7 +27,7 @@ describe('router', () => {
   });
   it('builds hrefs that round-trip', () => {
     expect(href.products({ metric: 'certified_qtd', scope: 'org' })).toBe('#/products?metric=certified_qtd&scope=org');
-    expect(parseHash(href.product('pending:eu-kol-network'))).toEqual({ view: 'product', urn: 'pending:eu-kol-network' });
+    expect(parseHash(href.product('pending:eu-kol-network'))).toMatchObject({ view: 'product', urn: 'pending:eu-kol-network' });
     expect(href.exec()).toBe('#/');
     expect(href.exec('2026-Q3')).toBe('#/?q=2026-Q3');
   });

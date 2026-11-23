@@ -2,6 +2,7 @@
    read like a delivery result, so every incomplete input says "5 of 6" and links to the products missing it. */
 
 import { useSnapshot } from '@/lib/context';
+import { ScopeTag } from '@/components/DomainFilter';
 import { href } from '@/lib/router';
 import { COVERAGE, metricCoverage, reportingItem } from '@/lib/select';
 import { hasGates } from '@/lib/platform';
@@ -39,7 +40,7 @@ export default function ReportingStrip({ scope = 'org' }: { scope?: string }) {
     <section aria-labelledby={`coverage-h-${scope}`} className="overflow-hidden rounded-panel border border-line bg-panel print-break-avoid" data-testid="reporting-strip">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-6 pt-6">
         <h2 id={`coverage-h-${scope}`} className="text-heading font-semibold text-ink">
-          Reporting coverage
+          Reporting coverage{scope === 'org' && <ScopeTag className="ml-1 align-middle" />}
         </h2>
         <p className="text-small text-ink-3">The numbers are only as complete as these inputs. Each figure opens the products still missing it.</p>
       </div>

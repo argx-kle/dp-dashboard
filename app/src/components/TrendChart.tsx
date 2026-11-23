@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useSnapshot } from '@/lib/context';
+import { ScopeTag } from '@/components/DomainFilter';
 import { fmtShort, quarterLabel } from '@/lib/format';
 import { useQuarter } from '@/lib/quarter';
 import { href } from '@/lib/router';
@@ -169,7 +170,7 @@ export default function TrendChart() {
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <h2 id="trend-h" className="text-heading font-semibold text-ink">
-            {unit === 'quarters' ? 'Certified per quarter' : `${quarterLabel(selected)}, week by week`}
+            {unit === 'quarters' ? 'Certified per quarter' : `${quarterLabel(selected)}, week by week`}<ScopeTag className="ml-1 align-middle" />
           </h2>
           <UnitSwitch value={unit} onChange={(u) => { setHover(null); setUnit(u); }} />
         </div>

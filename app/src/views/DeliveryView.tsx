@@ -9,7 +9,9 @@ import { useMemo, useState } from 'react';
 import { ArrowUpRightIcon } from '@/components/Icons';
 import SourceLabel from '@/components/SourceLabel';
 import ScrollTable from '@/components/ScrollTable';
+import { ScopeTag } from '@/components/DomainFilter';
 import { useSnapshot } from '@/lib/context';
+import { useDomainFilter } from '@/lib/domainFilter';
 import { fmtDateTimeZone, fmtShort, fmtValue, plural } from '@/lib/format';
 import { href } from '@/lib/router';
 import { C, SIGNALS } from '@/lib/theme';
@@ -133,6 +135,7 @@ function KeyTile({ title, value, of, caption, color, link, testId }: { title: st
     repository. Teams, deployments and the full promotion path are on the Delivery view. */
 export function KeyMetrics() {
   const s = useSnapshot();
+  const filtered = !!useDomainFilter().id;
   const d = s.delivery;
   if (!d) return null;
   const t = d.totals;
@@ -142,7 +145,8 @@ export function KeyMetrics() {
   const month = d.weekly.slice(-4).reduce((a, w) => a + w.firstDeploys, 0);
   return (
     <section aria-label="Headline numbers" className="overflow-hidden rounded-panel border border-line bg-panel print-break-avoid" data-testid="key-metrics">
-      <div className="grid gap-px bg-line md:grid-cols-3">
+      <ScopeTag delivery className="mx-6 mt-3" />
+      <div className={`grid gap-px bg-line md:grid-cols-3 ${filtered ? 'mt-3 border-t border-line' : ''}`}>
         <KeyTile testId="key-onboarded" title="Repositories on the platform" value={t.onboarded} of={t.repos} caption={`+${month} in the last 4 weeks`} color={C.data1} link={href.delivery()} />
         {validation && (
           <KeyTile testId="key-validation" title={`Reached ${validation.label.toLowerCase()}`} value={validation.repos} of={t.repos} caption={`of ${t.repos} · ${pct(validation.repos, t.repos)}`} color={OK} link={href.delivery({ env: validation.id })} />
@@ -170,7 +174,7 @@ export function DeliverySummary({ link = false }: { link?: boolean }) {
     <section aria-labelledby="delivery-h" className="overflow-hidden rounded-panel border border-line bg-panel print-break-avoid" data-testid="delivery-summary">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-6 pt-6 pb-4">
         <h2 id="delivery-h" className="flex items-center gap-2 text-heading font-semibold text-ink">
-          Delivery <SourceLabel source="github" />
+          Delivery <SourceLabel source="github" /><ScopeTag delivery />
         </h2>
         <p className="text-small text-ink-3">
           {d.totals.repos} data product repositories in {d.org ?? 'GitHub'}, {d.totals.notInRegister} not in the register · fetched {fmtDateTimeZone(d.fetchedAt)}
@@ -260,7 +264,7 @@ function Weekly({ d }: { d: Delivery }) {
     <section aria-labelledby="del-weekly-h" className="rounded-panel border border-line bg-panel p-6" data-testid="del-weekly">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <div>
-          <h2 id="del-weekly-h" className="text-heading font-semibold text-ink">Deployments per week</h2>
+          <h2 id="del-weekly-h" className="text-heading font-semibold text-ink">Deployments per week<ScopeTag delivery className="ml-1 align-middle" /></h2>
           <p className="mt-1 text-small text-ink-3" data-testid="del-weekly-scope">All counted repositories, all environments, any result.</p>
         </div>
         <ul className="m-0 flex list-none flex-wrap gap-4 p-0 text-small text-ink-2">
@@ -289,7 +293,7 @@ const TD = 'border-b border-line px-3 py-3 align-middle first:pl-5 last:pr-5';
 function Teams({ d }: { d: Delivery }) {
   return (
     <section aria-labelledby="del-teams-h" className="overflow-hidden rounded-panel border border-line bg-panel" data-testid="del-teams">
-      <h2 id="del-teams-h" className="px-6 pt-6 pb-4 text-heading font-semibold text-ink">By team</h2>
+      <h2 id="del-teams-h" className="px-6 pt-6 pb-4 text-heading font-semibold text-ink">By team<ScopeTag delivery className="ml-1 align-middle" /></h2>
       <div className="overflow-x-auto">
         <table className="w-full border-separate border-spacing-0 text-body">
           <thead>
@@ -430,7 +434,7 @@ function Repos({ d, params }: { d: Delivery; params: URLSearchParams }) {
         <h2 id="del-repos-h" className="text-heading font-semibold text-ink">
           {plural(rows.length, 'repository', 'repositories')}
           {envLabel && <span className="text-ink-3"> · succeeded in {envLabel}</span>}
-          {team && <span className="text-ink-3"> · {teamLabel}</span>}
+          {team && <span className="text-ink-3"> · {teamLabel}</span>}<ScopeTag delivery className="ml-1 align-middle" />
         </h2>
         <div className="flex flex-wrap items-center gap-4 text-small">
           {(env || team || ptype || conf) && <a href={href.delivery({ all: all ? '1' : undefined })} data-testid="del-clear">Clear filters</a>}
@@ -592,7 +596,7 @@ export function Momentum({ link = false }: { link?: boolean }) {
     <section aria-labelledby="del-momentum-h" className="overflow-hidden rounded-panel border border-line bg-panel print-break-avoid" data-testid="del-momentum">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-6 pt-6 pb-4">
         <h2 id="del-momentum-h" className="flex items-center gap-2 text-heading font-semibold text-ink">
-          Momentum <SourceLabel source="github" />
+          Momentum <SourceLabel source="github" /><ScopeTag delivery />
         </h2>
         <p className="text-small text-ink-3">
           Last 12 weeks · {plural(month, 'repository step', 'repository steps')} further along the path in the last 4 weeks
@@ -688,7 +692,7 @@ export function DeliveryHealth({ open = false }: { open?: boolean }) {
       <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-6 py-5 hover:bg-panel-2">
         <h2 id="del-health-h" className="flex items-center gap-2 text-heading font-semibold text-ink">
           <span aria-hidden="true" className="inline-block text-ink-3 transition-transform group-open:rotate-90">▸</span>
-          Deployment reliability <SourceLabel source="github" />
+          Deployment reliability <SourceLabel source="github" /><ScopeTag delivery />
         </h2>
         <span className="text-small text-ink-3">Failure rate, failing now, recovery time · for the platform team</span>
       </summary>

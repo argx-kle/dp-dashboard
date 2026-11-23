@@ -10,6 +10,8 @@ import DomainSummaryTable from '@/components/DomainSummaryTable';
 import StageMark, { PlatformMark } from '@/components/StageMark';
 import { hasGates, platformStage, platformStages } from '@/lib/platform';
 import { useSnapshot } from '@/lib/context';
+import { useDomainFilter } from '@/lib/domainFilter';
+import { ScopeTag } from '@/components/DomainFilter';
 import { fmtDate, plural } from '@/lib/format';
 import { href } from '@/lib/router';
 import { displayAreas, hasProducts } from '@/lib/select';
@@ -143,6 +145,7 @@ export default function DomainClusters({ fit = false }: { fit?: boolean }) {
   const s = useSnapshot();
   const [view, setView] = useState<'map' | 'table'>('map');
   const platform = !hasGates(s);
+  const filtered = !!useDomainFilter().id;
   const shown = displayAreas(s, hasProducts(s));
   const group = (id: string, name: string): ClusterGroup => {
     const items = s.products.filter((p) => p.domain === id);
@@ -163,7 +166,7 @@ export default function DomainClusters({ fit = false }: { fit?: boolean }) {
     <section ref={section} aria-labelledby="domains-h" className="flex min-w-0 flex-col rounded-panel border border-line bg-panel print-break-avoid" data-bubble-r={r}>
       <div ref={chrome} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 pt-6">
         <h2 id="domains-h" className="text-heading font-semibold text-ink">
-          {platform ? 'Products on the platform' : 'Products by domain'} <span className="ml-1 text-small font-normal text-ink-3">as of {fmtDate(s.asOfDate)}</span>
+          {platform ? 'Products on the platform' : 'Products by domain'} <span className="ml-1 text-small font-normal text-ink-3">as of {fmtDate(s.asOfDate)}</span><ScopeTag className="ml-1 align-middle" />
         </h2>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           {fit && view === 'map' && <StageLegend products={s.products} />}
@@ -172,7 +175,7 @@ export default function DomainClusters({ fit = false }: { fit?: boolean }) {
       </div>
       <div className={view === 'map' ? 'flex flex-1 flex-col px-6 pt-2 pb-6 print:hidden' : 'hidden'}>
         <div ref={map} className="flex-1 space-y-2" data-testid="cluster-map">
-          {shown.length === 0 && <p className="py-10 text-center text-body text-ink-3">No products in this quarter yet.</p>}
+          {shown.length === 0 && <p className="py-10 text-center text-body text-ink-3">{filtered ? 'No products in this domain.' : 'No products in this quarter yet.'}</p>}
           {areas.map((a, i) => (
             <div key={a.name || 'other'} data-testid={`map-area-${a.name || 'other'}`}>
               {areas.length > 1 && (

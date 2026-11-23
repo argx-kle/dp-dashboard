@@ -1,5 +1,6 @@
 /* #/products?…  Product list: search, filters, and a table grouped by domain. Filters and the
-   search query live in the URL, so every number on the dashboard can link here. */
+   search text (s; q before 2026-11, still read) live in the URL, so every number on the dashboard can link here.
+   The Domain row sets the global domain filter (d), the same one as the picker in the header. */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ProductTable from '@/components/ProductTable';
@@ -7,7 +8,8 @@ import StageMark, { PlatformMark } from '@/components/StageMark';
 import { hasGates, platformStage, platformStages } from '@/lib/platform';
 import { CloseIcon, SearchIcon } from '@/components/Icons';
 import { useSnapshot } from '@/lib/context';
-import { href } from '@/lib/router';
+import { useDomainFilter } from '@/lib/domainFilter';
+import { domainParam, href } from '@/lib/router';
 import { search, type Range } from '@/lib/search';
 import { productFields } from '@/lib/productSearch';
 import { areas, filterProducts, hasProducts } from '@/lib/select';
@@ -30,8 +32,9 @@ function Pill({ to, on, children }: { to: string; on: boolean; children: React.R
 
 export default function ProductsView({ params }: { params: URLSearchParams }) {
   const s = useSnapshot();
+  const { full } = useDomainFilter();
   const { products: filtered, chips, title } = filterProducts(s, params);
-  const domain = params.get('domain') ?? undefined;
+  const domain = domainParam(params);
   const status = params.get('status') ?? undefined;
   const stage = params.get('stage') ?? undefined;
   const runtime = params.get('runtime') ?? undefined;
@@ -43,18 +46,25 @@ export default function ProductsView({ params }: { params: URLSearchParams }) {
   const pstages = platformStages(s).filter((st) => s.products.some((p) => platformStage(s, p).key === st.key));
   const runtimes = RUNTIMES.filter((r) => s.products.some((p) => (p.nextdata?.runtime ?? 'Not in NextData') === r));
   const fromMetric = params.has('metric') || params.has('flagged') || params.has('failing');
-  const [query, setQuery] = useState(params.get('q') ?? '');
+  const fromUrl = params.get('s') ?? params.get('q') ?? '';
+  const [query, setQuery] = useState(fromUrl);
+  // A link to this view with other search text (same page, new address) replaces what is typed.
+  const [seen, setSeen] = useState(fromUrl);
+  if (fromUrl !== seen) {
+    setSeen(fromUrl);
+    setQuery(fromUrl);
+  }
   const input = useRef<HTMLInputElement>(null);
-  const keep = (over: Record<string, string | undefined>) => href.products({ domain, status, stage, runtime, pstage, ptype, conf, q: query || undefined, ...over });
+  const keep = (over: Record<string, string | undefined>) => href.products({ domain, status, stage, runtime, pstage, ptype, conf, s: query || undefined, ...over });
 
-  // Keep the query in the URL without adding history entries.
+  // Keep the search text in the URL without adding history entries; older links (q, domain) take today's names.
   useEffect(() => {
-    const next = new URLSearchParams(params);
-    if (query) next.set('q', query);
-    else next.delete('q');
+    const next = new URLSearchParams(domain ? { d: domain } : {});
+    params.forEach((v, k) => !['d', 'domain', 'q', 's'].includes(k) && next.append(k, v));
+    if (query) next.set('s', query);
     const qs = next.toString();
     window.history.replaceState(null, '', qs ? `#/products?${qs}` : '#/products');
-  }, [query, params]);
+  }, [query, params, domain]);
 
   // "/" focuses search from anywhere on the page.
   useEffect(() => {
@@ -86,8 +96,9 @@ export default function ProductsView({ params }: { params: URLSearchParams }) {
             {searching ? ` match "${query.trim()}"` : fromMetric ? ' behind this number' : ''}
           </p>
         </div>
-        {(chips.length > 0 || searching) && (
-          <a href={href.products()} className="text-small" onClick={() => setQuery('')}>
+        {/* The domain has its own clear control, in the header. */}
+        {(chips.some((c) => c.key !== 'domain') || searching) && (
+          <a href={href.products()} className="text-small" onClick={() => setQuery('')} data-testid="products-clear">
             Clear filters
           </a>
         )}
@@ -122,10 +133,10 @@ export default function ProductsView({ params }: { params: URLSearchParams }) {
           <div className="space-y-3" role="group" aria-label="Filters">
             <div className="flex flex-wrap items-center gap-2">
               <span className="w-16 text-small text-ink-3">Domain</span>
-              <Pill to={keep({ domain: undefined })} on={!domain}>
+              <Pill to={keep({ domain: '' })} on={!domain}>
                 All
               </Pill>
-              {areas(s, hasProducts(s))
+              {areas(full, hasProducts(full))
                 .flatMap((a) => a.domains)
                 .map((d) => (
                   <Pill key={d.id} to={keep({ domain: d.id })} on={domain === d.id}>

@@ -147,7 +147,7 @@ describe('DomainSummaryTable', () => {
       const total = [...links].reduce((n, a) => n + Number(a.getAttribute('data-count')), 0);
       expect(total).toBe(s.products.filter((p) => p.domain === d.id).length);
     }
-    expect(screen.getByTestId('dh-stage-in-testing-market-access')).toHaveAttribute('href', '#/products?domain=market-access&stage=In+testing');
+    expect(screen.getByTestId('dh-stage-in-testing-market-access')).toHaveAttribute('href', '#/products?d=market-access&stage=In+testing');
   });
   it('opens a domain with its triangle and shows exactly its products', () => {
     wrap(<DomainSummaryTable />);

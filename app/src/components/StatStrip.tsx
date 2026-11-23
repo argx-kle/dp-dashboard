@@ -7,6 +7,7 @@ import CountUp from '@/components/reactbits/CountUp';
 import SourceLabel from '@/components/SourceLabel';
 import { CoverageNote } from '@/components/Coverage';
 import { useSnapshot } from '@/lib/context';
+import { ScopeTag } from '@/components/DomainFilter';
 import { fmtValue, quarterLabel } from '@/lib/format';
 import { href } from '@/lib/router';
 import { metricDef, metricValue, reportingItem } from '@/lib/select';
@@ -79,7 +80,7 @@ export default function StatStrip({ scope = 'org', title = 'Speed, adoption and 
     <section aria-labelledby={hid} className="overflow-hidden rounded-panel border border-line bg-panel print-break-avoid" data-testid={ids === IDS ? 'stat-strip' : 'readiness-strip'}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-6 pt-6">
         <h2 id={hid} className="text-heading font-semibold text-ink">
-          {title}
+          {title}{scope === 'org' && <ScopeTag className="ml-1 align-middle" />}
         </h2>
         {note && <p className="text-small text-ink-3">{note}</p>}
       </div>

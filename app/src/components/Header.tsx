@@ -5,12 +5,14 @@ import { useSnapshot } from '@/lib/context';
 import { fmtDateTimeZone, weekOf } from '@/lib/format';
 import { href, type Route } from '@/lib/router';
 import { C } from '@/lib/theme';
+import DomainPicker from '@/components/DomainFilter';
 
+/* Built at render time so every tab carries the domain filter (d) of the page on screen. */
 const NAV = [
-  { id: 'exec', label: 'Executive', href: href.exec() },
-  { id: 'products', label: 'Products', href: href.products() },
-  { id: 'delivery', label: 'Delivery', href: href.delivery() },
-  { id: 'definitions', label: 'Definitions', href: href.definitions() },
+  { id: 'exec', label: 'Executive', href: () => href.exec() },
+  { id: 'products', label: 'Products', href: () => href.products() },
+  { id: 'delivery', label: 'Delivery', href: () => href.delivery() },
+  { id: 'definitions', label: 'Definitions', href: () => href.definitions() },
 ] as const;
 
 function current(route: Route): (typeof NAV)[number]['id'] {
@@ -61,7 +63,7 @@ function NavTabs({ route }: { route: Route }) {
                 sweep={sweep === item.id}
               >
                 <a
-                  href={item.href}
+                  href={item.href()}
                   aria-current={on ? 'page' : undefined}
                   data-testid={`nav-${item.id}`}
                   className={`relative block px-2.5 py-1.5 text-body sm:px-4 font-medium no-underline transition-colors duration-150 ${on ? 'text-ink' : 'text-ink-3 hover:text-ink'}`}
@@ -97,7 +99,8 @@ export default function Header({ route }: { route: Route }) {
             {s.notice}
           </span>
         )}
-        <div className="ml-auto">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-5 gap-y-2 max-sm:ml-0 max-sm:w-full max-sm:justify-start">
+          <DomainPicker />
           <NavTabs route={route} />
         </div>
       </div>

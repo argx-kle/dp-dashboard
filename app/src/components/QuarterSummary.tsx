@@ -7,6 +7,7 @@ import ProgressRing from '@/components/ProgressRing';
 import QuarterBar from '@/components/QuarterBar';
 import { HealthMark } from '@/components/HealthBadge';
 import CountUp from '@/components/reactbits/CountUp';
+import { ScopeTag } from '@/components/DomainFilter';
 import { useSnapshot } from '@/lib/context';
 import { fmtValue, plural, quarterEnd, quarterLabel } from '@/lib/format';
 import { healthOf, useQuarter } from '@/lib/quarter';
@@ -151,6 +152,7 @@ export default function QuarterSummary() {
           <span className="mt-1.5 text-small text-ink-3">of {target ?? '—'} data products</span>
         </ProgressRing>
         <div className="min-w-0">
+          <ScopeTag className="mb-2" />
           {org && (
             <p className="text-heading leading-snug text-pretty text-ink" data-testid="quarter-verdict" data-health={org.status}>
               <strong className="font-semibold" style={{ color: `color-mix(in srgb, ${color} 75%, #f2fafc)` }}>

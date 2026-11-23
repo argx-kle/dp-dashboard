@@ -276,13 +276,17 @@ def test_at_e2e_14_search_matches_words_in_any_order(browser, pack):
     pg.wait_for_timeout(150)
     assert int(pg.get_attribute("[data-testid=products-count]", "data-count")) == 1
     assert pg.inner_text("[data-testid=product-row-link]") == "Market Access Insights"
-    assert "q=insights" in pg.url
+    assert "s=insights" in pg.url and "q=" not in pg.url  # 1.1: the search is s, q is the overview's quarter
     pg.fill("[data-testid=product-search]", "pj360")
     pg.wait_for_timeout(150)
     assert pg.inner_text("[data-testid=product-row-link] >> nth=0") == "Patient Journey 360"
     pg.keyboard.press("Escape")
     pg.wait_for_timeout(150)
     assert int(pg.get_attribute("[data-testid=products-count]", "data-count")) == 25
+    # A link from before the rename (q) still searches, and takes today's name.
+    pg.goto(pg.url.split("#")[0] + "#/products?q=insights+market")
+    pg.wait_for_function("location.hash.includes('s=insights')")
+    assert int(pg.get_attribute("[data-testid=products-count]", "data-count")) == 1
     ctx.close()
 
 
@@ -813,4 +817,172 @@ def test_at_e2e_44_no_deploy_as_a_noun(request, browser, mode, route):
     assert found == [], f"{route}: {found}"
     if route == "#/definitions":
         assert pg.locator("#deployments-h").count() == 1  # the Deployments definitions, in both modes
+    ctx.close()
+
+
+# --- 1.1 Domain filter: d=<domain id> in the URL, kept across tabs and reloads, both modes -------------------------
+
+VIEW_OF_TAB = {"exec": "exec-view", "products": "products-view", "delivery": "delivery-view", "definitions": "definitions-view"}
+
+
+def _snapshot(pack_dir: Path) -> dict:
+    return json.loads((pack_dir / "out" / WEEK / "snapshot.json").read_text(encoding="utf-8"))
+
+
+def _figure(page, testid: str) -> str:
+    """The big number of a Delivery tile (title, value, caption)."""
+    return page.inner_text(f"[data-testid={testid}]").split("\n")[1]
+
+
+def _open(browser, pack_dir: Path, route: str, width=1400, height=900):
+    ctx = browser.new_context(viewport={"width": width, "height": height}, reduced_motion="reduce")
+    pg = ctx.new_page()
+    errors: list[str] = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    pg.goto((pack_dir / "out" / WEEK / "index.html").as_uri() + route)
+    pg.wait_for_selector("main [data-testid]")
+    return ctx, pg, errors
+
+
+@pytest.mark.parametrize("mode", ["gates", "nogates"])
+def test_at_e2e_45_domain_filter_kept_across_tabs_and_reload(request, browser, mode):
+    pack_dir = request.getfixturevalue("github_pack" if mode == "gates" else "nogates_pack")
+    snap = _snapshot(pack_dir)
+    dom = "hcp"
+    mine = [p for p in snap["products"] if p["domain"] == dom]
+    totals = snap["delivery"]["byDomain"][dom]["totals"]
+    ctx, pg, errors = _open(browser, pack_dir, "#/")
+    chip = "[data-testid=domain-chip]"
+    bubbles = "[data-testid=cluster-map] [data-testid=cluster-bubble]"
+    assert pg.locator(chip).count() == 0
+    assert pg.inner_text("label[for=domain-picker]") == "Domain"
+
+    pg.select_option("[data-testid=domain-picker]", dom)
+    pg.wait_for_function("location.hash.includes('d=hcp')")
+    assert pg.inner_text(chip).strip() == "Showing: HCP"
+    assert pg.locator(bubbles).count() == len(mine)
+    assert pg.locator("[data-testid=scope-tag]").count() >= 2, "headlines say their scope"
+
+    for tab in ["products", "delivery", "definitions", "exec"]:
+        pg.click(f"[data-testid=nav-{tab}]")
+        pg.wait_for_selector(f"[data-testid={VIEW_OF_TAB[tab]}]")
+        assert "d=hcp" in pg.url, tab
+        assert pg.is_visible(chip) and pg.inner_text(chip).strip() == "Showing: HCP", tab
+        if tab == "products":
+            assert _count(pg, "[data-testid=products-count]") == len(mine)
+            assert pg.inner_text("main h1") == "HCP products"
+        if tab == "delivery":
+            assert _figure(pg, "del-onboarded") == str(totals["onboarded"])
+            assert _figure(pg, "del-reached-prod") == str(totals["reachedProd"])
+        if tab == "definitions":
+            assert pg.locator("[data-testid=scope-tag]").count() == 0, "definitions are not filtered"
+    assert pg.locator(bubbles).count() == len(mine)
+
+    pg.reload()
+    pg.wait_for_selector("[data-testid=exec-view]")
+    assert pg.inner_text(chip).strip() == "Showing: HCP"
+    assert pg.eval_on_selector("[data-testid=domain-picker]", "e => e.value") == dom
+    assert pg.locator(bubbles).count() == len(mine)
+
+    pg.click("[data-testid=domain-clear]")
+    pg.wait_for_function("!location.hash.includes('d=')")
+    pg.wait_for_selector(chip, state="detached")
+    assert pg.locator("[data-testid=scope-tag]").count() == 0
+    assert pg.locator(bubbles).count() == len(snap["products"])
+    assert errors == [], errors
+    ctx.close()
+
+
+def test_at_e2e_46_delivery_numbers_equal_by_domain(browser, github_pack):
+    snap = _snapshot(github_pack)
+    delivery = snap["delivery"]
+    assert delivery["byDomain"], "the GitHub fixture has a domain split"
+    ctx, pg, errors = _open(browser, github_pack, "#/delivery")
+    for dom, scope in delivery["byDomain"].items():
+        pg.goto(pg.url.split("#")[0] + f"#/delivery?d={dom}")
+        pg.wait_for_function(f"document.querySelector('[data-testid=domain-picker]').value === '{dom}'")
+        t = scope["totals"]
+        assert _figure(pg, "del-onboarded") == str(t["onboarded"]), dom
+        assert _figure(pg, "del-reached-prod") == str(t["reachedProd"]), dom
+        assert _figure(pg, "del-deploys") == str(t["succeeded30d"]), dom
+        assert _figure(pg, "del-teams") == str(len(scope["teams"])), dom
+        for env in scope["envs"]:
+            if env["path"]:
+                assert _count(pg, f"[data-testid=del-funnel-{env['id']}]") == env["repos"], (dom, env["id"])
+        counted = [r for r in delivery["repos"] if r["domain"] == dom and not r.get("excluded")]
+        assert _count(pg, "[data-testid=del-repo-table]") == len(counted), dom
+        assert pg.locator("[data-testid=scope-no-split]").count() == 0
+    # The domains add up to the organisation.
+    assert sum(s["totals"]["repos"] for s in delivery["byDomain"].values()) == delivery["totals"]["repos"]
+    assert errors == [], errors
+    ctx.close()
+
+
+def test_at_e2e_47_product_outside_the_filter_still_opens(browser, github_pack):
+    ctx, pg, errors = _open(browser, github_pack, "#/products/nxd:dp-patient-journey-insights?d=hcp")
+    pg.wait_for_selector("[data-testid=product-view]")
+    assert pg.inner_text("[data-testid=outside-domain]").startswith("Outside the selected domain (HCP).")
+    pg.goto(pg.url.split("#")[0] + "#/products/nxd:dp-hcp-hcp-master?d=hcp")
+    pg.wait_for_selector("[data-testid=product-view]")
+    assert pg.locator("[data-testid=outside-domain]").count() == 0
+    # Unknown is a normal choice and says what it means.
+    pg.goto(pg.url.split("#")[0] + "#/?d=unknown")
+    pg.wait_for_selector("[data-testid=exec-view]")
+    assert pg.inner_text("[data-testid=domain-chip]").strip() == "Showing: Unknown (no domain assigned)"
+    assert errors == [], errors
+    ctx.close()
+
+
+@pytest.mark.skipif(not AXE.exists(), reason="axe-core not installed in app/node_modules")
+@pytest.mark.parametrize("mode", ["gates", "nogates"])
+@pytest.mark.parametrize("route", ["#/?d=hcp", "#/products?d=hcp", "#/delivery?d=unknown", "#/products/nxd:dp-patient-journey-insights?d=hcp"])
+def test_at_e2e_48_axe_with_a_domain_filter(request, browser, mode, route):
+    pack_dir = request.getfixturevalue("github_pack" if mode == "gates" else "nogates_pack")
+    ctx, pg, errors = _open(browser, pack_dir, route)
+    _axe(pg)
+    assert errors == [], errors
+    ctx.close()
+
+
+@pytest.mark.parametrize("width", [320, 390])
+def test_at_e2e_49_domain_filter_fits_a_phone(browser, github_pack, width):
+    """The picker takes its own row inside the screen; choosing a domain does not make the sticky header taller
+    (on a phone the chip folds into the outlined select with a clear button beside it)."""
+    heights = {}
+    for route in ["#/", "#/?d=unknown"]:
+        ctx, pg, errors = _open(browser, github_pack, route, width=width, height=800)
+        box = pg.locator("[data-testid=domain-filter]").bounding_box()
+        assert box["x"] >= 0 and box["x"] + box["width"] <= width + 0.5, (route, box)
+        heights[route] = pg.eval_on_selector("header", "e => e.getBoundingClientRect().height")
+        if route != "#/":
+            assert pg.is_visible("[data-testid=domain-clear-compact]")
+            assert not pg.is_visible("[data-testid=domain-chip]")
+            assert pg.locator("[data-testid=scope-tag]").first.is_visible()
+        assert errors == [], errors
+        ctx.close()
+    assert heights["#/?d=unknown"] <= heights["#/"] + 0.5, heights
+
+
+# --- CountUp (product owner, 2026-11-22): every figure shows its final value without scrolling, and in print -------
+
+
+def test_at_e2e_50_counters_reach_their_value_without_scrolling(browser, github_pack):
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900})  # motion on: the counters animate
+    pg = ctx.new_page()
+    pg.goto((github_pack / "out" / WEEK / "index.html").as_uri() + "#/")
+    pg.wait_for_selector("[data-testid=exec-view]")
+    pg.wait_for_timeout(1500)
+    read = """() => [...document.querySelectorAll('[data-testid^=tile-link-]')].map((a) => ({
+      id: a.dataset.testid,
+      shown: a.querySelector(':scope > span[aria-hidden=true]')?.textContent ?? null,
+      value: a.querySelector(':scope > .sr-only')?.textContent ?? null,
+    }))"""
+    tiles = pg.evaluate(read)
+    assert len(tiles) >= 5, tiles
+    for t in tiles:
+        assert t["shown"] == t["value"], t
+    pg.emulate_media(media="print")
+    for t in pg.evaluate(read):
+        assert t["shown"] == t["value"], ("print", t)
     ctx.close()

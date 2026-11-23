@@ -5,8 +5,18 @@
 import type { ProductRow, Snapshot } from '@/types/snapshot';
 import { C, type RingKind } from '@/lib/theme';
 
+/* A derived view (one domain, a closed quarter) keeps the mode of the week it came from: a domain whose own
+   products have no gate dates must not switch the page to platform mode. */
+const MODE = new WeakMap<Snapshot, boolean>();
+
 /** Gate-based views (quarter, lifecycle stages, flags, trend) show only once the register has gate dates. */
-export const hasGates = (s: Snapshot) => s.products.some((p) => p.gates.length > 0);
+export const hasGates = (s: Snapshot): boolean => MODE.get(s) ?? s.products.some((p) => p.gates.length > 0);
+
+/** Mark a view derived from `from` with the same mode, and return it. */
+export function sameMode<T extends Snapshot>(view: T, from: Snapshot): T {
+  if (view !== from) MODE.set(view, hasGates(from));
+  return view;
+}
 
 export interface PathStep {
   id: string;

@@ -1,15 +1,19 @@
-/* Hash router: works from file:// with no server. #/products?domain=hcp&flag=OVERDUE */
+/* Hash router: works from file:// with no server. #/products?d=hcp&flag=OVERDUE
+
+   d=<domain id> is the global domain filter (roadmap 1.1). Every href builder carries the current d, so the
+   choice survives tab switches and reloads with nothing stored but the URL. A builder given `d` (or the Products
+   view's older `domain`) sets it instead; an empty string clears it. */
 
 import { useEffect, useState } from 'react';
 
 export type Route =
   | { view: 'exec'; params: URLSearchParams }
-  | { view: 'domain'; id: string }
+  | { view: 'domain'; id: string; params: URLSearchParams }
   | { view: 'products'; params: URLSearchParams }
-  | { view: 'product'; urn: string }
-  | { view: 'definitions' }
+  | { view: 'product'; urn: string; params: URLSearchParams }
+  | { view: 'definitions'; params: URLSearchParams }
   | { view: 'delivery'; params: URLSearchParams }
-  | { view: 'notfound'; path: string };
+  | { view: 'notfound'; path: string; params: URLSearchParams };
 
 export function parseHash(hash: string): Route {
   const raw = hash.startsWith('#') ? hash.slice(1) : hash;
@@ -17,14 +21,38 @@ export function parseHash(hash: string): Route {
   const path = pathPart.replace(/\/+$/, '') || '/';
   const params = new URLSearchParams(queryPart);
   if (path === '/') return { view: 'exec', params };
-  if (path === '/definitions') return { view: 'definitions' };
+  if (path === '/definitions') return { view: 'definitions', params };
   if (path === '/delivery') return { view: 'delivery', params };
   if (path === '/products') return { view: 'products', params };
   const domain = path.match(/^\/domain\/([^/]+)$/);
-  if (domain) return { view: 'domain', id: decodeURIComponent(domain[1]) };
+  if (domain) return { view: 'domain', id: decodeURIComponent(domain[1]), params };
   const product = path.match(/^\/products\/(.+)$/);
-  if (product) return { view: 'product', urn: decodeURIComponent(product[1]) };
-  return { view: 'notfound', path };
+  if (product) return { view: 'product', urn: decodeURIComponent(product[1]), params };
+  return { view: 'notfound', path, params };
+}
+
+/** The domain a URL filters to: d, or the Products view's older domain parameter. */
+export function domainParam(params: URLSearchParams): string | undefined {
+  return params.get('d') || params.get('domain') || undefined;
+}
+
+/** The domain filter of the page on screen. */
+function carried(): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  return domainParam(parseHash(window.location.hash).params);
+}
+
+/** The same address with the domain filter set to id, or cleared when id is empty. */
+export function withDomain(hash: string, id?: string): string {
+  const raw = hash.startsWith('#') ? hash.slice(1) : hash;
+  const [path, query = ''] = raw.split('?');
+  const rest = new URLSearchParams(query);
+  rest.delete('d');
+  rest.delete('domain');
+  const q = new URLSearchParams(id ? { d: id } : {});
+  rest.forEach((v, k) => q.append(k, v));
+  const s = q.toString();
+  return `#${path || '/'}${s ? `?${s}` : ''}`;
 }
 
 export function useRoute(): Route {
@@ -44,21 +72,26 @@ export function useRoute(): Route {
   return route;
 }
 
+type Params = Record<string, string | undefined>;
+
+function build(path: string, params: Params = {}): string {
+  const { d, domain, ...rest } = params;
+  const set = d ?? domain;
+  const q = new URLSearchParams();
+  const dom = set === undefined ? carried() : set;
+  if (dom) q.set('d', dom);
+  for (const [k, v] of Object.entries(rest)) if (v) q.set(k, v);
+  const s = q.toString();
+  return `#${path}${s ? `?${s}` : ''}`;
+}
+
 export const href = {
-  exec: (quarter?: string) => (quarter ? `#/?q=${encodeURIComponent(quarter)}` : '#/'),
-  domain: (id: string) => `#/domain/${encodeURIComponent(id)}`,
-  products: (params: Record<string, string | undefined> = {}) => {
-    const q = new URLSearchParams();
-    for (const [k, v] of Object.entries(params)) if (v) q.set(k, v);
-    const s = q.toString();
-    return s ? `#/products?${s}` : '#/products';
-  },
-  product: (urn: string) => `#/products/${encodeURIComponent(urn)}`,
-  definitions: () => '#/definitions',
-  delivery: (params: Record<string, string | undefined> = {}) => {
-    const q = new URLSearchParams();
-    for (const [k, v] of Object.entries(params)) if (v) q.set(k, v);
-    const s = q.toString();
-    return s ? `#/delivery?${s}` : '#/delivery';
-  },
+  exec: (quarter?: string) => build('/', { q: quarter }),
+  /** A domain page is that domain: with a filter on, opening it moves the filter there. */
+  domain: (id: string) => build(`/domain/${encodeURIComponent(id)}`, carried() ? { d: id } : {}),
+  /** Products search text is `s` (until 2026-11 `q`, which the overview uses for the quarter). */
+  products: (params: Params = {}) => build('/products', params),
+  product: (urn: string) => build(`/products/${encodeURIComponent(urn)}`),
+  definitions: () => build('/definitions'),
+  delivery: (params: Params = {}) => build('/delivery', params),
 };

@@ -10,6 +10,7 @@ import HealthBadge from '@/components/HealthBadge';
 import { StageLegend } from '@/components/DomainClusters';
 import { DomainRing, headline } from '@/components/QuarterSummary';
 import { ArrowLeftIcon } from '@/components/Icons';
+import { OutsideNote } from '@/components/DomainFilter';
 import { useSnapshot } from '@/lib/context';
 import { plural, quarterLabel } from '@/lib/format';
 import { href } from '@/lib/router';
@@ -55,6 +56,7 @@ export default function DomainView({ id }: { id: string }) {
               {d.area !== d.name ? `${d.area} · ` : ''}
               {plural(products.length, 'data product')}
             </p>
+            <OutsideNote domain={id} />
             {h && (
               <p className="mt-2 text-lead text-pretty text-ink" data-testid="domain-verdict">
                 {quarterLabel(s.quarter)}. {(({ lead, expected, target }) => [lead, expected, target].filter(Boolean).join(' '))(headline(h, s.quarter))}
