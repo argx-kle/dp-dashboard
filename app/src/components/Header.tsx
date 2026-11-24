@@ -2,30 +2,29 @@ import { useEffect, useRef, useState } from 'react';
 import GlareHover from '@/components/reactbits/GlareHover';
 import wordmark from '@/assets/brand/argenx-wordmark-white-560.webp';
 import { useSnapshot } from '@/lib/context';
-import { fmtDateTimeZone, weekOf } from '@/lib/format';
+import { weekOf } from '@/lib/format';
 import { href, type Route } from '@/lib/router';
 import { C } from '@/lib/theme';
 import DomainPicker from '@/components/DomainFilter';
 
-/* Built at render time so every tab carries the domain filter (d) of the page on screen. */
+/* The three tabs (roadmap 1.2), built at render time so every tab carries the domain filter (d) of the page on
+   screen. Their pages are headed "Executive summary", "Domain deep dive" and "Product detail". */
 const NAV = [
   { id: 'exec', label: 'Executive', href: () => href.exec() },
+  { id: 'domains', label: 'Domains', href: () => href.domains() },
   { id: 'products', label: 'Products', href: () => href.products() },
-  { id: 'delivery', label: 'Delivery', href: () => href.delivery() },
-  { id: 'definitions', label: 'Definitions', href: () => href.definitions() },
 ] as const;
 
-/** The tab of the view on screen; none for a view without a tab (Dependencies sits in the footer until 1.2). */
+/** The tab of the view on screen. Delivery and Dependencies are reached from the Domains tab, so it stays current
+    there; Definitions (footer) and an unknown address have none. */
 function current(route: Route): (typeof NAV)[number]['id'] | null {
-  if (route.view === 'dependencies') return null;
   if (route.view === 'products' || route.view === 'product') return 'products';
-  if (route.view === 'definitions') return 'definitions';
-  if (route.view === 'delivery') return 'delivery';
-  return 'exec';
+  if (route.view === 'domains' || route.view === 'domain' || route.view === 'delivery' || route.view === 'dependencies') return 'domains';
+  if (route.view === 'exec') return 'exec';
+  return null;
 }
 
 function NavTabs({ route }: { route: Route }) {
-  const s = useSnapshot();
   const active = current(route);
   const previous = useRef(active);
   const [sweep, setSweep] = useState<string | null>(null);
@@ -47,7 +46,7 @@ function NavTabs({ route }: { route: Route }) {
   return (
     <nav aria-label="Views" className="no-print">
       <ul className="m-0 flex list-none items-center gap-0.5 p-0 sm:gap-1">
-        {NAV.filter((item) => item.id !== 'delivery' || s.delivery).map((item) => {
+        {NAV.map((item) => {
           const on = item.id === active;
           return (
             <li key={item.id}>
@@ -97,10 +96,6 @@ export default function Header({ route }: { route: Route }) {
         {/* From 1280 to 1439 px the line breaks after the week, so the domain picker fits the brand row. */}
         <span className="text-small text-ink-3" data-testid="last-updated">
           Week of {weekOf(s.asOfDate)}
-          <span className="xl:max-[1439px]:hidden"> · </span>
-          <span className="xl:max-[1439px]:block">
-            Updated <time dateTime={s.generatedAt}>{fmtDateTimeZone(s.generatedAt)}</time>
-          </span>
         </span>
         {s.notice && (
           <span className="max-w-[56ch] truncate rounded-full border border-line-strong px-3 py-1 text-small text-ink-2" title={s.notice} data-testid="notice">

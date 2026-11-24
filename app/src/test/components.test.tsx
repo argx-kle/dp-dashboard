@@ -396,7 +396,11 @@ describe('Platform mode (no gate dates)', () => {
     expect(screen.getByTestId('key-onboarded')).toHaveAttribute('data-count', '6');
     expect(screen.getByTestId('key-validation')).toHaveAttribute('data-count', '1');
     expect(screen.getByTestId('key-prod')).toHaveAttribute('data-count', '3');
-    expect(screen.getByTestId('del-momentum')).toBeInTheDocument();
+    // 1.2: momentum, technical readiness and coverage have one home elsewhere (Delivery, Products)
+    expect(screen.queryByTestId('del-momentum')).toBeNull();
+    expect(screen.queryByTestId('readiness-strip')).toBeNull();
+    expect(screen.queryByTestId('reporting-strip')).toBeNull();
+    expect(screen.getByTestId('page-heading')).toHaveTextContent('Executive summary');
     expect(screen.queryByTestId('delivery-health')).toBeNull();
     expect(screen.queryByTestId('del-failure-rate')).toBeNull();
     // validation and production firsts, newest first; a repository outside the register keeps its name
@@ -406,13 +410,14 @@ describe('Platform mode (no gate dates)', () => {
     expect(screen.queryAllByTestId('attention-dot')).toHaveLength(0);
     expect(screen.getAllByTestId('cluster-bubble').every((b) => !['Ideation', 'Live'].includes(b.getAttribute('data-stage') ?? ''))).toBe(true);
   });
-  it('leads delivery with progress: on the platform, teams, validation, production, successful deployments', () => {
+  it('leads delivery with teams, successful deployments and repositories not in the register; the KeyMetrics figures are not repeated (1.2)', () => {
     wrap(<DeliverySummary />, ng);
-    expect(screen.getByTestId('del-onboarded')).toHaveTextContent('6');
     expect(screen.getByTestId('del-teams')).toHaveTextContent('Teams building4');
-    expect(screen.getByTestId('del-reached-validation')).toHaveTextContent('1');
-    expect(screen.getByTestId('del-reached-prod')).toHaveTextContent('3');
     expect(screen.getByTestId('del-deploys')).toHaveTextContent('6');
+    expect(screen.getByTestId('del-not-in-register-count')).toHaveTextContent(`Not in the register${ng.delivery!.totals.notInRegister}`);
+    for (const gone of ['del-onboarded', 'del-reached-validation', 'del-reached-prod']) expect(screen.queryByTestId(gone), gone).toBeNull();
+    // the promotion path keeps the steps: production repositories as on the executive KeyMetrics
+    expect(screen.getByTestId('del-funnel-iac-apply-p')).toHaveAttribute('data-count', '3');
   });
   it('keeps deployment reliability folded away at the end of the Delivery view', () => {
     wrap(<DeliveryHealth />, ng);

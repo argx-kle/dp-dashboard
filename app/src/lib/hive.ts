@@ -236,7 +236,7 @@ export function layoutHive(ds: HiveDomain[], opts: HiveOptions): HiveLayout {
 
 const ASC = 0.74; // glyph box above the baseline, in em (Instrument Sans)
 const DESC = 0.22;
-export const NAME_SIZES = [15, 13, 12];
+export const NAME_SIZES = [15, 13, 12, 11];
 export const NAME_LINES = 4;
 
 export interface NamePlan {
@@ -327,9 +327,11 @@ export const dotRadius = (R: number) => Math.max(3.5, R / 7);
 /** No name line above this y when a cell carries the attention dot. */
 export const belowDot = (R: number) => -R + dotRadius(R) * 2.25 + 4.5;
 
-/** Names for one block: every cell named (the few that do not fit whole are cut with an ellipsis) when at least
-    80% of the names fit whole at 12 px or larger; otherwise null, and the block shows no names. */
-export function blockNames(cells: { name: string; dot?: boolean }[], R: number, share = 0.8): (NamePlan | null)[] | null {
+/** Names for one block: every cell is named, at 15 px down to 11 px; a name that still does not fit whole is cut with
+    an ellipsis (the full name is in the preview card). Since 2026-11-24 (user: "prioritize the ability to see the name
+    of the data product almost all the time") there is no share below which a block drops its names; `share` stays for
+    callers that want the old all-or-nothing rule. */
+export function blockNames(cells: { name: string; dot?: boolean }[], R: number, share = 0): (NamePlan | null)[] | null {
   if (!cells.length) return null;
   const pad = namePad(R);
   const opts = (dot?: boolean): FitOptions => ({ pad, top: dot ? belowDot(R) : undefined });

@@ -365,7 +365,8 @@ export default function ProductView({ urn }: { urn: string }) {
       <a href={href.products({ domain: p.domain })} className="inline-flex items-center gap-1.5 text-small text-ink-3 no-underline hover:text-ink">
         <ArrowLeftIcon width={14} height={14} /> {domainName(s, p.domain)} products
       </a>
-      <h1 className="mt-3 text-title font-semibold text-ink">{p.name}</h1>
+      <p className="mt-3 text-small font-medium text-ink-3" data-testid="page-kicker">Product detail</p>
+      <h1 className="mt-1 text-title font-semibold text-ink">{p.name}</h1>
       <OutsideNote domain={p.domain} />
       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
         {gates ? <StatusPips product={p} /> : <PlatformLabel stage={platformStage(s, p)} className="text-body" />}

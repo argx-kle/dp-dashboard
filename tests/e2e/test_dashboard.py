@@ -144,7 +144,8 @@ def test_at_e2e_05_sign_off_state_lives_in_the_footer(page, pack, browser):
     """Product-owner decision 2026-10-07: no draft or sign-off chip in the header."""
     assert page.query_selector("[data-testid=draft-watermark]") is None
     assert page.query_selector("[data-testid=draft-chip]") is None
-    assert "Draft, not yet signed off" in page.inner_text("footer")
+    footer = page.inner_text("footer")  # 2026-11-24: a draft says nothing; the sources and warning count are gone
+    assert "Draft" not in footer and "Sources:" not in footer and "data-quality warning" not in footer
     assert "Data Product Delivery" in page.inner_text("header")
     run_approve(WEEK, "Program lead", pack / "out", pack / "state", None)
     ctx = browser.new_context()
@@ -354,6 +355,9 @@ def ppage(browser, platform_pack):
 
 
 def test_at_e2e_17_coverage_figures_open_the_products_missing_them(ppage):
+    # 1.2: Reporting coverage closes the Products list (it left the executive overview).
+    ppage.goto(ppage.url.split("#")[0] + "#/products")
+    ppage.wait_for_selector("[data-testid=reporting-strip]")
     ids = [el.get_attribute("data-testid") for el in ppage.query_selector_all("[data-testid=reporting-strip] a[data-testid^=coverage-]")]
     assert "coverage-reviewed" in ids and "coverage-nextdata" in ids
     for tid in ids:
@@ -362,7 +366,7 @@ def test_at_e2e_17_coverage_figures_open_the_products_missing_them(ppage):
         ppage.wait_for_selector("[data-testid=products-view]")
         assert _count(ppage, "[data-testid=products-count]") == expected, tid
         ppage.go_back()
-        ppage.wait_for_selector("[data-testid=exec-view]")
+        ppage.wait_for_selector("[data-testid=reporting-strip]")
 
 
 def test_at_e2e_18_no_spec_score_and_no_failure_tile(ppage):
@@ -402,10 +406,10 @@ def test_at_e2e_21_axe_with_platform_data(ppage, route):
 
 
 def test_at_e2e_22_front_page_order(gpage):
-    """Speed and adoption sits right under the map, above Technical readiness; Reporting coverage closes the page."""
-    order = gpage.evaluate("""() => [...document.querySelectorAll('[data-testid=exec-view] > *')].map((el) => el.getAttribute('data-testid') || el.querySelector('[data-testid]')?.getAttribute('data-testid') || el.tagName)""")
-    assert order.index("stat-strip") < order.index("readiness-strip")
-    assert order[-1] == "reporting-strip", order
+    """1.2 (PO decision 6): hard news first, then the headline numbers, speed and adoption and the trend; readiness,
+    coverage and the Delivery summary have their own homes."""
+    order = gpage.evaluate("""() => [...document.querySelectorAll('[data-testid=exec-view] [data-testid]')].map((el) => el.dataset.testid).filter((t) => ['page-heading', 'quarter-verdict', 'cluster-map', 'attention', 'key-metrics', 'stat-strip', 'trend-chart', 'readiness-strip', 'reporting-strip', 'delivery-summary'].includes(t))""")
+    assert order == ["page-heading", "quarter-verdict", "cluster-map", "attention", "key-metrics", "stat-strip", "trend-chart"], order
 
 
 def test_at_e2e_38_repository_filters_by_type_and_classification(gpage):
@@ -504,7 +508,9 @@ def gpage(browser, github_pack):
 
 
 def test_at_e2e_25_github_figures_match_their_lists(gpage):
-    strip = gpage.inner_text("[data-testid=readiness-strip]")
+    # 1.2: the organisation's Technical readiness is on the Delivery page.
+    gpage.goto(gpage.url.split("#")[0] + "#/delivery")
+    strip = gpage.wait_for_selector("[data-testid=readiness-strip]").inner_text()
     assert "GitHub" in strip and "of 7 deployments" not in strip  # the failure rate sits with deployment reliability
     for mid in ["no_prod_deploy", "prod_deploy_frequency"]:
         sel = f"[data-testid=tile-link-{mid}-org]"
@@ -513,7 +519,7 @@ def test_at_e2e_25_github_figures_match_their_lists(gpage):
         gpage.wait_for_selector("[data-testid=products-view]")
         assert _count(gpage, "[data-testid=products-count]") == expected, mid
         gpage.go_back()
-        gpage.wait_for_selector("[data-testid=exec-view]")
+        gpage.wait_for_selector("[data-testid=delivery-view]")
     gpage.goto(gpage.url.split("#")[0] + "#/products/nxd:dp-ops-crmsys")
     block = gpage.wait_for_selector("[data-testid=platform-github]")
     assert "Last successful production deployment" in block.inner_text()
@@ -529,17 +535,20 @@ def test_at_e2e_26_axe_with_github_data(gpage, route):
 
 
 def test_at_e2e_27_delivery_tab_only_with_an_extract(page, gpage):
-    assert page.locator("[data-testid=nav-delivery]").count() == 0
+    # 1.2: Delivery is no tab; it is reached from the footer and the Domains chooser, only with a GitHub extract.
+    assert page.locator("[data-testid=footer-delivery]").count() == 0
     assert page.locator("[data-testid=delivery-summary]").count() == 0
-    gpage.click("[data-testid=nav-delivery]")
+    # The production count is the overview's KeyMetrics; Delivery does not repeat it.
+    assert gpage.get_attribute("[data-testid=key-prod]", "data-count") == "3"
+    gpage.click("[data-testid=footer-delivery]")
     gpage.wait_for_selector("[data-testid=delivery-view]")
-    assert gpage.inner_text("[data-testid=del-reached-prod]").split("\n")[1] == "3"
-    assert "latest 5 Oct" in gpage.inner_text("[data-testid=del-reached-prod]")
-    assert "of 8 repositories" in gpage.inner_text("[data-testid=del-reached-validation]")
+    assert gpage.locator("[data-testid=del-reached-prod]").count() == 0
+    assert _count(gpage, "[data-testid=del-funnel-iac-apply-p]") == 3
+    assert "of 8" in gpage.inner_text("[data-testid=del-funnel-iac-apply-v]")
     assert _count(gpage, "[data-testid=del-repo-table]") == 8
     # Reliability is folded away at the end of the page, and opens on a click.
     order = gpage.evaluate("[...document.querySelectorAll('[data-testid=delivery-view] > *')].map(e => e.dataset.testid)")
-    assert order[-1] == "delivery-health" and order[:2] == ["delivery-summary", "del-momentum"], order
+    assert order[-1] == "delivery-health" and order[:3] == ["delivery-summary", "readiness-strip", "del-momentum"], order
     assert not gpage.is_visible("[data-testid=del-prod-attempts]")
     gpage.click("[data-testid=delivery-health] summary")
     assert "1 failed, 3 succeeded" in gpage.inner_text("[data-testid=del-prod-attempts]")
@@ -562,8 +571,9 @@ def test_at_e2e_28_funnel_and_team_filter_the_repositories(gpage):
 
 
 def test_at_e2e_29_delivery_on_the_overview_and_product_page(gpage):
-    order = gpage.evaluate("[...document.querySelectorAll('[data-testid=readiness-strip],[data-testid=delivery-summary]')].map(e => e.dataset.testid)")
-    assert order == ["readiness-strip", "delivery-summary"]  # the register has gates: Delivery sits beside readiness
+    # 1.2: the overview keeps the three headline numbers; the Delivery summary lives on #/delivery only.
+    assert gpage.locator("[data-testid=key-metrics]").count() == 1
+    assert gpage.locator("[data-testid=delivery-summary]").count() == 0
     gpage.goto(gpage.url.split("#")[0] + "#/products/nxd:dp-ops-crmsys")
     facts = gpage.wait_for_selector("[data-testid=github-delivery]").inner_text()
     assert "3 successful production deployments ever" in facts and "failed" not in facts
@@ -616,10 +626,10 @@ def test_at_e2e_31_overview_is_built_from_the_platform(npage):
     for gone in ["quarter-verdict", "attention", "stat-strip", "trend-chart"]:
         assert npage.locator(f"[data-testid={gone}]").count() == 0, gone
     order = npage.evaluate("[...document.querySelectorAll('[data-testid=key-metrics],[data-testid=delivery-summary],[data-testid=del-momentum],[data-testid=delivery-health],[data-testid=cluster-map],[data-testid=milestones],[data-testid=readiness-strip]')].map(e => e.dataset.testid)")
-    assert order == ["key-metrics", "cluster-map", "del-momentum", "milestones", "readiness-strip"]  # no reliability
+    assert order == ["key-metrics", "cluster-map", "milestones"]  # 1.2: momentum and readiness on Delivery
     assert npage.locator("[data-testid=cluster-bubble][data-stage=Ideation]").count() == 0
     assert npage.locator("[data-testid=attention-dot]").count() == 0
-    # Beside Momentum the list shows what fits, newest first; the count names all of them.
+    # The list shows what fits, newest first; the count names all of them.
     shown = [a.inner_text() for a in npage.query_selector_all("[data-testid=milestone-item]")]
     assert shown and shown == ["edp-ops-dp-orphan_feed", "HCP master", "CRM system", "Legacy cube"][: len(shown)]
     assert npage.inner_text("[data-testid=milestones-count]") == "4 steps"
@@ -828,7 +838,14 @@ def test_at_e2e_44_no_deploy_as_a_noun(request, browser, mode, route):
 
 # --- 1.1 Domain filter: d=<domain id> in the URL, kept across tabs and reloads, both modes -------------------------
 
-VIEW_OF_TAB = {"exec": "exec-view", "products": "products-view", "delivery": "delivery-view", "definitions": "definitions-view"}
+# 1.2: three tabs (Executive, Domains, Products); Delivery and Definitions are footer links with their own addresses.
+VIEW_OF_TAB = {"exec": "exec-view", "domains": "domains-view", "products": "products-view", "delivery": "delivery-view", "definitions": "definitions-view"}
+
+
+def _go_tab(pg, tab: str) -> None:
+    """Open a view the way a reader does: its tab, or its footer link for the views without one."""
+    pg.click(f"[data-testid=nav-{tab}]" if tab in ("exec", "domains", "products") else f"[data-testid=footer-{tab}]")
+    pg.wait_for_selector(f"[data-testid={VIEW_OF_TAB[tab]}]")
 
 
 def _snapshot(pack_dir: Path) -> dict:
@@ -870,17 +887,16 @@ def test_at_e2e_45_domain_filter_kept_across_tabs_and_reload(request, browser, m
     assert pg.locator(bubbles).count() == len(mine)
     assert pg.locator("[data-testid=scope-tag]").count() >= 2, "headlines say their scope"
 
-    for tab in ["products", "delivery", "definitions", "exec"]:
-        pg.click(f"[data-testid=nav-{tab}]")
-        pg.wait_for_selector(f"[data-testid={VIEW_OF_TAB[tab]}]")
+    for tab in ["products", "domains", "delivery", "definitions", "exec"]:
+        _go_tab(pg, tab)
         assert "d=hcp" in pg.url, tab
         assert pg.is_visible(chip) and pg.inner_text(chip).strip() == "Showing: HCP", tab
         if tab == "products":
             assert _count(pg, "[data-testid=products-count]") == len(mine)
             assert pg.inner_text("main h1") == "HCP products"
         if tab == "delivery":
-            assert _figure(pg, "del-onboarded") == str(totals["onboarded"])
-            assert _figure(pg, "del-reached-prod") == str(totals["reachedProd"])
+            assert _figure(pg, "del-teams") == str(len(snap["delivery"]["byDomain"][dom]["teams"]))
+            assert _figure(pg, "del-deploys") == str(totals["succeeded30d"])
         if tab == "definitions":
             assert pg.locator("[data-testid=scope-tag]").count() == 0, "definitions are not filtered"
     assert pg.locator(bubbles).count() == len(mine)
@@ -909,8 +925,8 @@ def test_at_e2e_46_delivery_numbers_equal_by_domain(browser, github_pack):
         pg.goto(pg.url.split("#")[0] + f"#/delivery?d={dom}")
         pg.wait_for_function(f"document.querySelector('[data-testid=domain-picker]').value === '{dom}'")
         t = scope["totals"]
-        assert _figure(pg, "del-onboarded") == str(t["onboarded"]), dom
-        assert _figure(pg, "del-reached-prod") == str(t["reachedProd"]), dom
+        # 1.2: on the platform, validation and production are the overview's KeyMetrics, not repeated here.
+        assert _figure(pg, "del-not-in-register-count") == str(t["notInRegister"]), dom
         assert _figure(pg, "del-deploys") == str(t["succeeded30d"]), dom
         assert _figure(pg, "del-teams") == str(len(scope["teams"])), dom
         for env in scope["envs"]:
@@ -1011,7 +1027,7 @@ _LINK_AUDIT = """(dom) => {
     const text = (a.textContent || '') + ' ' + (a.getAttribute('aria-label') || '');
     if (!d && /Clear the domain filter|Show all domains/.test(text)) continue;
     if (!d && a.closest('[role=group][aria-label=Filters]') && a.textContent.trim() === 'All') continue;
-    if (d && (h.startsWith('#/domain/' + encodeURIComponent(d)) || text.includes(name(d)))) continue;
+    if (d && (h.startsWith('#/domains/' + encodeURIComponent(d)) || h.startsWith('#/domain/' + encodeURIComponent(d)) || text.includes(name(d)))) continue;
     bad.push(text.trim().slice(0, 40) + ' -> ' + h);
   }
   return bad;
@@ -1027,9 +1043,8 @@ def test_at_e2e_qa11_every_link_keeps_the_domain_after_picking_it(request, brows
     pg.select_option("[data-testid=domain-picker]", "hcp")
     pg.wait_for_selector("[data-testid=domain-chip]")
     bad = [f"exec: {b}" for b in pg.evaluate(_LINK_AUDIT, "hcp")]
-    for tab in ["products", "delivery", "definitions", "exec"]:
-        pg.click(f"[data-testid=nav-{tab}]")
-        pg.wait_for_selector(f"[data-testid={VIEW_OF_TAB[tab]}]")
+    for tab in ["products", "domains", "delivery", "definitions", "exec"]:
+        _go_tab(pg, tab)
         bad += [f"{tab}: {b}" for b in pg.evaluate(_LINK_AUDIT, "hcp")]
     pg.click("[data-testid=cluster-map] [data-testid=cluster-bubble] >> nth=0")
     pg.wait_for_selector("[data-testid=product-view]")
@@ -1233,15 +1248,9 @@ def test_at_e2e_51_hive_fits_one_screen_without_overlap(browser, hive_pages, n, 
     width, height = viewport
     ctx, pg, errors = _hive_page(browser, hive_pages[(n, mode)], width, height)
     sec = pg.eval_on_selector("section[aria-labelledby=domains-h]", "e => { const r = e.getBoundingClientRect(); return { top: r.top + scrollY, bottom: r.bottom + scrollY, h: r.height } }")
-    if mode == "platform":
-        # The first screen: headline numbers and the whole map, no scrolling.
-        assert sec["bottom"] <= height, sec
-    else:
-        # After the quarter summary: the whole panel fits one screen under the sticky header.
-        header = pg.eval_on_selector("header", "e => e.getBoundingClientRect().height")
-        assert sec["h"] <= height - header, (sec, header)
+    # 2026-11-24 (user: names first): the map no longer shrinks to one screen; it grows and the page scrolls.
     g = _assert_hive_geometry(pg, "[data-testid=hive-map]")
-    assert min(c["w"] for c in g["cells"]) >= 23.5, "cells keep a 24 px target"
+    assert min(c["w"] for c in g["cells"]) >= 79, "cells stay large enough to carry a name"
     blocks = pg.locator("[data-testid^=hive-block-]").count()
     assert len(g["cells"]) <= blocks * 12
     if n == 500:
@@ -1261,10 +1270,10 @@ def test_at_e2e_52_more_opens_the_full_domain_hive(browser, hive_pages):
     assert int(more.get_attribute("data-count")) + shown == len(mine)
     # The label counts every product of the domain, not the sample.
     assert pg.inner_text(f"[data-testid=hive-counts-{domain}]").startswith(f"{len(mine)} products")
-    assert "source" in pg.inner_text(f"[data-testid=hive-label-{domain}]")
+    assert "source" not in pg.inner_text(f"[data-testid=hive-label-{domain}]")  # 2026-11-24: the count only
     more.click()
     pg.wait_for_selector("[data-testid=domain-view]")
-    assert f"d={domain}" in pg.evaluate("location.hash")
+    assert pg.evaluate("location.hash") == f"#/domains/{domain}"  # 1.2: the path names the domain, d is not set
     pg.wait_for_timeout(300)
     assert pg.locator("[data-testid=domain-cluster-map] [data-testid=cluster-bubble]").count() == len(mine)
     assert pg.locator("[data-testid=domain-cluster-map] [data-testid=hive-more]").count() == 0
@@ -1829,5 +1838,172 @@ def test_at_e2e_73_owner_fact_and_an_owner_column_that_cannot_be_sorted(browser,
     pg.goto(path.as_uri() + "#/definitions")
     assert "only a declared owner's work email is shown; never logins" in pg.wait_for_selector("[data-testid=owner-privacy]").inner_text()
     _axe(pg)
+    assert errors == [], errors
+    ctx.close()
+
+
+# --- 1.2 Tabs: Executive, Domains, Products (made-up fixtures; 10-domain showcase week for the print and the chooser) --
+
+
+def _ten_domains(gates: bool) -> dict:
+    """The showcase week (made-up) with a product in a tenth domain, as the PO decision measures it."""
+    import copy
+
+    s = json.loads((ROOT / "tests" / "fixtures" / "showcase" / "2026-W47.json").read_text(encoding="utf-8"))
+    if not gates:
+        for p in s["products"]:
+            p["gates"] = []
+    have = {p["domain"] for p in s["products"]}
+    extra = next(d for d in s["domains"] if d["id"] not in have and d["id"] != "unknown")
+    p = copy.deepcopy(s["products"][0])
+    p.update(urn="urn:dp:made-up:route-planner", name="Made Up Route Planner", domain=extra["id"], flags=[])
+    s["products"].append(p)
+    assert len({p["domain"] for p in s["products"]}) == 10
+    return s
+
+
+@pytest.fixture(scope="module")
+def ten_pages(tmp_path_factory) -> dict:
+    from pipeline.inject import inject
+
+    base = tmp_path_factory.mktemp("tabs")
+    tpl = TEMPLATE_PATH.read_text(encoding="utf-8")
+    pages = {}
+    for mode in ("gates", "platform"):
+        path = base / f"ten-{mode}.html"
+        path.write_text(inject(tpl, json.dumps(_ten_domains(mode == "gates"))), encoding="utf-8")
+        pages[mode] = path
+    return pages
+
+
+def _ten(browser, ten_pages, mode: str, route: str, width=1400, height=900):
+    ctx = browser.new_context(viewport={"width": width, "height": height}, reduced_motion="reduce")
+    pg = ctx.new_page()
+    errors: list[str] = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    pg.goto(ten_pages[mode].as_uri() + route)
+    pg.wait_for_selector("main [data-testid]")
+    pg.wait_for_timeout(300)
+    return ctx, pg, errors
+
+
+@pytest.mark.parametrize("mode", ["gates", "nogates"])
+@pytest.mark.parametrize("width", [1280, 1366, 1440, 1920])
+def test_at_e2e_74_three_tabs_keep_the_header_one_row(request, browser, mode, width):
+    pack_dir = request.getfixturevalue("github_pack" if mode == "gates" else "nogates_pack")
+    for route in ["#/", "#/?d=unknown", "#/?d=market-access", "#/domains/hcp?d=market-access", "#/products?d=unknown"]:
+        ctx, pg, errors = _open(browser, pack_dir, route, width=width, height=900)
+        assert [a.inner_text() for a in pg.query_selector_all("header nav a")] == ["Executive", "Domains", "Products"]
+        assert pg.eval_on_selector("header", "e => e.getBoundingClientRect().height") <= 61.5, (route, width)
+        assert errors == [], errors
+        ctx.close()
+
+
+@pytest.mark.parametrize("width", [320, 390])
+def test_at_e2e_75_no_horizontal_overflow_on_a_phone(browser, github_pack, width):
+    """The 320 px header overflow (BOARD.md open items, WCAG 1.4.10) is gone with three short tabs."""
+    for route in ["#/", "#/domains", "#/domains/hcp", "#/products", "#/products/nxd:dp-ops-crmsys", "#/delivery", "#/dependencies", "#/definitions"]:
+        ctx, pg, errors = _open(browser, github_pack, route, width=width, height=800)
+        assert pg.evaluate("document.documentElement.scrollWidth") <= width, route
+        nav = pg.locator("header nav").bounding_box()
+        assert nav["x"] >= 0 and nav["x"] + nav["width"] <= width + 0.5, (route, nav)
+        assert errors == [], errors
+        ctx.close()
+
+
+def test_at_e2e_76_status_board_to_a_domain_and_back_shows_the_organisation(browser, github_pack):
+    """PO decision 1.2: opening a domain does not set the global filter."""
+    snap = _snapshot(github_pack)
+    ctx, pg, errors = _open(browser, github_pack, "#/")
+    pill = pg.locator("[data-testid=status-board] a[href^='#/domains/']").first
+    target = pill.get_attribute("href")
+    pill.click()
+    pg.wait_for_selector("[data-testid=domain-view]")
+    assert pg.evaluate("location.hash") == target and "d=" not in target
+    assert pg.locator("[data-testid=domain-chip]").count() == 0
+    assert pg.get_attribute("[data-testid=nav-domains]", "aria-current") == "page"
+    pg.click("[data-testid=nav-exec]")
+    pg.wait_for_selector("[data-testid=exec-view]")
+    assert pg.evaluate("location.hash") == "#/"
+    assert pg.locator("[data-testid=scope-tag]").count() == 0
+    assert pg.locator("[data-testid=cluster-map] [data-testid=cluster-bubble]").count() == len(snap["products"])
+    assert errors == [], errors
+    ctx.close()
+
+
+def test_at_e2e_77_old_domain_address_is_rewritten_with_its_parameters(browser, github_pack):
+    ctx, pg, errors = _open(browser, github_pack, "#/domain/hcp?d=patient&q=2026-Q3")
+    pg.wait_for_selector("[data-testid=domain-view]")
+    assert pg.evaluate("location.hash") == "#/domains/hcp?d=patient&q=2026-Q3"
+    assert pg.inner_text("main h1").endswith("HCP")
+    assert pg.inner_text("[data-testid=domain-chip]").strip() == "Showing: Patient"
+    assert pg.inner_text("[data-testid=outside-domain]").startswith("Outside the selected domain (Patient).")
+    for route, view in [("#/delivery", "delivery-view"), ("#/dependencies", "dependencies-view")]:  # their own addresses
+        pg.goto(pg.url.split("#")[0] + route)
+        pg.wait_for_selector(f"[data-testid={view}]")
+        assert pg.evaluate("location.hash") == route
+    assert errors == [], errors
+    ctx.close()
+
+
+@pytest.mark.parametrize("mode", ["gates", "platform"])
+def test_at_e2e_78_domains_chooser_fits_one_and_a_half_screens(browser, ten_pages, mode):
+    ctx, pg, errors = _ten(browser, ten_pages, mode, "#/domains", 1366, 768)
+    assert pg.locator("table[aria-label='Domain summary'] tbody tr").count() == 10
+    assert pg.evaluate("document.documentElement.scrollHeight") <= 1.5 * 768
+    assert pg.get_attribute("[data-testid=domains-delivery]", "href").startswith("#/delivery")
+    assert pg.get_attribute("[data-testid=domains-dependencies]", "href").startswith("#/dependencies")
+    pg.click("[data-testid=domain-link-hcp]")
+    pg.wait_for_selector("[data-testid=domain-view]")
+    assert pg.evaluate("location.hash") == "#/domains/hcp"
+    assert errors == [], errors
+    ctx.close()
+
+
+CAVEAT = "In development. Views and definitions can change."
+
+
+def _pdf_pages(pg) -> list:
+    """The page as an A4 landscape PDF (Chromium; Edge prints the same way, an assumption recorded in BOARD.md):
+    for each page, its text with the y of each run (PDF points, larger is higher)."""
+    import io
+
+    pypdf = pytest.importorskip("pypdf")
+    pg.emulate_media(media="print")
+    reader = pypdf.PdfReader(io.BytesIO(pg.pdf(format="A4", landscape=True, print_background=True)))
+    pages = []
+    for page in reader.pages:
+        runs: list = []
+        page.extract_text(visitor_text=lambda text, cm, tm, font, size: runs.append((text, (tm[5] * cm[3] + cm[5]) if cm else tm[5])) if text.strip() else None)
+        pages.append(runs)
+    return pages
+
+
+# One page in platform mode. Gates mode measures 2 pages (quarter summary on page 1, domain table and headline numbers
+# on page 2) without text below 12 px: a PO decision is pending (BOARD.md 1.2), so the claim is marked, not dropped.
+@pytest.mark.parametrize("mode", ["platform", pytest.param("gates", marks=pytest.mark.xfail(strict=True, reason="measured 2 pages with 10 domains; PO decision pending"))])
+def test_at_e2e_79_executive_prints_on_one_page(browser, ten_pages, mode):
+    ctx, pg, errors = _ten(browser, ten_pages, mode, "#/")
+    pages = _pdf_pages(pg)
+    text = " ".join(t for t, _ in pages[0])
+    assert "Executive summary" in text and CAVEAT in text
+    assert len(pages) == 1, f"{len(pages)} pages"
+    assert errors == [], errors
+    ctx.close()
+
+
+@pytest.mark.parametrize("mode", ["gates", "platform"])
+@pytest.mark.parametrize("route", ["#/", "#/domains/hcp", "#/products", "#/delivery", "#/dependencies"])
+def test_at_e2e_80_the_caveat_is_on_every_printed_page_above_the_content(browser, ten_pages, mode, route):
+    ctx, pg, errors = _ten(browser, ten_pages, mode, route)
+    pages = _pdf_pages(pg)
+    assert len(pages) >= 1
+    for i, runs in enumerate(pages, 1):
+        caveat = [y for t, y in runs if CAVEAT in t]
+        assert caveat, f"page {i} of {len(pages)} has no caveat"
+        if i > 1:  # page 1 carries the banner itself; later pages repeat it in the top margin, above every other line
+            rest = [y for t, y in runs if CAVEAT not in t]
+            assert not rest or min(caveat) > max(rest), f"page {i}: the caveat overlaps the content"
     assert errors == [], errors
     ctx.close()

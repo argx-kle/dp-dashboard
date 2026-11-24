@@ -47,8 +47,9 @@ describe('router: d is carried by every href builder', () => {
     expect(href.product('urn:dp:com:x')).toBe('#/products/urn%3Adp%3Acom%3Ax?d=hcp');
     expect(href.definitions()).toBe('#/definitions?d=hcp');
     expect(href.delivery({ env: 'iac-apply-p' })).toBe('#/delivery?d=hcp&env=iac-apply-p');
-    // A domain page is that domain: with a filter on, the filter moves there.
-    expect(href.domain('patient')).toBe('#/domain/patient?d=patient');
+    // 1.2: a domain's deep dive is the path; the filter is carried as it is, never moved.
+    expect(href.domain('patient')).toBe('#/domains/patient?d=hcp');
+    expect(href.domains()).toBe('#/domains?d=hcp');
     for (const h of [href.exec(), href.products(), href.product('x'), href.definitions(), href.delivery()]) expect(parseHash(h).params.get('d')).toBe('hcp');
   });
   it('lets a link set or clear the domain; the older domain parameter sets d', () => {
@@ -58,7 +59,7 @@ describe('router: d is carried by every href builder', () => {
     expect(href.products({ domain: '' })).toBe('#/products');
     expect(href.products({ domain: undefined })).toBe('#/products?d=hcp');
     at('#/');
-    expect(href.domain('patient')).toBe('#/domain/patient');
+    expect(href.domain('patient')).toBe('#/domains/patient');
   });
   it('reads d, or domain on older Products links', () => {
     expect(domainParam(new URLSearchParams('d=hcp'))).toBe('hcp');
@@ -186,7 +187,7 @@ describe('picker and chip', () => {
     expect(screen.getByTestId('domain-chip')).toHaveTextContent('Showing: HCP');
     expect((screen.getByLabelText('Domain') as HTMLSelectElement).value).toBe('hcp');
     expect(screen.getByTestId('domain-picker')).toHaveAccessibleName('Domain');
-    for (const tab of ['exec', 'products', 'delivery', 'definitions']) expect(parseHash(screen.getByTestId(`nav-${tab}`).getAttribute('href')!).params.get('d')).toBe('hcp');
+    for (const tab of ['exec', 'domains', 'products']) expect(parseHash(screen.getByTestId(`nav-${tab}`).getAttribute('href')!).params.get('d')).toBe('hcp');
     expect(screen.getAllByTestId('scope-tag').length).toBeGreaterThan(2);
     expect(screen.getAllByTestId('cluster-bubble')).toHaveLength(2);
     // The clear control goes back to every domain.
@@ -204,14 +205,14 @@ describe('picker and chip', () => {
   it('Delivery shows the byDomain totals and only the domain repositories', () => {
     shell('#/delivery?d=hcp', gs);
     const t = gs.delivery!.byDomain!.hcp.totals;
-    expect(within(screen.getByTestId('del-onboarded')).getByText(String(t.onboarded))).toBeTruthy();
-    expect(within(screen.getByTestId('del-reached-prod')).getByText(String(t.reachedProd))).toBeTruthy();
+    expect(within(screen.getAllByTestId('del-teams')[0]).getByText(String(gs.delivery!.byDomain!.hcp.teams.length))).toBeTruthy();
+    expect(within(screen.getByTestId('del-deploys')).getByText(String(t.succeeded30d))).toBeTruthy();
     expect(screen.getByTestId('del-repo-table')).toHaveAttribute('data-count', String(gs.delivery!.repos.filter((r) => r.domain === 'hcp' && !r.excluded).length));
     expect(screen.queryByTestId('scope-no-split')).toBeNull();
   });
   it('an older week without a domain split keeps the organisation delivery and says so', () => {
     shell('#/delivery?d=hcp', old);
-    expect(within(screen.getByTestId('del-onboarded')).getByText(String(old.delivery!.totals.onboarded))).toBeTruthy();
+    expect(within(screen.getByTestId('del-deploys')).getByText(String(old.delivery!.totals.succeeded30d))).toBeTruthy();
     expect(screen.getAllByTestId('scope-no-split')[0]).toHaveTextContent('All domains: domain split not available for this week');
   });
   it('works in platform mode', () => {

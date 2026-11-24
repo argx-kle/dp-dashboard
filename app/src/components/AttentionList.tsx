@@ -74,13 +74,16 @@ function useFit(count: number, wide: boolean) {
 }
 
 /** The column frame: on a wide screen it takes the height of its grid row, never sets it. */
-function Frame({ sectionRef, headRef, title, count, testId, children, from = 'xl' }: { sectionRef: React.RefObject<HTMLElement | null>; headRef: React.RefObject<HTMLDivElement | null>; title: string; count: ReactNode; testId?: string; children: ReactNode; from?: WideFrom }) {
+/** `own`: the list is scoped by the page's own domain (a deep dive), not by the global filter, so it carries no
+    scope tag: under another filter the tag would name the wrong domain (1.2). */
+function Frame({ sectionRef, headRef, title, count, testId, children, from = 'xl', own = false }: { sectionRef: React.RefObject<HTMLElement | null>; headRef: React.RefObject<HTMLDivElement | null>; title: string; count: ReactNode; testId?: string; children: ReactNode; from?: WideFrom; own?: boolean }) {
   return (
     <div className="relative min-w-0">
       <section ref={sectionRef} aria-labelledby={`${testId}-h`} className={`flex flex-col overflow-hidden rounded-panel border border-line bg-panel print-break-avoid ${BESIDE[from]}`} data-testid={testId}>
         <div ref={headRef} className="flex items-baseline justify-between gap-3 px-6 pt-6 pb-3">
           <h2 id={`${testId}-h`} className="text-heading font-semibold text-ink">
-            {title}<ScopeTag delivery={testId === 'milestones'} className="ml-1 align-middle" />
+            {title}
+            {!own && <ScopeTag delivery={testId === 'milestones'} className="ml-1 align-middle" />}
           </h2>
           <span className="shrink-0 whitespace-nowrap">{count}</span>
         </div>
@@ -126,6 +129,7 @@ export default function AttentionList({ domain, from = 'xl' }: { domain?: string
       title="Needs attention"
       testId="attention"
       from={from}
+      own={!!domain}
       count={
         <span className="text-small text-ink-3 tnum" data-testid="needs-attention-count">
           {plural(all.length, 'product')}
@@ -224,9 +228,9 @@ export function DeliveredList({ from = 'xl' }: { from?: WideFrom }) {
 
 /** Beside the platform map: repositories that got further along the promotion path, newest first (their first
     success in validation or production). With none yet, the products closest to production instead. */
-export function MilestonesList({ domain }: { domain?: string }) {
+export function MilestonesList({ domain, from = 'xl' }: { domain?: string; from?: WideFrom }) {
   const s = useSnapshot();
-  const wide = useWide();
+  const wide = useWide(from);
   const all = pathMilestones(s, domain);
   const path = platformStages(s).filter((st) => st.step > 0);
   const nextToLast = path.at(-2);
@@ -240,6 +244,8 @@ export function MilestonesList({ domain }: { domain?: string }) {
       sectionRef={section}
       headRef={head}
       title={title}
+      from={from}
+      own={!!domain}
       testId="milestones"
       count={<span className="text-small text-ink-3 tnum" data-testid="milestones-count">{all.length ? plural(all.length, 'step') : plural(closest.length, 'product')}</span>}
     >

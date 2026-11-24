@@ -150,10 +150,12 @@ describe('names inside the cells', () => {
     expect(plans[8]!.lines.at(-1)!.t.endsWith('…')).toBe(true);
   });
 
-  it('names no cell when fewer than 80% fit', () => {
-    expect(blockNames([...short.slice(0, 7), long, long, long].map((name) => ({ name })), R)).toBeNull();
-    // Small cells: nothing fits, so nothing is named (never a mix of named and blank cells).
-    expect(blockNames(short.map((name) => ({ name })), 14)).toBeNull();
+  it('names every cell, cutting what does not fit (2026-11-24); share > 0 restores the all-or-nothing rule', () => {
+    const cells = [...short.slice(0, 7), long, long, long].map((name) => ({ name }));
+    const plans = blockNames(cells, R)!;
+    expect(plans).toHaveLength(cells.length);
+    expect(plans.every(Boolean)).toBe(true);
+    expect(blockNames(cells, R, 0.8)).toBeNull();
   });
 
   it('keeps every line inside the hexagon and below the attention dot', () => {

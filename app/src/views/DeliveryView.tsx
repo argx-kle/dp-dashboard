@@ -1,6 +1,8 @@
 /* #/delivery  Every data product repository in the GitHub extract and how it deploys, whether or not it is in
-   the register (snapshot.delivery). Progress first: the headline numbers, the promotion path dev → validation →
-   production, momentum (onboarding and milestones), twelve weeks of deployments, teams and every repository.
+   the register (snapshot.delivery). Its own address, reached from the Domains tab and the footer (roadmap 1.2).
+   Progress first: teams, deployments and repositories not in the register (on the platform, validation and
+   production are the Executive tab's headline numbers), the promotion path dev → validation → production, technical
+   readiness, momentum (onboarding and milestones), twelve weeks of deployments, teams and every repository.
    Deployment reliability (failure rate, failing now, production commits that skipped validation, recovery time)
    is folded away at the end. #/delivery?env=iac-apply-p lists the repositories
    that reached that environment; ?all=1 adds the tooling, template and test repositories that are not counted. */
@@ -8,6 +10,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowUpRightIcon } from '@/components/Icons';
 import SourceLabel from '@/components/SourceLabel';
+import { TechnicalReadiness } from '@/components/StatStrip';
 import ScrollTable from '@/components/ScrollTable';
 import { ScopeTag } from '@/components/DomainFilter';
 import StepWeekChart, { StepLegend, deliveryStepWeeks, stepWords } from '@/components/StepWeekChart';
@@ -59,26 +62,20 @@ function Tile({ title, value, caption, link, testId }: { title: string; value: s
 
 const pathEnvs = (d: Delivery) => d.envs.filter((e) => e.path);
 
-function Headline({ d }: { d: Delivery }) {
+/* The Delivery page's own figures (roadmap 1.2): on the platform, reached validation and in production are the
+   Executive tab's headline numbers (KeyMetrics) and the promotion path below, so they are not repeated here. */
+function Headline({ d, listed }: { d: Delivery; listed: boolean }) {
   const t = d.totals;
-  const prod = prodEnv(d);
-  const path = pathEnvs(d);
-  const validation = path.length > 2 ? path[path.length - 2] : undefined;
-  const month = d.weekly.slice(-4).reduce((a, w) => a + w.firstDeploys, 0);
   const shipping = d.teams.filter((tm) => tm.reachedProd > 0).length;
   return (
-    <div className="grid gap-px border-t border-line bg-line sm:grid-cols-2 xl:grid-cols-5">
-      <Tile testId="del-onboarded" title="Repositories on the platform" value={String(t.onboarded)} caption={`+${month} in the last 4 weeks`} />
+    <div className="grid gap-px border-t border-line bg-line sm:grid-cols-3">
       <Tile testId="del-teams" title="Teams building" value={String(d.teams.length)} caption={`${shipping} with a product in production`} />
-      {validation && <Tile testId="del-reached-validation" title={`Reached ${validation.label.toLowerCase()}`} value={String(validation.repos)} caption={`of ${t.repos} repositories`} link={href.delivery({ env: validation.id })} />}
-      <Tile
-        testId="del-reached-prod"
-        title="In production"
-        value={String(t.reachedProd)}
-        caption={t.lastProdDeploy ? `latest ${fmtShort(t.lastProdDeploy)} · ${t.lastProdRepo}` : 'No repository has a successful production deployment yet'}
-        link={prod ? href.delivery({ env: prod }) : undefined}
-      />
       <Tile testId="del-deploys" title={`Successful deployments, ${d.windowDays} days`} value={fmtValue(t.succeeded30d, 'count')} caption={`from ${t.active30d} of ${t.repos} repositories`} />
+      {listed ? (
+        <Tile testId="del-not-in-register-count" title="Not in the register" value={String(t.notInRegister)} caption={`of ${t.repos} repositories have no register product`} />
+      ) : (
+        <Tile testId="del-prod-count" title="In production" value={String(t.reachedProd)} caption={`of ${t.repos} repositories deployed there at least once`} />
+      )}
     </div>
   );
 }
@@ -125,7 +122,7 @@ function KeyTile({ title, value, of, caption, color, link, testId }: { title: st
       </span>
     </>
   );
-  const cls = 'flex min-w-0 flex-col gap-2.5 bg-panel px-6 py-4';
+  const cls = 'flex min-w-0 flex-col gap-2.5 bg-panel px-6 py-4 print:py-2.5';
   return link ? (
     <a href={link} className={`${cls} no-underline hover:bg-panel-2`} data-testid={testId} data-count={value}>{body}</a>
   ) : (
@@ -151,14 +148,14 @@ export function KeyMetrics() {
       <div className={`grid gap-px bg-line md:grid-cols-3 ${filtered ? 'mt-3 border-t border-line' : ''}`}>
         <KeyTile testId="key-onboarded" title="Repositories on the platform" value={t.onboarded} of={t.repos} caption={`+${month} in the last 4 weeks`} color={C.data1} link={href.delivery()} />
         {validation && (
-          <KeyTile testId="key-validation" title={`Reached ${validation.label.toLowerCase()}`} value={validation.repos} of={t.repos} caption={`of ${t.repos} · ${pct(validation.repos, t.repos)}`} color={OK} link={href.delivery({ env: validation.id })} />
+          <KeyTile testId="key-validation" title={`Reached ${validation.label.toLowerCase()}`} value={validation.repos} of={t.repos} caption={`of ${t.repos}`} color={OK} link={href.delivery({ env: validation.id })} />
         )}
         <KeyTile
           testId="key-prod"
           title="In production"
           value={t.reachedProd}
           of={t.repos}
-          caption={`of ${t.repos} · ${pct(t.reachedProd, t.repos)}${t.lastProdDeploy ? ` · latest ${fmtShort(t.lastProdDeploy)}` : ''}`}
+          caption={`of ${t.repos}`}
           color={PROD}
           link={prod ? href.delivery({ env: prod }) : undefined}
         />
@@ -167,11 +164,13 @@ export function KeyMetrics() {
   );
 }
 
-/** The headline numbers and the promotion path; the executive overview shows it too. */
+/** The Delivery page's head: teams, deployments, repositories not in the register, and the promotion path. */
 export function DeliverySummary({ link = false }: { link?: boolean }) {
   const s = useSnapshot();
   const d = s.delivery;
   if (!d) return null;
+  // A register lists the products; with GitHub as the list (item 1.11) every repository has one, so nothing is "not in the register".
+  const listed = !s.sources.some((x) => x.name === 'Products' && x.file.startsWith('github/'));
   return (
     <section aria-labelledby="delivery-h" className="overflow-hidden rounded-panel border border-line bg-panel print-break-avoid" data-testid="delivery-summary">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-6 pt-6 pb-4">
@@ -179,7 +178,7 @@ export function DeliverySummary({ link = false }: { link?: boolean }) {
           Delivery <SourceLabel source="github" /><ScopeTag delivery />
         </h2>
         <p className="text-small text-ink-3">
-          {d.totals.repos} data product repositories in {d.org ?? 'GitHub'}, {d.totals.notInRegister} not in the register · fetched {fmtDateTimeZone(d.fetchedAt)}
+          {d.totals.repos} data product repositories in {d.org ?? 'GitHub'}{listed ? `, ${d.totals.notInRegister} not in the register` : ''} · fetched {fmtDateTimeZone(d.fetchedAt)}
           {link && (
             <>
               {' · '}
@@ -188,7 +187,7 @@ export function DeliverySummary({ link = false }: { link?: boolean }) {
           )}
         </p>
       </div>
-      <Headline d={d} />
+      <Headline d={d} listed={listed} />
       <Funnel d={d} />
     </section>
   );
@@ -759,6 +758,8 @@ export default function DeliveryView({ params }: { params: URLSearchParams }) {
   return (
     <div className="space-y-6" data-testid="delivery-view">
       <DeliverySummary />
+      {/* Technical readiness (roadmap 1.2: from the executive overview), the GitHub tiles by product. */}
+      <TechnicalReadiness />
       <Momentum />
       <Weekly d={d} />
       <Teams d={d} />

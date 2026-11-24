@@ -140,12 +140,13 @@ describe('QA 1.5: the executive cap', () => {
     }
   });
 
-  it('"+N more" opens the domain page with the global domain filter on that domain', () => {
+  // 1.2 (PO decision): opening a domain does not set the global filter; the deep dive's domain is the path.
+  it('"+N more" opens the domain deep dive, the domain in the path and the global filter left as it was', () => {
     wrap(hcpOf(40));
     const more = within(screen.getByTestId('hive-block-hcp')).getByTestId('hive-more');
     const t = parseHash(more.getAttribute('href')!);
-    expect([t.view, t.params.get('d')]).toEqual(['domain', 'hcp']);
-    expect(more.getAttribute('href')).toMatch(/^#\/domain\/hcp\?/);
+    expect([t.view, t.view === 'domain' ? t.id : null, t.params.get('d')]).toEqual(['domain', 'hcp', null]);
+    expect(more.getAttribute('href')).toBe('#/domains/hcp');
   });
 });
 
@@ -155,7 +156,7 @@ describe('QA 1.5: domain label counts every product', () => {
     const stages = [...Array(40).fill('Live'), ...Array(60).fill('In design')] as ProductRow['lifecycle'][];
     const snap = hcpOf(100, s, stages);
     wrap(snap);
-    expect(screen.getByTestId('hive-counts-hcp')).toHaveTextContent('100 products · 40 live');
+    expect(screen.getByTestId('hive-counts-hcp')).toHaveTextContent(/^100 products$/);
     const live = within(screen.getByTestId('hive-block-hcp')).getAllByTestId('cluster-bubble').filter((c) => c.getAttribute('data-stage') === 'Live').length;
     expect(Math.abs(live - 4.4)).toBeLessThanOrEqual(1);
   });
@@ -220,16 +221,16 @@ describe('QA 1.10: the product-type line matches classCounts', () => {
   });
 });
 
-describe('QA 1.5: names inside cells, the 80 % rule at 12 px', () => {
-  it('names a block only when at least 80 % fit whole at 12 px or larger; never below 12 px', () => {
+describe('QA 1.5: names inside cells, the optional share rule', () => {
+  it('with a share, names a block only when that share fits whole at 12 px or larger; by default every cell is named (2026-11-24)', () => {
     const r = rng(42);
     const words = ['Patient', 'Journey', 'Claims', 'Market', 'Access', 'Insights', 'Pharmacovigilance', 'Supply', 'Forecast', 'Genealogy', 'Specialty', 'Pharmacy'];
     for (let t = 0; t < 300; t++) {
       const R = 20 + r() * 36;
       const n = 1 + Math.floor(r() * 12);
       const cells = Array.from({ length: n }, () => ({ name: Array.from({ length: 1 + Math.floor(r() * 4) }, () => words[Math.floor(r() * words.length)]).join(' '), dot: r() < 0.3 }));
-      const plans = blockNames(cells, R);
-      const whole = blockNames(cells, R, 0); // with share 0: every cell's own plan
+      const plans = blockNames(cells, R, 0.8);
+      const whole = blockNames(cells, R); // with share 0: every cell's own plan
       const fitWhole = whole!.filter((p) => p && !p.truncated).length;
       if (plans === null) {
         expect(fitWhole, `R ${R.toFixed(1)} ${JSON.stringify(cells)}`).toBeLessThan(0.8 * n);
@@ -239,8 +240,9 @@ describe('QA 1.5: names inside cells, the 80 % rule at 12 px', () => {
       expect(plans).toHaveLength(n);
       for (const p of plans) {
         expect(p).not.toBeNull(); // all or nothing: every cell named
-        expect(p!.size).toBeGreaterThanOrEqual(12);
+        expect(p!.size).toBeGreaterThanOrEqual(11);
       }
+      expect(whole!.every(Boolean)).toBe(true); // the default names every cell
     }
   });
 });

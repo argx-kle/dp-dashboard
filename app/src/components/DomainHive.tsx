@@ -160,10 +160,10 @@ export default function DomainHive() {
       ref={section}
       aria-labelledby="domains-h"
       className="flex min-w-0 flex-col rounded-panel border border-line bg-panel print-break-avoid"
-      // Gates mode with Needs attention beside it: the panel is one screen tall, so the column has room.
-      style={!platform && room?.beside && view === 'map' ? { minHeight: room.panel } : undefined}
+      // Needs attention (gates) or the milestones (platform) beside it: the panel is one screen tall, so the column has room.
+      style={room?.beside && view === 'map' ? { minHeight: room.panel } : undefined}
     >
-      <div ref={chrome} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 pt-6">
+      <div ref={chrome} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 pt-6 print:pt-3">
         <h2 id="domains-h" className="text-heading font-semibold text-ink">
           {platform ? 'Products on the platform' : 'Products by domain'} <span className="ml-1 text-small font-normal text-ink-3">as of {fmtDate(s.asOfDate)}</span>
           <ScopeTag className="ml-1 align-middle" />
@@ -182,7 +182,7 @@ export default function DomainHive() {
               groups={groups}
               cap={EXEC_CAP}
               height={room?.map}
-              Rmax={room ? 52 : 20}
+              Rmax={52}
               testId="hive-map"
               ariaLabel={`Data products by domain. Each hexagon is a product; how full it is shows ${platform ? 'how far it has got on the promotion path' : 'its lifecycle stage, a yellow dot that it needs attention'}.`}
             />
@@ -196,7 +196,7 @@ export default function DomainHive() {
           )}
         </div>
       </div>
-      <div className={view === 'table' ? 'px-3 pt-3 pb-3' : 'hidden print:block print:p-4'}>
+      <div className={view === 'table' ? 'px-3 pt-3 pb-3' : 'hidden print:block print:px-3 print:pt-1 print:pb-2'}>
         <DomainSummaryTable />
       </div>
     </section>

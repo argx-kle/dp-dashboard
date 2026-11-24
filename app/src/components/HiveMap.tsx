@@ -11,11 +11,11 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useSnapshot } from '@/lib/context';
 import { useFocusTarget } from '@/lib/focus';
 import { useWidth } from '@/lib/useWidth';
-import { href, withDomain } from '@/lib/router';
+import { href } from '@/lib/router';
 import { plural } from '@/lib/format';
 import { ATTENTION } from '@/lib/theme';
 import { TYPE, classKind } from '@/lib/classification';
-import { failingReasons, hasGates, promotionPath } from '@/lib/platform';
+import { failingReasons, hasGates } from '@/lib/platform';
 import { blockNames, cellStage, dotRadius, fitName, halfWidth, hexPath, hexPoints, layoutHive, sortByStage, stratifiedSample, type CellStage, type HiveDomain, type NamePlan } from '@/lib/hive';
 import ProductPreview from '@/components/ProductPreview';
 import type { ProductRow, Snapshot } from '@/types/snapshot';
@@ -40,14 +40,9 @@ interface Props {
 
 const PREVIEW_W = 300;
 
-/** The domain label's second line: "12 products · 4 production" (platform) or "12 products · 4 live" (gates). */
-export function domainCounts(s: Snapshot, items: ProductRow[], platform: boolean): string {
-  const top = items.filter((p) => {
-    const st = cellStage(s, p, platform);
-    return st.step === st.steps;
-  }).length;
-  const word = platform ? (promotionPath(s).at(-1)?.label ?? 'Production').toLowerCase() : 'live';
-  return `${plural(items.length, 'product')} · ${top} ${word}`;
+/** The domain label's second line: "12 products" (the stage counts are in the legend; user decision 2026-11-24). */
+export function domainCounts(items: ProductRow[]): string {
+  return plural(items.length, 'product');
 }
 
 /** The domain label's third line (1.10): product types from the spec, "5 source · 2 aggregated · 1 consumer", plus
@@ -76,7 +71,7 @@ interface Prepared {
   types: string[];
 }
 
-export default function HiveMap({ groups, cap, height, Rmin = 13.86, Rmax = 52, ariaLabel, testId = 'hive-map' }: Props) {
+export default function HiveMap({ groups, cap, height, Rmin = 46, Rmax = 52, ariaLabel, testId = 'hive-map' }: Props) {
   const s = useSnapshot();
   const platform = !hasGates(s);
   const reduced = useReducedMotion() ?? false;
@@ -100,8 +95,8 @@ export default function HiveMap({ groups, cap, height, Rmin = 13.86, Rmax = 52, 
             all: g.items,
             shown: shown.map((p) => ({ p, st: stage.get(p.urn)!, dot: !platform && p.flags.length > 0 })),
             more,
-            sub: domainCounts(s, g.items, platform),
-            types: typeParts(s, g.items),
+            sub: domainCounts(g.items),
+            types: [], // no product-type line under the domain name (user decision 2026-11-24: the count is enough)
           };
         }),
     [groups, s, platform, cap],
@@ -304,8 +299,8 @@ function MoreCell({ id, name, n, x, y, R, lit, dimmed }: { id: string; name: str
     const fits = (t: string) => fitName(t, R, { pad: 2.5, maxLines: 2, sizes: [15, 13, 12, 11, 10] });
     return fits(`+${n} more`) ?? fits(`+${n}`) ?? fits('+');
   }, [n, R]);
-  // The domain page with the global filter on that domain (1.1): the whole hive, one click away.
-  const target = withDomain(href.domain(id), id);
+  // The domain's deep dive (1.2): the whole hive, one click away. Opening a domain does not set the global filter.
+  const target = href.domain(id);
   return (
     <g transform={`translate(${x.toFixed(2)} ${y.toFixed(2)})`} style={{ opacity: dimmed ? 0.35 : 1, transition: 'opacity 200ms' }}>
       <a href={target} aria-label={`${plural(n, 'more product')} in ${name}. Open ${name}.`} data-testid="hive-more" data-domain={id} data-count={n} className="cursor-pointer no-underline outline-none [&:focus-visible_.focus-ring]:opacity-100">

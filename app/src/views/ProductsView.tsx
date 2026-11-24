@@ -4,6 +4,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ProductTable from '@/components/ProductTable';
+import ReportingStrip from '@/components/Coverage';
 import StageMark, { PlatformMark } from '@/components/StageMark';
 import { hasGates, platformStage, platformStages } from '@/lib/platform';
 import { CloseIcon, SearchIcon } from '@/components/Icons';
@@ -90,7 +91,9 @@ export default function ProductsView({ params }: { params: URLSearchParams }) {
     <div data-testid="products-view">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-title font-semibold text-ink">{title}</h1>
+          {/* The Products tab's page name (roadmap 1.2); the heading says which products. */}
+          <p className="text-small font-medium text-ink-3" data-testid="page-kicker">Product detail</p>
+          <h1 className="mt-1 text-title font-semibold text-ink">{title}</h1>
           <p className="mt-1 text-lead text-ink-3 tnum" data-testid="products-count" data-count={rows.length}>
             {rows.length} {rows.length === 1 ? 'product' : 'products'}
             {searching ? ` match "${query.trim()}"` : fromMetric ? ' behind this number' : ''}
@@ -231,6 +234,11 @@ export default function ProductsView({ params }: { params: URLSearchParams }) {
             ) : undefined
           }
         />
+      </div>
+      {/* Reporting coverage (roadmap 1.2: from the executive overview): which inputs are missing, each figure opens
+          the products without it. Only while an input is below 80 %. */}
+      <div className="mt-6">
+        <ReportingStrip />
       </div>
     </div>
   );

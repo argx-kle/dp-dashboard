@@ -39,7 +39,7 @@ function bigHcp(n: number, from: Snapshot = s): Snapshot {
 }
 
 describe('executive hive', () => {
-  it('caps a large domain and links "+N more" to its domain page with the domain filter', () => {
+  it('caps a large domain and links "+N more" to its domain deep dive, without setting the domain filter (1.2)', () => {
     const big = bigHcp(40);
     const hcp = big.products.filter((p) => p.domain === 'hcp');
     wrap(<DomainHive />, big);
@@ -49,10 +49,11 @@ describe('executive hive', () => {
     expect(more).toHaveAttribute('data-count', String(hcp.length - (EXEC_CAP - 1)));
     const target = parseHash(more.getAttribute('href')!);
     expect(target.view).toBe('domain');
-    expect(target.params.get('d')).toBe('hcp');
+    expect(target.view === 'domain' && target.id).toBe('hcp');
+    expect(target.params.get('d')).toBeNull();
     expect(more).toHaveAccessibleName(`${hcp.length - (EXEC_CAP - 1)} more products in HCP. Open HCP.`);
     // The label counts every product, not the sample.
-    expect(screen.getByTestId('hive-counts-hcp')).toHaveTextContent(`${hcp.length} products · ${hcp.filter((p) => p.lifecycle === 'Live').length} live`);
+    expect(screen.getByTestId('hive-counts-hcp')).toHaveTextContent(`${hcp.length} products`);
     expect(screen.getByTestId('hive-sample-note')).toHaveTextContent(`more than ${EXEC_CAP} products shows ${EXEC_CAP - 1}`);
     // Smaller domains are whole.
     expect(within(screen.getByTestId('hive-block-r-and-d')).getAllByTestId('cluster-bubble')).toHaveLength(s.products.filter((p) => p.domain === 'r-and-d').length);
@@ -131,15 +132,11 @@ describe('domain label (1.10)', () => {
     expect(screen.queryAllByTestId(/^hive-types-/)).toHaveLength(0);
   });
 
-  it('says production in platform mode and live in gates mode', () => {
+  it('says only how many products (user decision 2026-11-24): no stage count, no type line', () => {
     const hcp = ng.products.filter((p) => p.domain === 'hcp');
-    expect(domainCounts(ng, hcp, true)).toMatch(/^2 products · \d+ production$/);
-    expect(domainCounts(s, s.products.filter((p) => p.domain === 'hcp'), false)).toMatch(/^\d+ products · \d+ live$/);
-  });
-
-  it('shows the type line above the block when the spec has types', () => {
-    wrap(<HiveMap groups={[{ id: 'hcp', name: 'HCP', items: ng.products.filter((p) => p.domain === 'hcp') }]} ariaLabel="map" />, ng);
-    const lines = screen.getAllByTestId('hive-types-hcp').map((l) => l.textContent).join(' · ');
-    expect(lines).toMatch(/source · \d+ aggregated · \d+ consumer/);
+    expect(domainCounts(hcp)).toBe('2 products');
+    wrap(<HiveMap groups={[{ id: 'hcp', name: 'HCP', items: hcp }]} ariaLabel="map" />, ng);
+    expect(screen.getByTestId('hive-counts-hcp')).toHaveTextContent(/^2 products$/);
+    expect(screen.queryAllByTestId('hive-types-hcp')).toHaveLength(0);
   });
 });

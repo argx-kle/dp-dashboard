@@ -2,12 +2,19 @@
 
    d=<domain id> is the global domain filter (roadmap 1.1). Every href builder carries the current d, so the
    choice survives tab switches and reloads with nothing stored but the URL. A builder given `d` (or the Products
-   view's older `domain`) sets it instead; an empty string clears it. */
+   view's older `domain`) sets it instead; an empty string clears it.
+
+   Tabs (roadmap 1.2): Executive (#/), Domains (#/domains, the chooser; #/domains/<id>, the deep dive) and Products
+   (#/products, #/products/<urn>). The deep dive's domain is the path, never d: opening a domain does not set the
+   global filter (PO decision 1.2), so the Executive tab still shows what the picker says. #/domain/<id> (until
+   2026-11-23) is rewritten to #/domains/<id> with its parameters. Delivery, Dependencies and Definitions keep their
+   own addresses, reached from the Domains tab and the footer. */
 
 import { useEffect, useState } from 'react';
 
 export type Route =
   | { view: 'exec'; params: URLSearchParams }
+  | { view: 'domains'; params: URLSearchParams }
   | { view: 'domain'; id: string; params: URLSearchParams }
   | { view: 'products'; params: URLSearchParams }
   | { view: 'product'; urn: string; params: URLSearchParams }
@@ -26,11 +33,25 @@ export function parseHash(hash: string): Route {
   if (path === '/delivery') return { view: 'delivery', params };
   if (path === '/dependencies') return { view: 'dependencies', params };
   if (path === '/products') return { view: 'products', params };
-  const domain = path.match(/^\/domain\/([^/]+)$/);
+  if (path === '/domains') return { view: 'domains', params };
+  const domain = path.match(/^\/domains?\/([^/]+)$/);
   if (domain) return { view: 'domain', id: decodeURIComponent(domain[1]), params };
   const product = path.match(/^\/products\/(.+)$/);
   if (product) return { view: 'product', urn: decodeURIComponent(product[1]), params };
   return { view: 'notfound', path, params };
+}
+
+/** The address a URL should show: #/domain/<id>?… (until 2026-11-23) becomes #/domains/<id>?…; undefined when it
+    is already right. */
+export function canonical(hash: string): string | undefined {
+  const m = hash.match(/^#?\/domain\/([^/?]+)\/?(\?.*)?$/);
+  return m ? `#/domains/${m[1]}${m[2] ?? ''}` : undefined;
+}
+
+/** Rewrites an old address in place (no new history entry, no hashchange). */
+function fixAddress(): void {
+  const to = canonical(window.location.hash);
+  if (to) window.history.replaceState(window.history.state, '', to);
 }
 
 /** The domain a URL filters to: d, or the Products view's older domain parameter. */
@@ -67,10 +88,14 @@ export function withDomain(hash: string, id?: string): string {
 }
 
 export function useRoute(): Route {
-  const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
+  const [route, setRoute] = useState<Route>(() => {
+    fixAddress();
+    return parseHash(window.location.hash);
+  });
   useEffect(() => {
     let path = window.location.hash.split('?')[0];
     const onChange = () => {
+      fixAddress();
       setRoute(parseHash(window.location.hash));
       // A new view starts at the top; a new filter on the same view (e.g. the quarter) keeps the reader's place.
       const next = window.location.hash.split('?')[0];
@@ -98,8 +123,10 @@ function build(path: string, params: Params = {}): string {
 
 export const href = {
   exec: (quarter?: string) => build('/', { q: quarter }),
-  /** A domain page is that domain: with a filter on, opening it moves the filter there. */
-  domain: (id: string) => build(`/domain/${encodeURIComponent(id)}`, carried() ? { d: id } : {}),
+  /** The Domains tab: the chooser. */
+  domains: () => build('/domains'),
+  /** A domain's deep dive. Its domain is the path; the global filter d is carried as it is, never set. */
+  domain: (id: string) => build(`/domains/${encodeURIComponent(id)}`),
   /** Products search text is `s` (until 2026-11 `q`, which the overview uses for the quarter). */
   products: (params: Params = {}) => build('/products', params),
   product: (urn: string) => build(`/products/${encodeURIComponent(urn)}`),

@@ -126,22 +126,18 @@ def test_qa_hive_01_one_screen_names_and_cap(browser, qa_pages, n, kind, mode, v
     path, snap = qa_pages(n, mode, kind)
     ctx, pg, errors = _hive_page(browser, path, width, height)
     sec = pg.eval_on_selector("section[aria-labelledby=domains-h]", "e => { const r = e.getBoundingClientRect(); return { top: r.top + scrollY, bottom: r.bottom + scrollY, h: r.height } }")
-    header = pg.eval_on_selector("header", "e => e.getBoundingClientRect().height")
-    if mode == "platform":
-        assert sec["bottom"] <= height, sec
-    else:
-        assert sec["h"] <= height - header, (sec, header)
+    # 2026-11-24 (user: names first): no one-screen fit; cells stay large enough to carry a name.
     g = _assert_hive_geometry(pg, "[data-testid=hive-map]")
-    assert min(c["w"] for c in g["cells"]) >= 23.5
+    assert min(c["w"] for c in g["cells"]) >= 79
     by = _by_domain(snap)
     for b in _names(pg):
         more = pg.locator(f"[data-testid=hive-block-{b['id']}] [data-testid=hive-more]")
         assert b["cells"] + more.count() <= CAP, b
         assert b["cells"] + (int(more.get_attribute("data-count")) if more.count() else 0) == len(by[b["id"]]), b
-        # 80 % rule: a block is named in full or not at all, never below 12 px, at most 20 % cut.
-        assert b["named"] in (0, b["cells"]), b
-        assert all(sz >= 12 for sz in b["sizes"]), b
-        assert b["cut"] <= 0.2 * b["cells"] + 1e-9, b
+        # 2026-11-24: every cell is named, 11 px or larger; a long single word may be cut.
+        assert b["named"] == b["cells"], b
+        assert all(sz >= 11 for sz in b["sizes"]), b
+        assert b["cut"] <= 0.4 * b["cells"] + 1e-9, b
     assert errors == [], errors
     ctx.close()
 
@@ -167,17 +163,8 @@ def test_qa_hive_02_sample_keeps_the_stage_mix_and_labels_count_everything(brows
         else:
             assert shown == truth
         # Second line: every product, and the top stage over every product.
-        top = sum(1 for p in items if _stage_key(snap, p, mode) == _top_key(snap, mode))
         counts = pg.inner_text(f"[data-testid=hive-counts-{d}]")
-        assert re.fullmatch(rf"{len(items)} products? · {top} (live|production)", counts.strip()), (d, counts, top)
-        # Third line (1.10): each type over every product, "type not in spec: n" for the rest.
-        types = " · ".join(pg.eval_on_selector_all(f"[data-testid=hive-types-{d}]", "els => els.map((e) => e.textContent)"))
-        # PO decision 2026-11-23: counted over products with a repository, as on the Products page.
-        cls = Counter(((p.get("github") or {}).get("classification") or {}).get("data_product_type") for p in items if p.get("github"))
-        for code, short in TYPE_SHORT.items():
-            assert f"{cls.get(code, 0)} {short}" in types, (d, types, cls)
-        none = cls.get(None, 0)
-        assert (f"type not in spec: {none}" in types) == (none > 0), (d, types)
+        assert re.fullmatch(rf"{len(items)} products?", counts.strip()), (d, counts)  # 2026-11-24: the count only
     assert sampled >= 6
     assert errors == [], errors
     ctx.close()
@@ -190,7 +177,8 @@ def test_qa_hive_03_every_more_cell_opens_its_domain_with_every_product(browser,
     mores = pg.eval_on_selector_all("[data-testid=hive-more]", "els => els.map((e) => ({ d: e.dataset.domain, n: +e.dataset.count, href: e.getAttribute('href') }))")
     assert len(mores) >= 6
     for m in mores:
-        assert re.match(rf"^#/domain/{re.escape(m['d'])}\?(.*&)?d={re.escape(m['d'])}(&|$)", m["href"]), m
+        # 1.2 (PO decision): the deep dive's domain is the path; opening it does not set the global filter.
+        assert m["href"] == f"#/domains/{m['d']}", m
     for m in (mores[0], mores[-1]):
         pg.goto(path.as_uri() + "#/")
         pg.wait_for_selector("[data-testid=hive-map]")
@@ -199,7 +187,7 @@ def test_qa_hive_03_every_more_cell_opens_its_domain_with_every_product(browser,
         pg.wait_for_timeout(200)
         urns = set(pg.eval_on_selector_all("[data-testid=domain-cluster-map] [data-testid=cluster-bubble]", "els => els.map((e) => e.dataset.urn)"))
         assert urns == {p["urn"] for p in by[m["d"]]}, m["d"]
-        assert pg.eval_on_selector("[data-testid=domain-picker]", "e => e.value") == m["d"]
+        assert pg.eval_on_selector("[data-testid=domain-picker]", "e => e.value") == ""  # 1.2: the filter stays unset
     assert errors == [], errors
     ctx.close()
 
@@ -228,7 +216,7 @@ def test_qa_hive_04_keyboard_walks_a_sampled_block_to_more_and_opens_it(browser,
     assert seen >= CAP - 1, seen  # at least the sampled block's 11 cells come before its "+N more"
     pg.keyboard.press("Enter")
     pg.wait_for_selector("[data-testid=domain-view]")
-    assert f"d={domain}" in pg.evaluate("location.hash")
+    assert f"#/domains/{domain}" == pg.evaluate("location.hash")  # 1.2: the path names the domain
     assert errors == [], errors
     ctx.close()
 
@@ -314,10 +302,8 @@ def test_qa_hive_09_attention_beside_the_hive_from_1536(browser, qa_pages, viewp
         assert abs(att["bottom"] - hive["bottom"]) < 1, "the column takes the height of the hive panel"
     else:
         assert att["top"] >= hive["bottom"], (hive, att)
-    # Either way the hive panel fits one screen under the sticky header, with 24 px cells.
-    assert hive["h"] <= height - header, (hive, header)
     g = _assert_hive_geometry(pg, "[data-testid=hive-map]")
-    assert min(c["w"] for c in g["cells"]) >= 23.5
+    assert min(c["w"] for c in g["cells"]) >= 79  # 2026-11-24: names first, no one-screen fit
     # The attention list shows whole items and no inner scroll.
     assert pg.eval_on_selector("[data-testid=attention]", "e => e.scrollHeight <= e.clientHeight + 1")
     assert errors == [], errors

@@ -13,7 +13,7 @@ export const ownerStatus = (p: ProductRow): OwnerStatus => (p.ownerStatus as Own
 export const OWNER: Record<OwnerStatus, { word: string; rule: string }> = {
   declared: {
     word: 'Owner named',
-    rule: 'An owner is named: in the register, the NextData catalog or the repository. Shown by name, or by work email when no name exists. Counts for "Owner named".',
+    rule: 'An owner is named: in the NextData catalog or the repository (or in a register, when one is used). Shown by name, or by work email when no name exists. Counts for "Owner named".',
   },
   default: {
     word: 'Default owner (domain head)',

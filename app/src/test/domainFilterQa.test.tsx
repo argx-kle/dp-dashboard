@@ -132,7 +132,7 @@ describe('QA 1.1 / AC1: an unknown d is ignored everywhere', () => {
   });
   it('the tabs do not carry the unknown d to another view', () => {
     shell('#/?d=nowhere', gs);
-    for (const tab of ['exec', 'products', 'delivery', 'definitions']) expect(parseHash(screen.getByTestId(`nav-${tab}`).getAttribute('href')!).params.get('d'), tab).toBeNull();
+    for (const tab of ['exec', 'domains', 'products']) expect(parseHash(screen.getByTestId(`nav-${tab}`).getAttribute('href')!).params.get('d'), tab).toBeNull();
   });
   it('Delivery shows the organisation, with no scope tag', () => {
     shell('#/delivery?d=nowhere', gs);

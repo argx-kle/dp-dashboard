@@ -101,7 +101,7 @@ export default function DefinitionsView() {
       <div>
         <h1 className="text-title font-semibold text-ink">How each number is defined</h1>
         <p className="mt-3 max-w-[68ch] text-lead text-ink-2">
-          Week of {weekOf(s.asOfDate)}, as of {fmtDate(s.asOfDate)}, quarter {quarterLabel(s.quarter)}. {gates ? 'All numbers come from the product register and its source files.' : 'The register has no gate dates yet, so this week the numbers come from the platform: the GitHub extract and NextData.'} No number comes from a self-assessed rating. When fewer than three products give a median, the dashboard shows each value. Self-reported values have a label.
+          Week of {weekOf(s.asOfDate)}, as of {fmtDate(s.asOfDate)}, quarter {quarterLabel(s.quarter)}. {gates ? 'All numbers come from the product register and its source files.' : 'There are no gate dates yet, so this week the numbers come from the platform: the GitHub extract decides which products exist; NextData and the validation report add to it.'} No number comes from a self-assessed rating. When fewer than three products give a median, the dashboard shows each value. Self-reported values have a label.
         </p>
       </div>
 
@@ -216,7 +216,7 @@ export default function DefinitionsView() {
           ))}
         </dl>
         <p className="max-w-[90ch] border-t border-line px-6 py-4 text-body text-ink-3" data-testid="owner-privacy">
-          One Data Product Owner per product, first found in the register, the NextData catalog, then the repository. Privacy: only a declared owner&apos;s work email is shown; never logins. A default owner shows the email the repository names, marked as the default. An email is shown only when no display name exists, and never for developers, admins or consumers. No list is filtered or sorted by owner, and search does not match an email.
+          One Data Product Owner per product, first found in the register (when one is used), the NextData catalog, then the repository. Privacy: only a declared owner&apos;s work email is shown; never logins. A default owner shows the email the repository names, marked as the default. An email is shown only when no display name exists, and never for developers, admins or consumers. No list is filtered or sorted by owner, and search does not match an email.
         </p>
       </Section>
 
@@ -236,7 +236,7 @@ export default function DefinitionsView() {
                   {m.label}
                 </th>
                 <td className={`${td} max-w-[68ch] text-ink-2`}>{m.definition}</td>
-                <td className={`${td} whitespace-nowrap text-ink-3`}>{m.execTile ? 'Executive overview' : RELIABILITY.includes(m.id) ? 'Delivery, deployment reliability' : READINESS.includes(m.id) ? 'Technical readiness' : 'Domain table and rings'}</td>
+                <td className={`${td} whitespace-nowrap text-ink-3`}>{m.execTile ? 'Executive summary' : RELIABILITY.includes(m.id) ? 'Delivery, deployment reliability' : READINESS.includes(m.id) ? 'Technical readiness (Delivery, Domain deep dive)' : 'Domain table and rings'}</td>
               </tr>
             ))}
           </tbody>

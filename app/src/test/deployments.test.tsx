@@ -64,7 +64,7 @@ describe('1.4 QA: no deployment count is called a commit, pull request or merge'
     expect(screen.getByTestId('deployment-defs').textContent).not.toMatch(NOT_A_DEPLOYMENT);
     cleanup();
     wrap(<DeliveryView params={new URLSearchParams()} />, snap);
-    for (const id of ['del-weekly', 'del-deploys', 'del-reached-prod']) expect(screen.getByTestId(id).textContent, id).not.toMatch(NOT_A_DEPLOYMENT);
+    for (const id of ['del-weekly', 'del-deploys', 'del-funnel']) expect(screen.getByTestId(id).textContent, id).not.toMatch(NOT_A_DEPLOYMENT);
     cleanup();
     wrap(<ProductView urn="nxd:dp-ops-crmsys" />, snap);
     for (const id of ['github-last-prod', 'github-delivery', 'delivery-weeks-scope']) expect(screen.getByTestId(id).textContent, id).not.toMatch(NOT_A_DEPLOYMENT);

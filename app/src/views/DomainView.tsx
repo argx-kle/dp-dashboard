@@ -1,10 +1,14 @@
-/* #/domain/:id  One domain: its quarter, its products, technical readiness, speed and adoption, coverage. While the
-   register has no gate dates: its products by platform stage beside what is failing now, readiness, coverage. */
+/* #/domains/:id  The Domain deep dive (roadmap 1.2): one domain, named by the path, never by the global filter d.
+   Hard news first: its quarter verdict with the reason and its Needs attention list (gates mode; Principle 1, the
+   same components as the executive overview at the domain's scope), or its recent milestones (platform mode); then
+   every product on the full hive, technical readiness, the product table and coverage. Its delivery and its
+   dependencies are one link away (#/delivery and #/dependencies for this domain). Speed and adoption stays on the
+   executive overview, which the filter cuts to a domain. */
 
 import HiveMap from '@/components/HiveMap';
 import AttentionList, { MilestonesList } from '@/components/AttentionList';
 import ProductTable from '@/components/ProductTable';
-import StatStrip, { TechnicalReadiness } from '@/components/StatStrip';
+import { TechnicalReadiness } from '@/components/StatStrip';
 import ReportingStrip from '@/components/Coverage';
 import HealthBadge from '@/components/HealthBadge';
 import { StageLegend } from '@/components/DomainHive';
@@ -28,7 +32,7 @@ export default function DomainView({ id }: { id: string }) {
       <div className="py-16">
         <h1 className="text-title font-semibold text-ink">Unknown domain</h1>
         <p className="mt-2 text-lead text-ink-2">
-          There is no domain called <code className="text-ink-3">{id}</code>. <a href={href.exec()}>Back to the executive overview</a>.
+          There is no domain called <code className="text-ink-3">{id}</code>. <a href={href.domains()}>Choose a domain</a>.
         </p>
       </div>
     );
@@ -42,8 +46,8 @@ export default function DomainView({ id }: { id: string }) {
 
   return (
     <div className="space-y-6" data-testid="domain-view">
-      <a href={href.exec()} className="inline-flex items-center gap-1.5 text-small text-ink-3 no-underline hover:text-ink">
-        <ArrowLeftIcon width={14} height={14} /> Executive overview
+      <a href={href.domains()} className="inline-flex items-center gap-1.5 text-small text-ink-3 no-underline hover:text-ink" data-testid="domains-back">
+        <ArrowLeftIcon width={14} height={14} /> Domain deep dive: all domains
       </a>
       <section className="grid gap-px overflow-hidden rounded-panel border border-line bg-line lg:grid-cols-[minmax(0,1fr)_auto]" aria-labelledby="domain-h">
         <div className="flex flex-col items-start gap-6 bg-panel p-6 sm:flex-row sm:items-center sm:gap-8">
@@ -51,6 +55,7 @@ export default function DomainView({ id }: { id: string }) {
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <h1 id="domain-h" className="text-title font-semibold text-ink">
+                <span className="sr-only">Domain deep dive: </span>
                 {d.name}
               </h1>
               {h && <HealthBadge status={h.status} size="md" title={healthLabel(h)} />}
@@ -69,7 +74,12 @@ export default function DomainView({ id }: { id: string }) {
               <p className="mt-1 text-small text-ink-3 tnum" data-testid="domain-cross" data-in={cross.in} data-out={cross.out}>
                 Cross-domain links: <strong className="font-semibold text-ink">{cross.in}</strong> in (it reads other domains) ·{' '}
                 <strong className="font-semibold text-ink">{cross.out}</strong> out (other domains read it) ·{' '}
-                <a href={withDomain(href.dependencies(), id)}>Open its dependencies</a>
+                <a href={withDomain(href.dependencies(), id)} data-testid="domain-dependencies-link">{d.name} dependencies</a>
+              </p>
+            )}
+            {s.delivery && (
+              <p className="mt-1 text-small text-ink-3">
+                <a href={withDomain(href.delivery(), id)} data-testid="domain-delivery-link">{d.name} delivery</a>: its repositories, teams and deployments
               </p>
             )}
             {h && (
@@ -115,8 +125,6 @@ export default function DomainView({ id }: { id: string }) {
       </div>
 
       <TechnicalReadiness scope={id} />
-
-      {gates && <StatStrip scope={id} />}
 
       <ProductTable
         products={products}

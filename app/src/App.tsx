@@ -11,6 +11,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ExecView from '@/views/ExecView';
 import DomainView from '@/views/DomainView';
+import DomainsView from '@/views/DomainsView';
 import ProductsView from '@/views/ProductsView';
 import ProductView from '@/views/ProductView';
 import DefinitionsView from '@/views/DefinitionsView';
@@ -63,9 +64,10 @@ export function Shell() {
       <div className="min-h-screen">
         <DevBanner />
         <Header route={route} />
-        <main className="mx-auto max-w-[1440px] px-6 pt-8 lg:px-10" id="main">
+        <main className="mx-auto max-w-[1440px] px-6 pt-8 lg:px-10 print:pt-4" id="main">
           <SnapshotContext.Provider value={FILTERED.has(route.view) ? view : full}>
             {route.view === 'exec' && <ExecView params={route.params} />}
+            {route.view === 'domains' && <DomainsView />}
             {route.view === 'domain' && <DomainView id={route.id} />}
             {route.view === 'products' && <ProductsView params={route.params} />}
             {route.view === 'product' && <ProductView urn={route.urn} />}
