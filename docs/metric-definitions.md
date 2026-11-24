@@ -390,6 +390,17 @@ A register product is matched to its platform product by URN: `nxd:<name>`, a ca
 
 Repositories of tooling and training teams (`gov`, `nxd`, `training`) and with names matching any `exclude_patterns` entry in `registry/platform.yaml` (template, test, sandbox or synthetic, placeholder) are not counted. When two repositories match one product, the first by these rules (then by name) is used.
 
+### Products from GitHub (added 2026-11-24, item 1.11)
+
+When the inbox has **no register** (no `register.xlsx` and no `products.csv`) and the GitHub extract is present, the product list is the counted repositories, and GitHub is the single source of truth for which products exist (user decision 2026-11-24).
+
+- **One counted repository is one product.** Counted is the rule above (the crosswalk, else tooling teams and `exclude_patterns`). Training, tooling, template and test repositories are not products. A second repository that matches the same product shares it (`GH_DUPLICATE`).
+- **Identity.** `nxd:<key>`: the platform product key when a NextData or validation name matches one of the repository's names (`dp-<team>-x-y`, `x-y`, `x-y-nxd`), else `dp-<team>-x-y` from the repository name.
+- **Name.** The platform name when a person set it (crosswalk `display_name`, the validation report's business name); otherwise the repository name without its team prefix, in words (`edp-cpdata-dp-cp_patient_registry` shows as "Cp patient registry"). Two products with one name get their team in brackets.
+- **Domain.** The repository's domain (`assign_domains`, the rules under "Delivery"), so the hive, the headline and Delivery count the same 95.
+- **NextData and validation** add runtime, score and owner to a product; a platform name that no repository matches is not a product and raises no warning. `ND_NOT_IN_REGISTER`, `ND_NOT_IN_CATALOG`, `GH_NOT_IN_REGISTER`, `NO_PLAN` and `NO_USAGE` are not raised: they compare against a register.
+- **Not available without a register:** gate dates, planned dates, usage, targets, capacity and a declared owner name. A register in the inbox restores the earlier behaviour.
+
 ### Platform warnings
 
 | Code | Rule |

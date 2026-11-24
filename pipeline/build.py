@@ -64,7 +64,8 @@ from pipeline.metrics.registry_runner import compute_metrics
 from pipeline import privacy
 from pipeline.owners import owner_of, read_owner_names, resolve_owners
 from pipeline.platform import PlatformSources, Resolution, load_platform, platform_checks, resolve
-from pipeline.readers.register import read_register
+from pipeline.github_products import apply_domains, github_products
+from pipeline.readers.register import has_register, read_register
 from pipeline.registry import (
     DomainRegistry,
     FlagDef,
@@ -134,7 +135,10 @@ def resolve_as_of(week_id: str, as_of: date | None) -> date:
 
 def run_check(inbox_dir: Path, as_of: date, regs: Registries | None = None) -> tuple[CheckResult, MetricContext | None]:
     regs = regs or Registries.load()
-    inbox = read_register(inbox_dir, regs.domains)
+    github = load_github(inbox_dir)
+    # No register and a GitHub extract: every counted repository is a product (item 1.11, 2026-11-24).
+    from_github = github.run is not None and bool(github.run.repos) and not has_register(inbox_dir)
+    inbox = Inbox() if from_github else read_register(inbox_dir, regs.domains)
     issues = list(inbox.issues)
     platform = load_platform(inbox_dir)
     res = None
@@ -143,7 +147,9 @@ def run_check(inbox_dir: Path, as_of: date, regs: Registries | None = None) -> t
         inbox.sources.extend(platform.sources)
         issues.extend(platform.issues)
         issues.extend(platform_checks(platform, res, regs.platform))
-    github = load_github(inbox_dir)
+    if from_github:
+        inbox.products, status = github_products(github.run, res, platform.crosswalk or {}, regs.platform)
+        inbox.sources.append(status)
     inbox.sources.extend(github.sources)
     issues.extend(github.issues)
     names = read_owner_names(inbox_dir, regs.screening)
@@ -158,13 +164,16 @@ def run_check(inbox_dir: Path, as_of: date, regs: Registries | None = None) -> t
             ctx.has_nextdata = platform.has_listing
             for pc in ctx.products:
                 pc.platform = res.match(pc.urn)
-        issues.extend(run_checks(inbox, as_of, regs.screening, {pc.urn: pc.d for pc in ctx.products}))
+        # gate plans and usage come from a register; a product list from GitHub has none, so no NO_PLAN or NO_USAGE
+        issues.extend(run_checks(inbox, as_of, regs.screening, None if from_github else {pc.urn: pc.d for pc in ctx.products}))
         if res is not None:
-            issues.extend(run_platform_checks(ctx, res, platform, as_of))
+            issues.extend(run_platform_checks(ctx, res, platform, as_of, from_github))
         if github.run is not None:
             match = match_repos(github.run, ctx.products, platform.crosswalk or {}, regs.platform)
             issues.extend(assign_domains(github.run, match, ctx.products, res, platform.crosswalk or {}, regs.platform, regs.domains))
             ctx.has_github = True
+            if from_github:
+                apply_domains(ctx.products, match)
             for pc in ctx.products:
                 pc.github = match.by_urn.get(pc.urn)
             issues.extend(run_github_checks(ctx, match, github.run, as_of))

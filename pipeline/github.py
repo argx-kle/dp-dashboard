@@ -67,6 +67,16 @@ def exclusion(repo: str, cfg: PlatformConfig) -> str | None:
     return None
 
 
+def ignored_reason(repo: GithubRepo, crosswalk: dict, cfg: PlatformConfig) -> str | None:
+    """Why a repository is not counted (the crosswalk first, then tooling teams and name patterns); None when it is."""
+    xw = crosswalk.get(("github", repo.name))
+    if xw is not None and xw.include is False:
+        return xw.reason or "Not counted (crosswalk)"
+    if xw is None or xw.include is None:
+        return exclusion(repo.name, cfg)
+    return None
+
+
 @dataclass
 class GithubMatch:
     by_urn: dict[str, GithubRepo] = field(default_factory=dict)
@@ -99,14 +109,10 @@ def match_repos(run: GithubRun, products: list, crosswalk: dict, cfg: PlatformCo
     proposals: dict[str, list[tuple[int, str, GithubRepo, str]]] = {}
     for repo in run.repos.values():
         xw = crosswalk.get(("github", repo.name))
-        if xw is not None and xw.include is False:
-            out.ignored[repo.name] = xw.reason or "Not counted (crosswalk)"
+        reason = ignored_reason(repo, crosswalk, cfg)
+        if reason is not None:
+            out.ignored[repo.name] = reason
             continue
-        if xw is None or xw.include is None:
-            reason = exclusion(repo.name, cfg)
-            if reason:
-                out.ignored[repo.name] = reason
-                continue
         target, rank, rule = None, 9, ""
         if xw is not None and xw.product:
             target, rank, rule = index.get(xw.product.lower()), 0, "crosswalk"
