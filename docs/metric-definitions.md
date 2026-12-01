@@ -97,7 +97,7 @@ These feed the domain table, the map's rings and the BEHIND flag; they are not s
 | OVERDUE | Product (active) | `asOf > planned_next_gate_date + 14 days` and the planned gate is not yet passed. | Red |
 | SLIPPING | Product (active) | `planned_ga_date` moved later two or more times since its baseline (weekly snapshot comparison). | Orange |
 | UNUSED | Product (active) | Same rule as `certified_unused`. | Orange |
-| NO_DPO | Product (active) | G1 passed and no named owner: none recorded, not confirmed, or only the onboarding default (changed 2026-11-23, item 1.3; see "Owners"). | Yellow |
+| NO_DPO | Product (active) | G1 passed and no named owner: none recorded or not confirmed (item 1.3; since 2026-12-01 a team head the repository names is a named owner; see "Owners"). | Yellow |
 | NOT_UPDATED | Product (active) | `reviewed_on` older than 14 days. A product never reviewed is shown as "Not yet reported" instead (changed 2026-10-07: during onboarding every row would otherwise be flagged). | Yellow |
 | PENDING_URN | Product | URN starts with `pending:`. | Yellow |
 
@@ -141,7 +141,7 @@ Which flag raises which signal is set in `registry/flags.yaml`. The "Needs atten
 
 ## Technical readiness (added 2026-10-07)
 
-From the platform sources. They move weekly, long before a certification. The "Technical readiness" strip is shown only when validation or GitHub files are in the inbox (below Speed and adoption, on the executive overview and each domain page), with the tiles of the sources present; a metric whose source is missing is null with the reason. Since 2026-11-09 the strip shows `no_prod_deploy` and `prod_deploy_frequency` only. `spec_score_median` is still computed but no longer shown anywhere (strip, coverage, product page and table): the finish-spec score is not relevant to this audience any more. The failure measures `runtime_failing` and `deploy_failure_rate` are still computed and defined here, and the failure rate is shown under Deployment reliability on the Delivery view.
+From the platform sources. They move weekly, long before a certification. The "Technical readiness" strip is shown only when validation or GitHub files are in the inbox (below Speed and adoption, on the executive overview and each domain page), with the tiles of the sources present; a metric whose source is missing is null with the reason. Since 2026-12-01 the strip shows three GitHub tiles: "Not yet in production" (`no_prod_deploy`), the median successful production deployments (`prod_deploy_frequency`) and "Median days from repository creation" (`days_to_dev`, `days_to_validation`, `days_to_prod` in one tile). `spec_score_median` is still computed but no longer shown anywhere (strip, coverage, product page and table): the finish-spec score is not relevant to this audience any more. `runtime_failing` (NextData) is no longer computed for real weeks (NextData is not read, 2026-12-01). `deploy_failure_rate` is still computed for older weeks and defined here, but no longer shown: deployment results show as the share that succeeded per environment under Deployment reliability (see Delivery).
 
 | Id | Rule |
 | --- | --- |
@@ -167,7 +167,7 @@ The `#/delivery` view and the Delivery panel on the executive overview come from
 
 - **Counted repositories:** every `*-dp-*` repository except tooling and training teams (`exclude_teams`: gov, nxd and, since 2026-11-23 by user decision, training), template, test and placeholder names (the `exclude_*` rules in `registry/platform.yaml`) and crosswalk rows marked not counted. Training repositories are left out of every count the same way as tooling, with the reason "Training repository, not a business data product"; NextData products of the training team too. Excluded repositories are listed behind a toggle and left out of every total. Counted repositories that match no register product are tagged "Not in register".
 - **Promotion path:** `github.environments` in `registry/platform.yaml`, in order (Dev `iac-apply-d`, Validation `iac-apply-v`, Production `iac-apply-p`). A repository "reached" a step when at least one deployment there ended in success. Other environments count in the totals only.
-- **Window:** `(asOf − 30 days, asOf]`. Deployments are counted when they have an outcome; the failure rate is failure or error over those.
+- **Window:** `(asOf − 30 days, asOf]`. Deployments are counted when they have an outcome; the success share is success over those (failure or error is the rest).
 - **Weekly:** the last 12 ISO weeks up to the as-of date, by the day each deployment started. Since 2026-11-23 the chart shows successful deployments only, split by step of the promotion path (the by-step entry below). A week built before that keeps the earlier chart: "successful" is every deployment whose outcome is success, the rest of the bar is "failed or still running", drawn in a neutral colour, and production successes are marked above the bar.
 - **Deployments (wording since 2026-11-20):** the dashboard uses GitHub's noun "deployment" and never "deploy" as a noun. The Definitions page shows these five entries in both modes whenever the GitHub extract is in:
   - *Deployment:* one deployment of a data product to one environment, as GitHub records it. One GitHub Actions workflow run can make more than one deployment, one for each environment. Only the environments of the promotion path count: Dev, Validation and Production (since 2026-12-01; before, other environments such as the NextData dev cluster counted too). The result is success, failure or error; a deployment without a result is still running.
@@ -183,7 +183,7 @@ The `#/delivery` view and the Delivery panel on the executive overview come from
   1. `crosswalk`: a crosswalk row with `source` github, the repository as `name` and a `domain`;
   2. `register`: the domain of the register product the repository belongs to (see "GitHub repositories" below; a second repository of one product too); since 2026-11-23 only when the register gives a domain other than Unknown;
   3. `onboarding request` (added 2026-11-23): the domain the team declared when it asked for the repository, the `domain` of its onboarding request (`requests/data-product/*.yaml` in `edp-github-repo-onboarding`, `github.request_folder`; the request belongs to `edp-<team>-dp-<product>`, whatever the file is called; `request_domain` in `github/repositories.csv`); when the request has none, `EDP_DATA_PRODUCT_DOMAIN` of the repository's `nextdata/.nxd-params.json` (`nxd_domain`). Values are matched to `registry/domains.yaml` with its aliases (genadm is G&A; research, development and r&d are R&D). Values that name only an area or no business domain (`github.area_only_domains`: commercial, dt, governance, gov) are kept in the extract but place nothing and raise no warning: the next step decides. A declared value that is not a domain is a `GH_UNKNOWN_DOMAIN` warning for counted repositories only;
-  4. a NextData product with one of the repository's names (`dp-<team>-x-y`, `x-y`, `x-y-nxd`): that product's domain, with the rule that decided it there (`crosswalk`, `product-domains.yaml`, `name rule` or `team`); skipped when no rule decided it;
+  4. (not used since 2026-12-01: NextData is not read) a NextData product with one of the repository's names (`dp-<team>-x-y`, `x-y`, `x-y-nxd`): that product's domain, with the rule that decided it there (`crosswalk`, `product-domains.yaml`, `name rule` or `team`); skipped when no rule decided it;
   5. `product-domains.yaml`: `registry/product-domains.yaml`, by any of those names;
   6. `name rule`: the `domain_rules` of `registry/platform.yaml` on `x-y`, the name without the team prefix (since 2026-11-23; before, the team word counted as a word of the name);
   7. `team`: `team_domains` (patient, hcp, claims);
@@ -206,11 +206,11 @@ The `#/delivery` view and the Delivery panel on the executive overview come from
 
 The repository table and the products list filter by product type (`ptype`) and data classification (`conf`); `none` lists those whose spec links no term of that kind. A product shows the classification of its matched repository.
 
-**Map of products (the hive, items 1.5 and 1.10, 2026-11-22).** One hexagon per product, filled to its stage (lifecycle stage with gate dates; platform stage without: Dev 1/3, Validation 2/3, Production full, Repository dotted, Not on GitHub thin grey). Above each domain's block: "N products · M production" (platform mode; M = products whose furthest step is the last step of the promotion path) or "N products · M live" (gates mode; M = products in Live), then the product types: the count of the domain's products per `data_product_type` code in their matched repository's spec, every registry code shown (zeros too) with its name shortened ("source", "aggregated", "consumer"), plus "type not in spec: n" for products whose spec links no type or that have no repository. The type line is left out when none of the domain's products has a type. These counts always cover every product of the domain. The executive overview draws at most 12 cells per domain: a larger domain shows 11 products chosen in the same stage mix (largest remainder, each stage within one cell of its share; flagged products first within a stage) and a "+N more" cell, N being the products left out. The domain page draws all of them.
+**Map of products (the hive, items 1.5 and 1.10, 2026-11-22).** One hexagon per product, filled to its stage (lifecycle stage with gate dates; platform stage without: Dev 1/3, Validation 2/3, Production full, "Not deployed yet" dotted (a repository with no successful deployment; "Repository" before 2026-12-01), "Not on GitHub" thin grey only in weeks built with a register). Above each domain's block: "N products · M production" (platform mode; M = products whose furthest step is the last step of the promotion path) or "N products · M live" (gates mode; M = products in Live), then the product types: the count of the domain's products per `data_product_type` code in their matched repository's spec, every registry code shown (zeros too) with its name shortened ("source", "aggregated", "consumer"), plus "type not in spec: n" for products whose spec links no type or that have no repository. The type line is left out when none of the domain's products has a type. These counts always cover every product of the domain. The executive overview draws at most 12 cells per domain: a larger domain shows 11 products chosen in the same stage mix (largest remainder, each stage within one cell of its share; flagged products first within a stage) and a "+N more" cell, N being the products left out. The domain page draws all of them.
 
 ### Deployment reliability (added 2026-11-03 as Delivery health; moved 2026-11-09)
 
-From the same deployments, over counted repositories (`pipeline/github.py`, `pipeline/delivery.py`). Only deployments with an outcome count; a pending one says nothing yet. Since 2026-11-09 these figures are a folded section at the end of the Delivery view, for the platform team: failure rate and production attempts in the window, failing now (with its table), production without validation and time to recover. The overview, the map and the product pages no longer lead with them.
+From the same deployments, over counted repositories (`pipeline/github.py`, `pipeline/delivery.py`). Only deployments with an outcome count; a pending one says nothing yet. Since 2026-11-09 these figures are a folded section at the end of the Delivery view, for the platform team: deployment success per environment in the window (since 2026-12-01; before, the failure rate and production attempts), failing now (with its table), production without validation and time to recover. The overview, the map and the product pages no longer lead with them.
 
 | Figure | Rule |
 | --- | --- |
@@ -264,17 +264,18 @@ repositories has the line.
   `domain-owners.yaml`: the onboarding workflow fills the owner with the team's head until the team names one. The
   build compares SHA-256 hashes of the lower-cased email (`github/owner_heads.csv`), so the heads' emails are never
   kept (QA 2026-11-23: before, a NextData owner equal to a head counted as declared unless a repository used it).
-- **Status (`ownerStatus`):** `declared` (an owner is named; counts for "Owner named"); `default` (shown as
-  "Default owner (domain head)" with that email; not counted as named, so NO_DPO fires in gates mode and the
-  platform view counts it as a gap); `missing` (no owner recorded: none in any source, or the repository names a
+- **Status (`ownerStatus`):** `declared` (an owner is named; counts for "Owner named"; since 2026-12-01 also a team
+  head the repository names); `default` (until 2026-12-01 only: the onboarding default, shown as "Default owner
+  (domain head)"; no longer written, and an older week's `default` reads as declared in the app); `missing` (no owner recorded: none in any source, or the repository names a
   GitHub login, a login with a domain such as `argx-...@...`, an empty value or something that is not one email
   address); `not_confirmed` (a repository owner whose validation owner status is not Declared: Suspect, Drift,
   Unconfirmed, Unresolved, or any other value; not shown; register owners are kept). The status is matched exactly,
   in any case, never as a part of a longer text ("Not declared" is not Declared); a value outside the five known
   ones is also counted in the information item `VALIDATION_OWNER_STATUS_UNKNOWN` (QA 2026-11-23).
   `scripts/seed_register.py` seeds a register owner only for Declared, so it never names an owner the build hides.
-- **What is shown:** a display name; else (user decision 2026-11-23, CLAUDE.md guardrail exception) the work email
-  of the owner declared in the repository or NextData. Never a GitHub login, never developers, admins, consumers or
+- **What is shown:** a display name (`owner-names.yaml`, else the README's "Data product owner" line, 2026-12-01);
+  else (user decision 2026-11-23, CLAUDE.md guardrail exception) the work email of the owner declared in the
+  repository. Never a GitHub login, never developers, admins, consumers or
   an access list. `inbox/owner-names.yaml` (optional, never in git) maps a role to a display name:
   `products: {<product URN or repository>: {name: <display name>, email: <the owner's email>}}`. An entry is used
   only while its email is still the owner found this week; otherwise the email is shown and `OWNER_NAME_STALE`
@@ -282,11 +283,12 @@ repositories has the line.
 - **Disagreement:** when the spec and `.nxd-params.json` name different emails, `.nxd-params.json` wins (it is what
   the spec's `owner()` control uses) and `OWNER_MISMATCH` lists the repository in `dq-report.html` only.
 - **The fetch (`github/owners.csv`):** `repo_name`, `ref`, `source` (params or spec), `status` (declared, default,
-  login_like, not_email, empty, missing, no_spec), `owner_email` (written only for declared and default) and
-  `mismatch`. `fetch.csv` `owner_heads` is the number of team heads read from `domain-owners.yaml`
+  login_like, not_email, empty, missing, no_spec; `default` is still written as a fact about the value, the build
+  treats it as declared since 2026-12-01), `owner_email` (written only for declared and default), `owner_name` (the
+  README's display name for that email, added 2026-12-01) and `mismatch`. `fetch.csv` `owner_heads` is the number of team heads read from `domain-owners.yaml`
   (`github.domain_owners` in `registry/platform.yaml`), and `github/owner_heads.csv` (`head_hash` only) their SHA-256
-  hashes; the heads' emails stay in memory. Blank when the file could not be read: `OWNER_HEADS_UNKNOWN`, and owners
-  left at the default count as declared.
+  hashes; the heads' emails stay in memory. Blank when the file could not be read. (`OWNER_HEADS_UNKNOWN` is no
+  longer raised since 2026-12-01: the heads no longer change how an owner is shown.)
 - **Screening and the privacy scan:** a register owner, a name in `owner-names.yaml` or a NextData owner that
   matches `registry/screening.yaml` (now with `login`, `argx-...`) is a blocker (`OWNER_SCREENING`); an owner
   email is screened for everything but the email pattern. `dp build`, `dp approve` and `dp publish` scan the
@@ -295,13 +297,13 @@ repositories has the line.
   nothing is written, approved or published. `dp publish` first checks the embedded snapshot against
   `schema/snapshot.schema.json` (QA 2026-11-23).
 - **In the app (app side of 1.3, 2026-11-23):** the product page has an "Owner" fact in both modes: a declared
-  owner by name or email with its source ("from the register", "from NextData", "from the repository"); "Default
-  owner (domain head)" with the email, muted, its rule on hover; "No owner recorded"; "Owner not confirmed". The
-  products list has an Owner column in both modes (the declared owner, else the status word; the default's email is
-  not listed). The column cannot be sorted, no link or parameter filters by owner (the former `dpo=` filter is gone)
+  owner by name or email with its source ("from the repository"; register and NextData sources show no source
+  line since 2026-12-01); "No owner recorded"; "Owner not confirmed" (muted, the rule on hover). The products list
+  has an Owner column in both modes (the declared owner by name or email, else the status word). The hover card on
+  the map shows the same owner (2026-12-01). The column cannot be sorted, no link or parameter filters by owner (the former `dpo=` filter is gone)
   and search matches a declared owner's display name or the status word, never an email (privacy P4). An email is
   plain text, never a mailto link. "Owner named" (`reporting` kind `dpo`) is in Reporting coverage in both modes, on
-  the overview and the domain page, while coverage is incomplete. The Definitions page lists the four statuses and
+  the overview and the domain page, while coverage is incomplete. The Definitions page lists the three statuses and
   the privacy note.
 - **Freshness:** as fresh as the GitHub extract (`GH_STALE`) and the NextData export. An extract made before
   2026-11-23 has no `owners.csv`: a `GH_FETCH` warning says so and no repository owner is shown.

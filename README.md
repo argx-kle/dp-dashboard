@@ -2,6 +2,8 @@
 
 Turns a folder of weekly files (the GitHub extract, plus optional validation-tool exports; NextData is not connected since 2026-12-01 and `inbox/nextdata/` is not read) into a signed-off executive pack: one self-contained `index.html` dashboard and a data-quality report. It follows the argenx Data Product Governance Framework gates, G1 Intake to G6 Retire. Everything runs locally from files; there is no server and no login.
 
+**Where things stand:** `BOARD.md` has the current state (status log, newest first), the roadmap backlog with each item's status, the decisions with their test results, and the open items for the next round.
+
 ## 1. See it without installing anything
 
 Open `demo/index.html` in a browser (double-click it). It is the full dashboard on a made-up showcase week, 2026-W47: 60 products in Commercial, TechOps, R&D and G&A, every stage, flag and health state. `demo/index-named.html` is week 2026-W41 with the real data product and domain names and made-up values.
@@ -66,21 +68,23 @@ dp publish --week 2026-W43                        # open a pull request that put
 3. The CDP app repository must allow auto-merge for the pull request to merge itself; if it does not, the pull request waits for a person.
 4. Set the repository variable `DP_AUTOREFRESH` to `on`. Set it to anything else to stop.
 
-**GitHub connection.** `dp fetch-github` reads every `*-dp-*` repository of the `argenxDataAI` org (set in `registry/platform.yaml`), with its deployments and the classification terms linked in its `nextdata/spec.py` (product type, data classification and the rest of the data control framework), and only ever reads: the session refuses anything but GET requests and GraphQL queries. Once:
+**GitHub connection.** `dp fetch-github` reads every `*-dp-*` repository of the `argenxDataAI` org (set in `registry/platform.yaml`), with its deployments, its creation date, the classification terms linked in its `nextdata/spec.py` (product type, data classification and the rest of the data control framework), its owner (`EDP_OWNER_EMAIL` of `nextdata/.nxd-params.json`, else the spec; the display name from the README's "Data product owner" line) and its declared domain, and only ever reads: the session refuses anything but GET requests and GraphQL queries. Once:
 
 1. `gh auth login` (the command reuses `gh auth token`), or set `GITHUB_TOKEN` (or `GH_TOKEN`) to a token with the `repo` and `read:org` scopes. The token is never written to disk.
 2. `dp fetch-github --check` tests the connection: it prints your login, your org membership and the API calls left this hour.
 
+**Owners and domains as the repositories state them.** `python scripts/list_repo_owners.py` lists every `*-dp-*` repository with its team (`config/default.yaml`), declared domain (`EDP_DATA_PRODUCT_DOMAIN`, and the onboarding request's `domain`) and owner (`EDP_OWNER_EMAIL`, README name), each with its file, line and a link, straight from the GitHub API, into `out/dp-repos-from-github-api.csv` (git-ignored). A GitHub login is written as "GitHub login (not shown)".
+
 Behind the BearingPoint proxy (Netskope) nothing else is needed on Windows: Python reads the proxy's certificate from the Windows certificate store. Elsewhere, set `SSL_CERT_FILE` to a PEM bundle that contains it. A full run takes about three minutes and uses about 800 of the 5,000 hourly API calls. The next run is incremental: it reads again only what changed (an unchanged run takes about 25 seconds and GitHub counts about 5 calls); `--full` reads everything, `--reserve <n>` stops before fewer than n calls are left, `--repos <name>` (repeatable) limits it to some repositories. How repositories are matched to products is in `docs/metric-definitions.md` ("GitHub repositories"); a repository the rules miss can be linked in `crosswalk.csv` with `source` github.
 
-**First time with platform files.** Write a first crosswalk and register from the NextData and validation exports, review them, then run the week as above:
+**First time with platform files.** Write a first crosswalk and register, review them, then run the week as above (the seeding scripts were written for the NextData and validation exports; since 2026-12-01 NextData is not read, and the crosswalk is kept by hand):
 
 ```bash
 python scripts/seed_crosswalk.py --inbox inbox   # writes inbox/crosswalk.csv (crosswalk.proposed.csv if one exists): review it, set reviewed=yes
 python scripts/seed_register.py  --inbox inbox   # writes inbox/register.xlsx, one Products row per counted product; dpo only from owner-names.yaml
 ```
 
-How names become products, what is counted and how each product gets its business domain are in `docs/metric-definitions.md` ("Platform sources"). A product's domain comes from the crosswalk's `domain` column, else `registry/product-domains.yaml` (edit it when a product moves), else the name rules in `registry/platform.yaml`, else Unknown.
+How names become products, what is counted and how each product gets its business domain are in `docs/metric-definitions.md` ("Platform sources"). A product's domain comes from the crosswalk's `domain` column, else the domain its team declared in the onboarding request, else `registry/product-domains.yaml` (edit it when a product moves), else the name rules and team domains in `registry/platform.yaml`, else Unknown.
 
 ## Feedback form
 

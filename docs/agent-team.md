@@ -79,8 +79,9 @@ reason?" and that answer goes into the risk list (`BOARD.md`, Open items).
 - Real register values, inbox files and GitHub extracts never enter git (`inbox/`, `state/`, `out/` are ignored).
 - No individual-level tracking: never read or emit developer or admin logins, commit authors or email addresses. Owners
   appear as display names (Data Product Owner per product, domain lead per domain). One exception (user decision
-  2026-11-23, item 1.3): when no name exists, a product's owner shows by work email in the owner field only (declared,
-  or the onboarding default labelled "Default owner (domain head)"); pipeline/privacy.py allows nothing else.
+  2026-11-23, item 1.3): when no name exists, a product's owner shows by work email in the owner field only, as the
+  repository declares it (since 2026-12-01 a team head too, with no "default" label); pipeline/privacy.py allows
+  nothing else.
 - Template size budget: `tests/e2e/test_dashboard.py` (`SIZE_BUDGET`), ADR-001.
 - Platform mode: real weeks have no gate dates, so `hasGates()` (`app/src/lib/platform.ts`) hides gate-based views.
   Every feature must work in both modes.

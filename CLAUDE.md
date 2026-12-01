@@ -1,7 +1,8 @@
 # Delivery Dashboard
 
 Weekly executive dashboard of argenx data product delivery. Python pipeline (`dp`) turns inbox files into one
-self-contained `index.html`; React app in `app/`. Start with `README.md`, `PRODUCT.md`, `BOARD.md`.
+self-contained `index.html`; React app in `app/`. Start with `README.md`, `PRODUCT.md`, `BOARD.md` (its status log
+has the current state, its Open items what comes next).
 
 ## Commands (Windows, Git Bash)
 
@@ -26,6 +27,10 @@ self-contained `index.html`; React app in `app/`. Start with `README.md`, `PRODU
   deployment figures count the Dev/Validation/Production path only (`PATH_ONLY` in pipeline/build.py).
 - Template size budget in `tests/e2e/test_dashboard.py` (ADR-001).
 - Real weeks have no gate dates: `hasGates()` in `app/src/lib/platform.ts` switches to platform mode. Support both.
+- Deployment results are a success share per environment in neutral ink, never red failed counts; below 10
+  deployments show counts (`successShare` in `app/src/lib/format.ts`; user decision 2026-12-01).
+- Publishing: `dp publish --week <week>` uses the branch `publish/<week>`; once that week was merged, pass a new
+  `--branch` (PRs #6 and #7 were both W49).
 - GitHub access is read-only. Never push, open pull requests or publish to the CDP app without the user's go.
 
 ## Roadmap work
