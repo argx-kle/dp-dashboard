@@ -37,15 +37,17 @@ describe('Hover card on the map (user decisions 2026-12-01)', () => {
     expect(card(prod)).toHaveTextContent('Last in production');
   });
 
-  it('shows deployments per environment as the share that succeeded, counts under 10, never red, nothing from NextData', () => {
+  it('shows one line: total deployments and the share that succeeded, no split by environment, never red (2026-12-01)', () => {
     for (const p of withGithub) {
       const c = card(p);
-      const box = within(c).getByTestId('preview-deploys');
-      expect(box.querySelector('.text-sig-red')).toBeNull();
+      const line = within(c).getByTestId('preview-deploys');
+      expect(c.querySelector('.text-sig-red')).toBeNull();
       expect(c.textContent).not.toContain('NextData');
       const rows = envWindow(ng, p);
-      if (rows.length === 0) expect(box).toHaveTextContent('None');
-      for (const r of rows) expect(box).toHaveTextContent(`${r.label}${successLine(r.ok, r.ok + r.failed)}`);
+      const ok = rows.reduce((a, r) => a + r.ok, 0);
+      const total = rows.reduce((a, r) => a + r.ok + r.failed, 0);
+      expect(line.textContent).toBe(total === 0 ? 'None' : `${total} · ${successShare(ok, total) ?? ok} succeeded`);
+      expect(line.closest('div')).toHaveTextContent('Deployments, 30 days');
       cleanup();
     }
   });

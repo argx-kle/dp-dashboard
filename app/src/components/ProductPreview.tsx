@@ -8,7 +8,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useSnapshot } from '@/lib/context';
-import { fmtShort, humanize, successLine } from '@/lib/format';
+import { fmtShort, humanize, successShare } from '@/lib/format';
 import { domainName, flagDef } from '@/lib/select';
 import { ownerStatus, ownerText } from '@/components/Owner';
 import { gateLabel } from '@/lib/theme';
@@ -114,8 +114,8 @@ function PlatformFacts({ product: p, year }: { product: ProductRow; year: number
         <Fact label="Platform stage" value={<PlatformLabel stage={platformStage(s, p)} className="text-body font-semibold text-ink" />} />
         {g?.lastProdDeploy && <Fact label="Last in production" value={fmtShort(g.lastProdDeploy, year)} />}
         <Fact label="DPO" value={<PreviewOwner product={p} />} />
+        {g && <DeploymentsWindow product={p} />}
       </dl>
-      {g && <DeploymentsWindow product={p} />}
     </>
   );
 }
@@ -136,30 +136,23 @@ function PreviewOwner({ product: p }: { product: ProductRow }) {
   );
 }
 
-/** Deployments of the last 30 days on the promotion path: one line per environment that had any, as the share that
-    succeeded ("86% of 55 succeeded"), or counts below SHARE_MIN_N ("1 of 2", not "50%"). Neutral ink, no red
-    (user decision 2026-12-01). */
+/** Deployments of the last 30 days on the promotion path, one line: the total and the share that succeeded
+    ("28 · 75% succeeded"), or counts below SHARE_MIN_N ("4 · 3 succeeded", not "75%"). No split by environment on
+    the card: concise and high level (user decision 2026-12-01); the product page and Delivery give the detail. */
 function DeploymentsWindow({ product: p }: { product: ProductRow }) {
   const s = useSnapshot();
   const rows = envWindow(s, p);
+  const ok = rows.reduce((a, r) => a + r.ok, 0);
+  const total = rows.reduce((a, r) => a + r.ok + r.failed, 0);
   const days = s.delivery?.windowDays ?? 30;
   return (
-    <div className="mt-2 border-t border-line pt-2" data-testid="preview-deploys">
-      <div className="text-small text-ink-3">Deployments, last {days} days</div>
-      {rows.length === 0 ? (
-        <div className="mt-1 text-body text-ink-2">None</div>
-      ) : (
-        <table className="mt-1 w-full text-body tabular-nums">
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <th scope="row" className="py-0.5 pr-3 text-left font-normal text-ink-2">{r.label}</th>
-                <td className="py-0.5 text-right text-ink">{successLine(r.ok, r.ok + r.failed)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </div>
+    <Fact
+      label={`Deployments, ${days} days`}
+      value={
+        <span data-testid="preview-deploys" className="tabular-nums">
+          {total === 0 ? 'None' : `${total} · ${successShare(ok, total) ?? ok} succeeded`}
+        </span>
+      }
+    />
   );
 }
