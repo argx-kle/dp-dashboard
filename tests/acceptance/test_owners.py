@@ -169,8 +169,8 @@ def test_at_own_05_precedence_register_nextdata_repository(owned):
     assert (p[URN["hcp_master"]]["dpo"], p[URN["hcp_master"]]["dpoSource"], p[URN["hcp_master"]]["ownerStatus"]) == ("HCP data team", "nextdata", "declared")
     assert (p[URN["crmsys"]]["dpo"], p[URN["crmsys"]]["dpoSource"], p[URN["crmsys"]]["ownerStatus"]) == ("dpo.crm@example.test", "spec", "declared")
     assert (p[URN["rx"]]["dpo"], p[URN["rx"]]["dpoSource"]) == ("dpo.rx@example.test", "spec")  # params wins
-    for key in ("cube", "journey"):  # own team's head; another team's head
-        assert (p[URN[key]]["dpoSource"], p[URN[key]]["ownerStatus"]) == ("default", "default")
+    for key in ("cube", "journey"):  # own team's head; another team's head: still the DPO the repository declares (2026-12-01)
+        assert (p[URN[key]]["dpoSource"], p[URN[key]]["ownerStatus"]) == ("spec", "declared")
     assert p[URN["cube"]]["dpo"] == "head.ops@example.test" and p[URN["journey"]]["dpo"] == "head.hcp@example.test"
     hub = p[URN["hub"]]  # its repository names a login
     assert hub["ownerStatus"] == "missing" and "dpo" not in hub and "dpoSource" not in hub
@@ -182,12 +182,14 @@ def test_at_own_06_register_owner_wins(tmp_path, regs):
     assert (p[URN["crmsys"]]["dpo"], p[URN["crmsys"]]["dpoSource"], p[URN["crmsys"]]["ownerStatus"]) == ("Ana Lane", "register", "declared")
 
 
-def test_at_own_07_default_owner_is_not_named_and_flagged(owned):
+def test_at_own_07_a_team_head_the_repository_declares_is_the_owner(owned):
+    """User decision 2026-12-01: the owner a repository declares is its DPO, also when it is the team head."""
     p = _products(owned.snapshot)
-    assert any(f["code"] == "NO_DPO" for f in p[URN["journey"]]["flags"])  # past G1 with only the default owner
+    assert not any(f["code"] == "NO_DPO" for f in p[URN["journey"]]["flags"])
     assert not any(f["code"] == "NO_DPO" for f in p[URN["crmsys"]]["flags"])
     cov = next(r for r in owned.snapshot["reporting"] if r["kind"] == "dpo" and r["scope"] == "org")
-    assert URN["journey"] in cov["missing"] and URN["hub"] in cov["missing"] and URN["crmsys"] not in cov["missing"]
+    assert URN["hub"] in cov["missing"] and URN["journey"] not in cov["missing"] and URN["crmsys"] not in cov["missing"]
+    assert "default" not in {x.get("ownerStatus") for x in p.values()} | {x.get("dpoSource") for x in p.values()}
 
 
 def test_at_own_08_not_confirmed_hides_a_repository_owner(tmp_path, regs):
@@ -226,11 +228,31 @@ def test_at_own_10_an_extract_without_owners(tmp_path, regs):
     assert _products(res.snapshot)[URN["crmsys"]]["ownerStatus"] == "missing"
 
 
-def test_at_own_11_heads_unknown(tmp_path, regs):
-    inbox = _inbox(tmp_path)
+def test_at_own_11_readme_name_shown_instead_of_the_email(tmp_path, regs):
+    """README.md "Data product owner: Name (`email`)" (owner_name, 2026-12-01): the name is shown, the email is not."""
+    inbox = _inbox(tmp_path, {URN["crmsys"]})
+    _rewrite_owner(inbox, "edp-ops-dp-crmsys", owner_name="Made-Up Crm Owner")
+    res = _build(inbox, tmp_path, regs)
+    crm = _products(res.snapshot)[URN["crmsys"]]
+    assert (crm["dpo"], crm["dpoSource"], crm["ownerStatus"]) == ("Made-Up Crm Owner", "spec", "declared")
+    assert "dpo.crm@example.test" not in json.dumps(res.snapshot)
+    # no longer raised: team heads do not change how an owner is shown
     (inbox / "github" / "fetch.csv").write_text("fetched_at,org,repos,owner_heads\n2026-10-09T06:00:00+00:00,example-org,10,\n", encoding="utf-8")
     check, _ = run_check(inbox, FIXED_GENERATED_AT.date(), regs)
-    assert any(i.rule == "OWNER_HEADS_UNKNOWN" for i in check.issues)
+    assert not any(i.rule == "OWNER_HEADS_UNKNOWN" for i in check.issues)
+
+
+def test_at_own_11b_readme_owner_name_rules():
+    from pipeline.owners import owner_row, readme_owner_name
+
+    text = "- **Team:** Ops\n- **Data product owner:** Made-Up Person (`dpo.x@example.test`)\n"
+    assert readme_owner_name(text, "DPO.X@example.test") == "Made-Up Person"
+    assert readme_owner_name(text, "other@example.test") is None  # another owner than the declared one: stale
+    assert readme_owner_name("- **Data product owner:** argx-made-up (`dpo.x@example.test`)", "dpo.x@example.test") is None
+    assert readme_owner_name("- **Data product owner:**  (`dpo.x@example.test`)", "dpo.x@example.test") is None
+    row = owner_row("r", "dev", "x = 1", '{"EDP_OWNER_EMAIL": "dpo.x@example.test"}', set(), text)
+    assert (row["owner_email"], row["owner_name"]) == ("dpo.x@example.test", "Made-Up Person")
+    assert owner_row("r", "dev", "x = 1", '{"EDP_OWNER_EMAIL": "argx-made-up"}', set(), text)["owner_name"] is None
 
 
 # --- owner-names.yaml: display names, only while the email is still the owner's ------------------------------------

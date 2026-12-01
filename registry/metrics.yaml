@@ -159,9 +159,9 @@
 # From the GitHub extract (dp fetch-github). Production is the environment named in registry/platform.yaml
 # (github.prod_environments); a deployment's outcome is its latest success, failure or error status.
 - id: no_prod_deploy
-  label: Products with no successful production deployment
-  short_label: No successful production deployment
-  definition: Active products whose GitHub repository has never deployed to production successfully. Counted over the active products that have a repository.
+  label: Data products not yet in production
+  short_label: Not yet in production
+  definition: Active data products whose GitHub repository has not yet deployed to production successfully. Most are still being built in Dev or Validation; it is a count of work in progress, not of failures.
   levels: [org, domain]
   unit: count
   exec_tile: false
@@ -171,7 +171,7 @@
   coverage: github
 
 - id: prod_deploy_frequency
-  label: Median successful production deployments per shipping product (30 days)
+  label: Median successful production deployments per data product in production (30 days)
   short_label: Successful production deployments / 30 days
   definition: Median number of successful production deployments in the last 30 days, over active products whose GitHub repository has deployed to production at least once. A product with no production deployment in the period counts as 0.
   levels: [org, domain]
@@ -181,6 +181,45 @@
   order: 19
   source: github
   fn: pipeline.metrics.readiness.prod_deploy_frequency
+  coverage: github
+
+- id: days_to_dev
+  label: Median days from repository creation to Dev
+  short_label: Days to Dev
+  definition: Median number of days from the day a data product's GitHub repository was created to its first successful deployment in Dev. Over the data products that have reached Dev.
+  levels: [org, domain]
+  unit: days
+  min_n: 3
+  exec_tile: false
+  order: 21
+  source: github
+  fn: pipeline.metrics.readiness.days_to_dev
+  coverage: github
+
+- id: days_to_validation
+  label: Median days from repository creation to Validation
+  short_label: Days to Validation
+  definition: Median number of days from the day a data product's GitHub repository was created to its first successful deployment in Validation. Over the data products that have reached Validation.
+  levels: [org, domain]
+  unit: days
+  min_n: 3
+  exec_tile: false
+  order: 22
+  source: github
+  fn: pipeline.metrics.readiness.days_to_validation
+  coverage: github
+
+- id: days_to_prod
+  label: Median days from repository creation to Production
+  short_label: Days to Production
+  definition: Median number of days from the day a data product's GitHub repository was created to its first successful deployment in Production. Over the data products that have reached Production.
+  levels: [org, domain]
+  unit: days
+  min_n: 3
+  exec_tile: false
+  order: 23
+  source: github
+  fn: pipeline.metrics.readiness.days_to_prod
   coverage: github
 
 - id: deploy_failure_rate

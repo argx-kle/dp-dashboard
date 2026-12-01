@@ -73,3 +73,22 @@ export function quarterLabel(quarter: string): string {
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
 }
+
+/** Below this many deployments a share misleads ("1 of 2" is not "50%"): counts are shown instead. */
+export const SHARE_MIN_N = 10;
+
+/** The share of deployments that succeeded, as "86%", or null below SHARE_MIN_N. Never 100% while one failed, never
+    0% while one succeeded (user decision 2026-12-01: success share, not failed counts, and no red). */
+export function successShare(ok: number, total: number): string | null {
+  if (total < SHARE_MIN_N) return null;
+  let p = Math.round((ok / total) * 100);
+  if (ok < total && p === 100) p = 99;
+  if (ok > 0 && p === 0) p = 1;
+  return `${p}%`;
+}
+
+/** "86% of 1,807 succeeded", or "4 of 5 succeeded" below SHARE_MIN_N. */
+export function successLine(ok: number, total: number): string {
+  const share = successShare(ok, total);
+  return `${share ?? ok.toLocaleString('en-GB')} of ${total.toLocaleString('en-GB')} succeeded`;
+}

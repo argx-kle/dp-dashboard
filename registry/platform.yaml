@@ -101,8 +101,8 @@ github:
     data_product_type:
       label: Product type
       codes:
-        DPT1: [Source-aligned, Exposes data closely as it originates in a source system, with minimal transformation.]
-        DPT2: [Aggregated, Combines or summarises data from multiple sources into a reusable, domain-level view.]
+        DPT1: [Source-aligned, "Exposes data closely as it originates in a source system, with minimal transformation."]
+        DPT2: [Aggregated, "Combines or summarises data from multiple sources into a reusable, domain-level view."]
         DPT3: [Consumer-aligned, "Shaped for a specific consumer or use case, such as reporting, analytics, or an application."]
     confidentiality:
       label: Data classification

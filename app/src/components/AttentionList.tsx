@@ -247,7 +247,7 @@ export function MilestonesList({ domain, from = 'xl' }: { domain?: string; from?
       from={from}
       own={!!domain}
       testId="milestones"
-      count={<span className="text-small text-ink-3 tnum" data-testid="milestones-count">{all.length ? plural(all.length, 'step') : plural(closest.length, 'product')}</span>}
+      count={<span className="text-small text-ink-3 tnum" data-testid="milestones-count">{all.length ? plural(all.length, 'milestone') : plural(closest.length, 'product')}</span>}
     >
       {count === 0 ? (
         <p className="px-6 pb-6 text-body text-ink-3">No repository has reached validation yet.</p>

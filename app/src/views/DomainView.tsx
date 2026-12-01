@@ -79,7 +79,7 @@ export default function DomainView({ id }: { id: string }) {
             )}
             {s.delivery && (
               <p className="mt-1 text-small text-ink-3">
-                <a href={withDomain(href.delivery(), id)} data-testid="domain-delivery-link">{d.name} delivery</a>: its repositories, teams and deployments
+                <a href={withDomain(href.delivery(), id)} data-testid="domain-delivery-link">{d.name} delivery</a>: its data products, teams and deployments
               </p>
             )}
             {h && (

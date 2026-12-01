@@ -137,8 +137,9 @@ def test_at_domsrc_05_conflicts_are_listed_for_the_lead(snap):
 
 def test_at_domsrc_06_missing_sources_are_information(snap):
     items = _dq(snap, "GH_DOMAIN_SOURCE_MISSING")
-    info = {q["message"].split(" no ", 1)[1].split(" ", 1)[0]: q for q in items if q["severity"] == "info"}
-    assert set(info) == {"domain", "EDP_DATA_PRODUCT_DOMAIN"}
+    key = lambda m: "EDP_DATA_PRODUCT_DOMAIN" if "EDP_DATA_PRODUCT_DOMAIN" in m else "domain"  # noqa: E731
+    info = {key(q["message"]): q for q in items if q["severity"] == "info"}
+    assert len(info) == 2 and len([q for q in items if q["severity"] == "info"]) == 2
     no_request = info["domain"]["message"]
     assert "edp-github-repo-onboarding requests/data-product" in no_request
     assert "edp-ops-dp-orphan_feed" in no_request and "edp-claims-dp-made_up_precision" in no_request

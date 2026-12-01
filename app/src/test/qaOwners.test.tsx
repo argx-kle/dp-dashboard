@@ -94,21 +94,20 @@ describe('QA 1.3 an owner the status hides is never rendered', () => {
   });
 });
 
-describe('QA 1.3 the default owner\'s email shows only on its own product page', () => {
+describe('QA 1.3 an owner email is plain text everywhere, never a link; no login anywhere', () => {
+  // User decision 2026-12-01: a team head the repository names is the owner, shown like any declared owner.
   const routes = ['#/', '#/products', '#/domain/hcp', '#/delivery', '#/dependencies', '#/definitions', `#/products/${DECLARED_EMAIL}`];
-  it.each(MODES)('no other route shows it, none links an email (%s mode)', (_m, snap) => {
+  it.each(MODES)('no route links an email or shows a login (%s mode)', (_m, snap) => {
     for (const route of routes) {
       const { container } = shell(route, snap);
-      const all = container.innerHTML;
-      expect(all, route).not.toContain(HEAD);
       expect(container.querySelector('a[href^="mailto:"]'), route).toBeNull();
-      expect(all, route).not.toMatch(/argx-/i);
+      expect(container.innerHTML, route).not.toMatch(/argx-/i);
       cleanup();
     }
     const { container } = shell(`#/products/${DEFAULT}`, snap);
     const owner = screen.getByTestId('owner');
-    expect(owner).toHaveTextContent(`Default owner (domain head) · ${HEAD}`);
-    expect(owner).toHaveClass('text-ink-3');
+    expect(owner.textContent).toBe(HEAD);
+    expect(owner).toHaveAttribute('data-owner-status', 'declared');
     expect(owner.querySelector('a')).toBeNull();
     expect(container.querySelector('a[href^="mailto:"]')).toBeNull();
   });

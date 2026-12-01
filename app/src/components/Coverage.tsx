@@ -10,9 +10,10 @@ import { hasGates } from '@/lib/platform';
 /** When every input is at or above this share, the strip steps aside (the notes under each number stay). */
 export const COVERAGE_COMPLETE = 0.8;
 
-const ORDER = ['gates', 'plans', 'reviewed', 'dpo', 'usage', 'consumers', 'nextdata', 'github']; // validation score: no longer shown (2026-11-09)
-/** The platform inputs, and owners: all the strip shows while the register has no gate dates. */
-const PLATFORM = ['dpo', 'nextdata', 'github']; // Owner named (1.3) in both modes
+const ORDER = ['gates', 'plans', 'reviewed', 'dpo', 'usage', 'consumers', 'github']; // validation score: no longer shown (2026-11-09)
+/** GitHub, and owners: all the strip shows while the register has no gate dates. NextData is not connected
+    (user decision 2026-12-01): an old week's nextdata coverage is ignored. */
+const PLATFORM = ['dpo', 'github']; // Owner named (1.3) in both modes
 
 /** One line under a number when the input it needs is incomplete: "Gate dates for 5 of 6 active products". */
 export function CoverageNote({ id, scope, className = '' }: { id: string; scope: string; className?: string }) {

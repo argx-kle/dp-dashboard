@@ -30,6 +30,18 @@ from pipeline.build import run_build
 from pipeline.github import weekly_counts, weeks
 from pipeline.readers.github import read_github
 
+
+@pytest.fixture(scope="module", autouse=True)
+def _other_environments_counted():
+    """These tests cover how environments off the promotion path are counted ("Other environments"). The shipped
+    build counts the path only (pipeline/build.py PATH_ONLY, user decision 2026-12-01; tests/acceptance/test_github_only.py)."""
+    import pipeline.build as build
+
+    before = build.PATH_ONLY
+    build.PATH_ONLY = False
+    yield
+    build.PATH_ONLY = before
+
 AS_OF = date(2026, 10, 9)
 ROOT = Path(__file__).resolve().parents[2]
 SAMPLE = "edp-ops-dp-crmsys"  # matches nxd:dp-ops-crmsys in the platform inbox
@@ -203,7 +215,7 @@ ANY_RESULT_PHRASE = "every deployment started in the week, in all environments, 
 BY_STEP_PHRASES = (
     "whose result is success, split by the step of the promotion path where they ran",
     "deployments that failed, ended in error or are still running are not counted",
-    "the steps and the other environments add up to the successful deployments of the week",
+    "failures are counted under deployment reliability",  # since 2026-12-01 only the path counts: no "other environments"
 )
 
 NOT_A_DEPLOYMENT = re.compile(r"\b(commits?|pull requests?|PRs?|merges?|merged|merging)\b", re.I)
@@ -241,10 +253,10 @@ def test_at_dep_12_docs_and_definitions_page_say_the_same_thing():
     if by_step:
         assert ANY_RESULT_PHRASE not in norm(doc) and ANY_RESULT_PHRASE not in norm(section)
     for phrase in (
-        "one deployment of a repository to one environment, as github records it",
+        "one deployment of a data product to one environment, as github records it",
         "one github actions workflow run can make more than one deployment, one for each environment",
         *per_week,
-        "tooling, template and test repositories are not counted",
+        "tooling, template and test repositories are not data products and are not counted",
         "weeks run monday to sunday in utc",
         "deployments still running are not counted",
         "a deployment to production whose result is success",
@@ -258,8 +270,10 @@ def test_at_dep_13_success_only_metrics_say_successful():
     metrics = {m["id"]: m for m in yaml.safe_load((ROOT / "registry" / "metrics.yaml").read_text(encoding="utf-8"))}
     for mid in ("no_prod_deploy", "prod_deploy_frequency"):
         assert "successful" in metrics[mid]["definition"].lower()
-        for key in ("label", "short_label"):
-            assert "success" in metrics[mid][key].lower(), (mid, key, metrics[mid][key])
+    for key in ("label", "short_label"):
+        assert "success" in metrics["prod_deploy_frequency"][key].lower(), (key, metrics["prod_deploy_frequency"][key])
+        # "Not yet in production" (user decision 2026-12-01: "No successful production deployment" read as a failure)
+        assert "not yet in production" in metrics["no_prod_deploy"][key].lower()
 
 
 # --- 1.4b "Successful deployments per week, by step" -------------------------------------------------------------

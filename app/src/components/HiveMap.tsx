@@ -38,7 +38,7 @@ interface Props {
   testId?: string;
 }
 
-const PREVIEW_W = 300;
+const PREVIEW_W = 320;
 
 /** The domain label's second line: "12 products" (the stage counts are in the legend; user decision 2026-11-24). */
 export function domainCounts(items: ProductRow[]): string {

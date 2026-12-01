@@ -8,7 +8,7 @@
    first screen, with the recent milestones beside it from 1536px.
 
    Everything else has one home elsewhere: technical readiness and reporting coverage on the Domain deep dive,
-   momentum, teams, every repository and reliability on Delivery (#/delivery), the interaction map on
+   momentum, teams, every data product and reliability on Delivery (#/delivery), the interaction map on
    Dependencies. */
 
 import { useMemo } from 'react';

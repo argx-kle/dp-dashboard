@@ -108,3 +108,27 @@ def test_at_pub_05_cli_needs_a_week_and_refuses_a_draft(tmp_path):
     _pack(tmp_path / "out" / "2026-W47" / "index.html", "2026-W47", status="draft")
     res = runner.invoke(main, ["publish", "--week", "2026-W47", "--out", str(tmp_path / "out"), "--checkout", str(tmp_path / "co")])
     assert res.exit_code == 1 and "Not published" in res.output and "dp approve" in res.output
+
+
+# --- Automatic refresh (user request 2026-11-25) ----------------------------------------------------------------------
+
+
+def test_at_pub_auto_01_fingerprint_ignores_build_time_and_signer_only():
+    from pipeline.publish import fingerprint
+
+    a = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    b = {**a, "generatedAt": "2030-01-01T00:00:00+00:00", "signOff": {"status": "approved", "approvedBy": "Someone", "approvedAt": "2030-01-01T00:00:00+00:00"}}
+    assert fingerprint(a) == fingerprint(b)
+    assert fingerprint(a) != fingerprint({**a, "asOfDate": "2030-01-01"})
+
+
+def test_at_pub_auto_02_reads_the_live_pack_and_labels_an_automatic_refresh(tmp_path, app_remote):
+    from pipeline.publish import read_live
+
+    live = read_live(tmp_path / "checkout", app_remote)
+    assert live["weekId"] == "2026-W46"
+    pack = _pack(tmp_path / "out" / "2026-W47" / "index.html", "2026-W47", by="Automatic refresh (not reviewed by a person)")
+    prep = prepare(pack, "2026-W47", tmp_path / "checkout", app_remote, branch="publish/2026-W47-auto-20261125-0900", auto=True)
+    assert prep.branch == "publish/2026-W47-auto-20261125-0900" and prep.title == "Automatic refresh 2026-W47"
+    assert "Not reviewed by a person" in prep.body
+    assert read_live(tmp_path / "checkout", app_remote)["weekId"] == "2026-W46"  # main is untouched until the pull request merges

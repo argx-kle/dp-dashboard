@@ -13,6 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from pipeline.build import run_build  # noqa: E402
+import pipeline.platform  # noqa: E402
+
+pipeline.platform.READ_NEXTDATA = True  # as in the tests (tests/conftest.py): the fixtures keep the NextData rules tested
 
 INBOX = ROOT / "tests" / "fixtures" / "inbox-golden"
 OUT = ROOT / "tests" / "fixtures" / "golden" / "2026-W41.json"

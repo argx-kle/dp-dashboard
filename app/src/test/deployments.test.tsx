@@ -54,7 +54,7 @@ describe('1.4 QA: deployment counts carry a defined label', () => {
     expect(terms).toContain('Successful deployments per week');
     expect(terms).not.toContain('Deployments per week');
     expect(terms).toContain('Successful production deployment');
-    expect(within(block).getByTestId('delivery-weeks-scope')).toHaveTextContent('This repository; Dev, Validation and Production; failed and running deployments not counted.');
+    expect(within(block).getByTestId('delivery-weeks-scope')).toHaveTextContent('This data product; Dev, Validation and Production; failed and running deployments not counted.');
   });
 });
 
@@ -80,10 +80,11 @@ describe('1.4 QA: no deployment count is called a commit, pull request or merge'
 });
 
 describe('1.4 QA: success-only counts say "successful" on the readiness strip', () => {
-  it('titles the "no production deployment" tile as a count of successful production deployments', () => {
+  it('titles the "no production deployment" tile "Not yet in production" (user decision 2026-12-01: not a failure)', () => {
     wrap(<TechnicalReadiness />, gs);
     const tile = screen.getByTestId('tile-link-no_prod_deploy-org').closest('div.flex-col')!;
-    expect(within(tile as HTMLElement).getByRole('heading', { level: 3 }).textContent).toMatch(/success/i);
+    expect(within(tile as HTMLElement).getByRole('heading', { level: 3 }).textContent).toBe('Not yet in production');
+    expect(tile.getAttribute('class')).not.toMatch(/sig-red/);
   });
   it('keeps "median" in the production deployment frequency title, as the registry label does', () => {
     wrap(<TechnicalReadiness />, gs);

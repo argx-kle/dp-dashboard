@@ -1,6 +1,7 @@
 /* #/products/:urn  Product detail: stage and flags, stage history (the governance gates) with G5 iterations, delivery,
-   the facts. While the register has no gate dates, delivery leads: how far the repository has got on the promotion
-   path and when it reached each step, twelve weeks and the latest deployments; then NextData and the classification. */
+   the facts. While the register has no gate dates, delivery leads: how far the data product has got on the promotion
+   path and when it reached each step, twelve weeks and the latest deployments; then the classification. GitHub data
+   only: NextData is not connected (user decision 2026-12-01), an old week's nextdata field is ignored. */
 
 import GateTimeline from '@/components/GateTimeline';
 import Stepper, { type StepSpec, type StepState } from '@/components/reactbits/Stepper';
@@ -14,7 +15,7 @@ import ProductLinks from '@/components/ProductLinks';
 import { OutsideNote } from '@/components/DomainFilter';
 import { ArrowLeftIcon, ArrowUpRightIcon } from '@/components/Icons';
 import { useSnapshot } from '@/lib/context';
-import { fmtDate, fmtShort, humanize } from '@/lib/format';
+import { fmtDate, fmtShort, humanize, successShare } from '@/lib/format';
 import { envLabel, failingReasons, hasGates, platformStage, promotionPath } from '@/lib/platform';
 import { href } from '@/lib/router';
 import { domainName, productByUrn } from '@/lib/select';
@@ -32,117 +33,42 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 }
 
 
-/* Jump to "On the platform" and leave its heading 16 px below the sticky header (measured now: it wraps at phone width). */
-function jumpToPlatform() {
-  const heading = document.getElementById('platform-h');
+/* Jump to a section and leave its heading 16 px below the sticky header (measured now: it wraps at phone width). */
+function jumpTo(id: string) {
+  const heading = document.getElementById(id);
   if (!heading) return;
   const header = document.querySelector('header');
   const offset = (header?.getBoundingClientRect().height ?? 0) + 16;
   window.scrollTo({ top: window.scrollY + heading.getBoundingClientRect().top - offset });
 }
 
-/* NextData deployments, and the data control framework classification linked in the repository's spec. */
-function PlatformFacts({ product: p }: { product: ProductRow }) {
+/* The data control framework classification linked in the spec of the product's GitHub repository. */
+function Classification({ product: p }: { product: ProductRow }) {
   const s = useSnapshot();
-  const nd = p.nextdata;
   const cls = p.github?.classification;
   const kinds = classKinds(s);
   return (
-    <section className="mt-6 overflow-hidden rounded-panel border border-line bg-panel" aria-labelledby="platform-h" data-testid="platform-section">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-6 pt-6 pb-4">
-        <h2 id="platform-h" className="text-heading font-semibold text-ink">
-          On the platform
-        </h2>
-        {nd?.url && (
-          <a href={nd.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-body" data-testid="nextdata-link">
-            Open in NextData <ArrowUpRightIcon width={14} height={14} />
-          </a>
-        )}
-      </div>
-      <div className="grid gap-px border-t border-line bg-line lg:grid-cols-2">
-        {(nd || cls || p.github) && (
-          <>
-            <div className="min-w-0 bg-panel p-6">
-              <h3 className="flex items-center gap-2 text-small font-medium text-ink-2">
-                Runtime <SourceLabel source="nextdata" />
-              </h3>
-              {nd ? (
-                <>
-                  <p className="mt-2 text-lead text-ink" data-testid="platform-runtime">
-                    {nd.runtime}
-                    {nd.env && <span className="text-ink-3"> · {nd.env}</span>}
-                  </p>
-                  <p className="mt-1 text-small text-ink-3">
-                    {nd.team ? `${nd.team} · ` : ''}
-                    {p.platformDomain ? `registered under ${p.platformDomain}` : 'no NextData domain on record'}
-                    {nd.names.length > 1 && ` · also deployed as ${nd.names.slice(1).join(', ')}`}
-                  </p>
-                  {nd.deployments.length > 0 ? (
-                    <div className="mt-4 overflow-x-auto">
-                      <table className="w-full border-collapse text-small" aria-label="NextData deployments">
-                        <thead>
-                          <tr className="border-b border-line text-left text-ink-3">
-                            <th scope="col" className="py-2 pr-4 font-medium">Name</th>
-                            <th scope="col" className="py-2 pr-4 font-medium">Environment</th>
-                            <th scope="col" className="py-2 pr-4 font-medium">Version</th>
-                            <th scope="col" className="py-2 pr-4 font-medium">State</th>
-                            <th scope="col" className="py-2 font-medium">
-                              <span className="sr-only">Link</span>
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="tnum">
-                          {nd.deployments.map((d, i) => (
-                            <tr key={`${d.name}-${d.env}-${d.version}-${i}`} className="border-b border-line last:border-b-0">
-                              <td className="py-2 pr-4 text-ink-2">{d.name}</td>
-                              <td className="py-2 pr-4 text-ink-2">{d.env}</td>
-                              <td className="py-2 pr-4 text-ink-2">{d.version}</td>
-                              <td className={`py-2 pr-4 ${d.state === 'Started' ? 'text-ink-2' : 'font-semibold text-ink'}`}>{d.state}</td>
-                              <td className="py-2 text-right whitespace-nowrap">
-                                {d.url && (
-                                  <a href={d.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${d.name} (${d.env} ${d.version}) in NextData`}>
-                                    Open
-                                  </a>
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  ) : (
-                    <p className="mt-4 text-body text-ink-3">No deployment in the NextData listing.</p>
-                  )}
-                </>
-              ) : (
-                <p className="mt-2 text-body text-ink-3">Not in the NextData listing.</p>
-              )}
-            </div>
-            <div className="min-w-0 bg-panel p-6" data-testid="platform-classification">
-              <h3 className="flex items-center gap-2 text-small font-medium text-ink-2">
-                Classification <SourceLabel source="github" />
-              </h3>
-              {cls && kinds.some((k) => cls[k.kind]) ? (
-                <dl className="mt-3 divide-y divide-line/60">
-                  {kinds
-                    .filter((k) => cls[k.kind])
-                    .map((k) => (
-                      <div key={k.kind} className="grid grid-cols-[minmax(0,11rem)_1fr] gap-3 py-2.5" data-kind={k.kind}>
-                        <dt className="text-small text-ink-3">{k.label}</dt>
-                        <dd className="m-0 text-body text-ink" title={classDefinition(s, k.kind, cls[k.kind])}>
-                          {classLabel(s, k.kind, cls[k.kind])} <span className="text-small text-ink-3">{cls[k.kind]}</span>
-                        </dd>
-                      </div>
-                    ))}
-                </dl>
-              ) : (
-                <p className="mt-2 text-body text-ink-3">{p.github ? 'The spec in the repository links no classification terms yet.' : 'No GitHub repository, so no spec to read.'}</p>
-              )}
-              {cls && <p className="mt-3 text-small text-ink-3">From nextdata/spec.py in {p.github?.repo}. Hover a value for its definition.</p>}
-            </div>
-          </>
-        )}
-      </div>
+    <section className="mt-6 rounded-panel border border-line bg-panel p-6" aria-labelledby="class-h" data-testid="platform-classification">
+      <h2 id="class-h" className="flex items-center gap-2 text-heading font-semibold text-ink">
+        Classification <SourceLabel source="github" />
+      </h2>
+      {cls && kinds.some((k) => cls[k.kind]) ? (
+        <dl className="mt-3 max-w-[56rem] divide-y divide-line/60">
+          {kinds
+            .filter((k) => cls[k.kind])
+            .map((k) => (
+              <div key={k.kind} className="grid grid-cols-[minmax(0,11rem)_1fr] gap-3 py-2.5" data-kind={k.kind}>
+                <dt className="text-small text-ink-3">{k.label}</dt>
+                <dd className="m-0 text-body text-ink" title={classDefinition(s, k.kind, cls[k.kind])}>
+                  {classLabel(s, k.kind, cls[k.kind])} <span className="text-small text-ink-3">{cls[k.kind]}</span>
+                </dd>
+              </div>
+            ))}
+        </dl>
+      ) : (
+        <p className="mt-2 text-body text-ink-3">The spec of this data product links no classification terms yet.</p>
+      )}
+      {cls && <p className="mt-3 text-small text-ink-3">From the spec in the GitHub repository {p.github?.repo}. Hover a value for its definition.</p>}
     </section>
   );
 }
@@ -158,7 +84,7 @@ const OUTCOME: Record<GithubDeploy['outcome'], { label: string; color: string }>
 function WeekBars({ values, weeks }: { values: number[]; weeks: string[] }) {
   const max = Math.max(1, ...values);
   return (
-    <ol className="m-0 grid list-none grid-cols-12 items-end gap-1.5 p-0" aria-label={`Deployments per week in this repository, last 12 weeks: ${values.join(', ')}`} data-testid="delivery-weeks">
+    <ol className="m-0 grid list-none grid-cols-12 items-end gap-1.5 p-0" aria-label={`Deployments per week of this data product, last 12 weeks: ${values.join(', ')}`} data-testid="delivery-weeks">
       {values.map((v, i) => (
         <li key={i} className="flex flex-col items-center gap-1">
           <span className="text-small text-ink-2 tnum">{v || ''}</span>
@@ -181,7 +107,7 @@ function DeliverySection({ product: p }: { product: ProductRow }) {
   const byEnv = new Map((repo?.envs ?? []).map((e) => [e.env, e]));
   const broken = new Map((d?.broken ?? []).filter((b) => b.repo === g.repo).map((b) => [b.env, b]));
   const stage = platformStage(s, p);
-  const failing = failingReasons(s, p).filter((r) => !r.endsWith('in NextData'));
+  const failing = failingReasons(s, p);
   const firstOk = new Map((d?.milestones ?? []).filter((m) => m.repo === g.repo).map((m) => [m.env, m.at]));
   const byStep = productStepWeeks(d, g);
   const steps: StepSpec[] = promotionPath(s).map((e, i) => {
@@ -237,18 +163,21 @@ function DeliverySection({ product: p }: { product: ProductRow }) {
           </span>
         )}
       </div>
-      <p className="mt-2 px-6 text-lead text-ink" data-testid="github-last-prod">
-        {g.lastProdDeploy ? `Last successful production deployment ${fmtDate(g.lastProdDeploy)}` : 'No successful production deployment yet'}
-      </p>
+      {/* Never in production: nothing is said (user decision 2026-12-01, "never" is noise); the stepper shows it. */}
+      {g.lastProdDeploy && (
+        <p className="mt-2 px-6 text-lead text-ink" data-testid="github-last-prod">
+          Last in production {fmtDate(g.lastProdDeploy)}
+        </p>
+      )}
       <p className="mt-1 flex flex-wrap items-center gap-x-2 px-6 text-small text-ink-3">
-        <span>{g.repo} · furthest step</span> <PlatformLabel stage={stage} />
+        <span>Furthest step</span> <PlatformLabel stage={stage} />
       </p>
       <div className="px-6 pt-6 pb-2">
         <Stepper steps={steps} ariaLabel={`Promotion path for ${p.name}`} />
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-line px-6 py-4 text-small text-ink-3 tnum" data-testid="github-delivery">
         <span>
-          Last {d?.windowDays ?? 30} days: <span className="text-ink">{g.deploys30d}</span> {g.deploys30d === 1 ? 'deployment' : 'deployments'}, <span className="text-ink">{g.prodDeploys30d}</span> successful in production
+          Last {d?.windowDays ?? 30} days: <span className="text-ink">{g.deploys30d}</span> {g.deploys30d === 1 ? 'deployment' : 'deployments'}{g.deploys30d > 0 && <> ({successShare(g.deploys30d - g.failed30d, g.deploys30d) ?? g.deploys30d - g.failed30d} succeeded)</>}, <span className="text-ink">{g.prodDeploys30d}</span> successful in production
         </span>
         {repo && <span>{repo.prodDeploys} successful production {repo.prodDeploys === 1 ? 'deployment' : 'deployments'} ever</span>}
       </div>
@@ -256,16 +185,16 @@ function DeliverySection({ product: p }: { product: ProductRow }) {
         {byStep ? (
           <div className="min-w-0 bg-panel p-6" data-split="step">
             <h3 className="text-small font-medium text-ink-2">Successful deployments per week</h3>
-            <p className="mt-1 mb-2 text-small text-ink-3" data-testid="delivery-weeks-scope">This repository; {stepWords(byStep)}; failed and running deployments not counted.</p>
+            <p className="mt-1 mb-2 text-small text-ink-3" data-testid="delivery-weeks-scope">This data product; {stepWords(byStep)}; failed and running deployments not counted.</p>
             <StepLegend data={byStep} testId="delivery-weeks" />
             <div className="mt-3">
-              <StepWeekChart data={byStep} scope="this repository" testId="delivery-weeks" height={176} />
+              <StepWeekChart data={byStep} scope="this data product" testId="delivery-weeks" height={176} />
             </div>
           </div>
         ) : (
           <div className="bg-panel p-6">
             <h3 className="text-small font-medium text-ink-2">Deployments per week</h3>
-            <p className="mt-1 text-small text-ink-3" data-testid="delivery-weeks-scope">This repository, all environments, any result.</p>
+            <p className="mt-1 text-small text-ink-3" data-testid="delivery-weeks-scope">This data product, all environments, any result.</p>
             <p className="mt-1 mb-3 text-small text-ink-3" data-testid="delivery-weeks-note">Split by step is not available for this week.</p>
             <WeekBars values={g.weekly} weeks={d?.weekly.map((w) => w.start) ?? []} />
           </div>
@@ -312,13 +241,13 @@ function DeliverySection({ product: p }: { product: ProductRow }) {
   );
 }
 
-/** One line for the facts list: runtime, product type, last production deployment. */
-function platformSummary(s: Snapshot, p: ProductRow): string {
-  const parts: string[] = [];
-  if (p.nextdata) parts.push(`${p.nextdata.runtime}${p.nextdata.env && p.nextdata.runtime === 'Started' ? ` · ${p.nextdata.env}` : ''}`);
+/** One line for the facts list: the furthest step, the product type, the last production deployment (nothing said
+    when there is none). */
+function deliverySummary(s: Snapshot, p: ProductRow): string {
+  const parts: string[] = [`furthest step ${platformStage(s, p).label}`];
   const type = p.github?.classification?.[TYPE];
   if (type) parts.push(classLabel(s, TYPE, type)!);
-  if (p.github) parts.push(p.github.lastProdDeploy ? `last successful production deployment ${fmtDate(p.github.lastProdDeploy)}` : 'no successful production deployment');
+  if (p.github?.lastProdDeploy) parts.push(`last in production ${fmtDate(p.github.lastProdDeploy)}`);
   return parts.join(', ');
 }
 
@@ -342,7 +271,7 @@ export default function ProductView({ urn }: { urn: string }) {
         {t.name}
       </a>
     ) : (
-      <span key={u} className="text-ink-3" title="Not in the register">
+      <span key={u} className="text-ink-3" title="Not a data product this week">
         {u}
       </span>
     );
@@ -351,13 +280,6 @@ export default function ProductView({ urn }: { urn: string }) {
   const gates = hasGates(s);
   const delivery = p.github ? (
     <DeliverySection product={p} />
-  ) : s.delivery && !gates ? (
-    <section className="mt-8 rounded-panel border border-line bg-panel p-6" aria-labelledby="delivery-h" data-testid="delivery-none">
-      <h2 id="delivery-h" className="flex items-center gap-2 text-heading font-semibold text-ink">
-        Delivery <SourceLabel source="github" />
-      </h2>
-      <p className="mt-2 text-body text-ink-2">No GitHub repository is matched to this product. A repository the naming rules miss can be linked in crosswalk.csv with source github.</p>
-    </section>
   ) : null;
 
   return (
@@ -379,7 +301,19 @@ export default function ProductView({ urn }: { urn: string }) {
           Owner <OwnerValue product={p} />
         </span>
       </div>
-      <p className="mt-1.5 text-small text-ink-3">{p.urn}</p>
+      {/* The GitHub repository behind the data product (one repository is one data product), not the URN. */}
+      {p.github && (
+        <p className="mt-1.5 text-small text-ink-3" data-testid="product-repo">
+          GitHub repository{' '}
+          {p.github.url ? (
+            <a href={p.github.url} target="_blank" rel="noopener noreferrer" className="text-ink-2">
+              {p.github.repo}
+            </a>
+          ) : (
+            <span className="text-ink-2">{p.github.repo}</span>
+          )}
+        </p>
+      )}
 
       {!gates && delivery}
 
@@ -461,20 +395,18 @@ export default function ProductView({ urn }: { urn: string }) {
           {/* From 2026-11-22 the week's links (spec and register) are the Dependencies section below. */}
           {!s.links && <Fact label="Consumed by">{list(p.consumedByProducts)}</Fact>}
           {!s.links && <Fact label="Built on">{list(p.inputProducts)}</Fact>}
-          <Fact label="On the platform">
-            {p.nextdata || p.github ? (
+          {p.github && (
+            <Fact label="Delivery">
               <button
                 type="button"
-                onClick={jumpToPlatform}
-                data-testid="platform-jump"
+                onClick={() => jumpTo('delivery-h')}
+                data-testid="delivery-jump"
                 className="cursor-pointer text-left text-link underline decoration-1 underline-offset-[3px] hover:text-clear"
               >
-                {platformSummary(s, p)}
+                {deliverySummary(s, p)}
               </button>
-            ) : (
-              <span className="text-ink-3">No platform data this week</span>
-            )}
-          </Fact>
+            </Fact>
+          )}
           {p.cancelledOn && <Fact label="Cancelled">{fmtDate(p.cancelledOn)}</Fact>}
         </dl>
       </section>
@@ -482,7 +414,7 @@ export default function ProductView({ urn }: { urn: string }) {
 
       <ProductLinks product={p} />
 
-      {(p.nextdata || p.github) && <PlatformFacts product={p} />}
+      {p.github && <Classification product={p} />}
 
       {p.dpoComment && (
         <section className="mt-6" aria-labelledby="comment-h">

@@ -1,6 +1,6 @@
 # Data Product Dashboard
 
-Turns a folder of weekly files (the product register, plus optional NextData, validation-tool and GitHub exports) into a signed-off executive pack: one self-contained `index.html` dashboard and a data-quality report. It follows the argenx Data Product Governance Framework gates, G1 Intake to G6 Retire. Everything runs locally from files; there is no server and no login.
+Turns a folder of weekly files (the GitHub extract, plus optional validation-tool exports; NextData is not connected since 2026-12-01 and `inbox/nextdata/` is not read) into a signed-off executive pack: one self-contained `index.html` dashboard and a data-quality report. It follows the argenx Data Product Governance Framework gates, G1 Intake to G6 Retire. Everything runs locally from files; there is no server and no login.
 
 ## 1. See it without installing anything
 
@@ -36,7 +36,7 @@ Put the week's files in a folder called `inbox/` in the repository (git ignores 
 inbox/
   register.xlsx      the product register: sheets Products, GateEvents, Targets, Capacity
                      (or the same four tables as products.csv, gate_events.csv, targets.csv, capacity.csv)
-  nextdata/          optional: NextData `dp list` output (.txt), catalog lookup (.csv), domain tree (.csv with a parent column)
+  nextdata/          not read since 2026-12-01 (GitHub only; READ_NEXTDATA in pipeline/platform.py)
   validation/        optional: repo validation tool results (.xlsx summary or .csv)
   github/            optional: written by `dp fetch-github` (repositories, deployments and their statuses)
   crosswalk.csv      optional: the program lead's decisions on which names are one product, what is counted, display names
@@ -59,12 +59,19 @@ dp publish --week 2026-W43                        # open a pull request that put
 **Publishing to the CDP app.** The dashboard is served at `tech-delivery-dashboard-prod.argenx.io` (Okta sign-in) by `argenxDataAI/cdp-apps-tech-delivery-dashboard`, which serves one file, `app/pack/index.html`, and deploys every merge to its `main`. `dp publish --week <week>` checks the week is signed off, copies `out/<week>/index.html` there on a branch `publish/<week>` (in a local copy under `.publish/`, ignored by git), pushes the branch and opens the pull request; merging it deploys. It refuses a draft, a pack of another week, and an older week than the live one. `--dry-run` prepares the commit without pushing; `--demo` publishes `demo/index.html` (made-up values) to preview the design, and needs `--force` once a signed-off week is live. It uses the same GitHub CLI login as `dp fetch-github`. In the CDP app repository, everything outside `app/` belongs to the CDP platform: leave it alone, and do not use the app builder's publish, which replaces `app/` wholesale.
 - `dp --help` and `dp <command> --help` list every option.
 
+**Automatic refresh.** `dp refresh [--publish]` is one update: the incremental extract, this week's pack as of today and, with `--publish`, a pull request on the CDP app that merges itself when the CDP checks pass. It publishes only when the data changed and the live pack is at least 30 minutes old (`--min-interval`); the pack is signed "Automatic refresh (not reviewed by a person)". `--dry-run` shows what it would do. `.github/workflows/refresh.yml` runs it every 5 minutes (the shortest GitHub allows; about 1 % of the API limit) once the variable `DP_AUTOREFRESH` is "on". To switch it on:
+
+1. Secrets of this repository: `DP_READ_TOKEN` (read access to the argenxDataAI repositories: `repo` and `read:org`), `DP_PUBLISH_TOKEN` (write access to the CDP app repository: a branch and a pull request), and optionally `DP_INPUTS_URL`.
+2. The files that are not on GitHub (crosswalk, validation) are not in git. `python scripts/bundle_inputs.py` zips them; put the zip in a private place the platform team provides and give the workflow a short-lived link as `DP_INPUTS_URL`. The first run downloads it; later runs keep it, and the previous extract, in the Actions cache. Run the workflow by hand with "reseed" after the crosswalk changes.
+3. The CDP app repository must allow auto-merge for the pull request to merge itself; if it does not, the pull request waits for a person.
+4. Set the repository variable `DP_AUTOREFRESH` to `on`. Set it to anything else to stop.
+
 **GitHub connection.** `dp fetch-github` reads every `*-dp-*` repository of the `argenxDataAI` org (set in `registry/platform.yaml`), with its deployments and the classification terms linked in its `nextdata/spec.py` (product type, data classification and the rest of the data control framework), and only ever reads: the session refuses anything but GET requests and GraphQL queries. Once:
 
 1. `gh auth login` (the command reuses `gh auth token`), or set `GITHUB_TOKEN` (or `GH_TOKEN`) to a token with the `repo` and `read:org` scopes. The token is never written to disk.
 2. `dp fetch-github --check` tests the connection: it prints your login, your org membership and the API calls left this hour.
 
-Behind the BearingPoint proxy (Netskope) nothing else is needed on Windows: Python reads the proxy's certificate from the Windows certificate store. Elsewhere, set `SSL_CERT_FILE` to a PEM bundle that contains it. A full run takes about a minute and a half and uses about 200 of the 5,000 hourly API calls; `--repos <name>` (repeatable) limits it to some repositories. How repositories are matched to products is in `docs/metric-definitions.md` ("GitHub repositories"); a repository the rules miss can be linked in `crosswalk.csv` with `source` github.
+Behind the BearingPoint proxy (Netskope) nothing else is needed on Windows: Python reads the proxy's certificate from the Windows certificate store. Elsewhere, set `SSL_CERT_FILE` to a PEM bundle that contains it. A full run takes about three minutes and uses about 800 of the 5,000 hourly API calls. The next run is incremental: it reads again only what changed (an unchanged run takes about 25 seconds and GitHub counts about 5 calls); `--full` reads everything, `--reserve <n>` stops before fewer than n calls are left, `--repos <name>` (repeatable) limits it to some repositories. How repositories are matched to products is in `docs/metric-definitions.md` ("GitHub repositories"); a repository the rules miss can be linked in `crosswalk.csv` with `source` github.
 
 **First time with platform files.** Write a first crosswalk and register from the NextData and validation exports, review them, then run the week as above:
 
@@ -74,6 +81,19 @@ python scripts/seed_register.py  --inbox inbox   # writes inbox/register.xlsx, o
 ```
 
 How names become products, what is counted and how each product gets its business domain are in `docs/metric-definitions.md` ("Platform sources"). A product's domain comes from the crosswalk's `domain` column, else `registry/product-domains.yaml` (edit it when a product moves), else the name rules in `registry/platform.yaml`, else Unknown.
+
+## Feedback form
+
+The word "here" in the banner at the top ("In development. ... Please submit your feedback here.") opens a short form in the app (a rating, what to fix first, three optional questions). The page has no server, so the answers go as one POST to a Power Automate flow that writes a row to an Excel table. Until the flow address is set in `FEEDBACK_ENDPOINT` (`app/src/components/FeedbackForm.tsx`), the word opens the Microsoft Form (`FEEDBACK_URL`, same file), so the link always works.
+
+Set up the flow once (about 5 minutes, a Power Automate licence with the HTTP trigger):
+
+1. Excel on SharePoint or OneDrive: make a workbook with a table (Insert > Table) with the columns `submitted`, `page`, `rating`, `fix`, `task`, `wrong`, `role`, `email`.
+2. Power Automate > Create > Instant cloud flow > trigger "When an HTTP request is received" (who can trigger: anyone). Add the step "Parse JSON" with Content set to the expression `json(string(triggerBody()))` (it works whether the body arrives as text or as an object) and a schema of those eight fields, all strings except `rating` (integer). Send one test post with "Test" in the flow, or from the form, before relying on it.
+3. Add "Excel Online (Business) > Add a row into a table", point it to the workbook and table, and map the eight fields.
+4. Save the flow, copy the "HTTP POST URL", paste it as `FEEDBACK_ENDPOINT`, then rebuild and publish the app.
+
+Know that: the URL sits in the page, so anyone who can open the dashboard (Okta) can post to it; a bad row is deleted in Excel, and the URL can be regenerated in the flow. The form sends only the answers, the page address and the time; the e-mail is optional and typed by the person. The browser does not read the flow's answer (the request is `no-cors` plain text, so no preflight), so a flow that fails after the connection is not seen in the app: look at the flow's run history.
 
 ## Demos
 

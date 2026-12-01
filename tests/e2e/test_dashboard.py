@@ -6,6 +6,7 @@ Where Playwright's Chromium download is blocked, PLAYWRIGHT_CHANNEL=msedge runs 
 
 from __future__ import annotations
 
+import re
 import json
 import os
 import time
@@ -153,7 +154,7 @@ def test_at_e2e_05_sign_off_state_lives_in_the_footer(page, pack, browser):
     pg.goto((pack / "out" / WEEK / "index.html").as_uri())
     pg.wait_for_selector("[data-testid=exec-view]")
     assert pg.query_selector("[data-testid=signed-off-chip]") is None
-    assert "Signed off by Program lead" in pg.inner_text("footer")
+    assert "Signed off" not in pg.inner_text("footer")  # 2026-11-25: no sign-off line, the sign-off stays in the snapshot
     ctx.close()
 
 
@@ -359,7 +360,7 @@ def test_at_e2e_17_coverage_figures_open_the_products_missing_them(ppage):
     ppage.goto(ppage.url.split("#")[0] + "#/products")
     ppage.wait_for_selector("[data-testid=reporting-strip]")
     ids = [el.get_attribute("data-testid") for el in ppage.query_selector_all("[data-testid=reporting-strip] a[data-testid^=coverage-]")]
-    assert "coverage-reviewed" in ids and "coverage-nextdata" in ids
+    assert "coverage-reviewed" in ids and "coverage-nextdata" not in ids  # GitHub only since 2026-12-01
     for tid in ids:
         expected = _count(ppage, f"[data-testid={tid}]")
         ppage.click(f"[data-testid={tid}]")
@@ -379,17 +380,18 @@ def test_at_e2e_18_no_spec_score_and_no_failure_tile(ppage):
     assert stamp.startswith("Week of 5 Oct 2026") and "Week 41" not in stamp  # weeks by their date, not their number
 
 
-def test_at_e2e_19_product_page_shows_the_platform(ppage):
+def test_at_e2e_19_product_page_shows_github_only(ppage):
+    """GitHub only (user decision 2026-12-01): no NextData block, link, runtime state or filter, even when the snapshot
+    of an older week still carries the field (this pack is built from the NextData fixture, with no GitHub extract)."""
     ppage.goto(ppage.url.split("#")[0] + "#/products/nxd:dp-ops-crmsys")
-    section = ppage.wait_for_selector("[data-testid=platform-section]")
-    text = section.inner_text()
-    assert "Started" in text and "crmsys" in text and "73%" not in text and "Classification" in text
-    # The NextData link of the best running deployment, and one per deployment.
-    assert ppage.get_attribute("[data-testid=nextdata-link]", "href") == "https://nxd.example.dev/dp/dp-ops-crmsys-dev"
-    assert len(section.query_selector_all("a[aria-label^='Open ']")) == 3
-    ppage.goto(ppage.url.split("#")[0] + "#/products?runtime=Failed")
+    main = ppage.wait_for_selector("main")
+    ppage.wait_for_selector("h1")
+    text = main.inner_text()
+    assert "NextData" not in text and "Started" not in text and "nxd:" not in text
+    assert ppage.query_selector("[data-testid=nextdata-link]") is None
+    ppage.goto(ppage.url.split("#")[0] + "#/products?runtime=Failed")  # an old link: the filter is gone, every product shows
     ppage.wait_for_selector("[data-testid=products-view]")
-    assert _count(ppage, "[data-testid=products-count]") == 1
+    assert "NextData" not in ppage.inner_text("[data-testid=products-view]")
 
 
 def test_at_e2e_20_register_only_pack_has_no_platform_panels(page):
@@ -416,11 +418,11 @@ def test_at_e2e_38_repository_filters_by_type_and_classification(gpage):
     gpage.goto(gpage.url.split("#")[0] + "#/delivery")
     gpage.wait_for_selector("[data-testid=del-repo-table]")
     headers = gpage.locator("[data-testid=del-repo-table] thead th").all_inner_texts()
-    assert [h.rstrip(" ↑↓") for h in headers] == ["Repository", "Team", "Status", "Type", "Classification", "Last successful production deployment", "Failed, 30 days"]
+    assert [h.rstrip(" ↑↓") for h in headers] == ["Data product", "Team", "Status", "Type", "Classification", "Last in production", "Deployments, 30 days"]
     gpage.click("[data-testid=del-conf-C3]")
     gpage.wait_for_function("document.querySelector('[data-testid=del-repo-table]').dataset.count === '1'")
     assert "conf=C3" in gpage.url
-    gpage.click("[data-testid=del-repo-table] >> text=Product page")
+    gpage.click("[data-testid=del-repo-table] tbody a[href^='#/product']")  # the product name opens its page
     cls = gpage.wait_for_selector("[data-testid=platform-classification]").inner_text()
     assert "Confidential" in cls and "Source-aligned" in cls
 
@@ -428,7 +430,7 @@ def test_at_e2e_38_repository_filters_by_type_and_classification(gpage):
 def test_at_e2e_22_quarter_selector_shows_a_closed_quarter(page):
     stamp = page.query_selector("header [data-testid=last-updated]")
     assert "Updated" in stamp.inner_text() and "ink-3" in stamp.get_attribute("class"), "a quiet line in the header"
-    assert "Last updated" in page.inner_text("footer")
+    assert re.search(r"(GitHub data read|Last updated) \d", page.inner_text("footer"))  # the data's time, not the build's (2026-12-01)
     assert page.query_selector("[data-testid=cluster-map] [data-health]") is None, "health belongs to the quarter panel, not the map"
     assert page.get_attribute("[data-testid=exec-view]", "data-quarter") == "2026-Q4"
     page.click("[data-testid=quarter-2026-Q3]")
@@ -522,7 +524,7 @@ def test_at_e2e_25_github_figures_match_their_lists(gpage):
         gpage.wait_for_selector("[data-testid=delivery-view]")
     gpage.goto(gpage.url.split("#")[0] + "#/products/nxd:dp-ops-crmsys")
     block = gpage.wait_for_selector("[data-testid=platform-github]")
-    assert "Last successful production deployment" in block.inner_text()
+    assert "Last in production" in block.inner_text()
     assert block.query_selector("[data-testid=github-deployments-link]").get_attribute("href").endswith("/edp-ops-dp-crmsys/deployments")
 
 
@@ -549,9 +551,11 @@ def test_at_e2e_27_delivery_tab_only_with_an_extract(page, gpage):
     # Reliability is folded away at the end of the page, and opens on a click.
     order = gpage.evaluate("[...document.querySelectorAll('[data-testid=delivery-view] > *')].map(e => e.dataset.testid)")
     assert order[-1] == "delivery-health" and order[:3] == ["delivery-summary", "readiness-strip", "del-momentum"], order
-    assert not gpage.is_visible("[data-testid=del-prod-attempts]")
+    assert not gpage.is_visible("[data-testid=del-success-rate]")
     gpage.click("[data-testid=delivery-health] summary")
-    assert "1 failed, 3 succeeded" in gpage.inner_text("[data-testid=del-prod-attempts]")
+    # success per environment, Production first; under 10 deployments a count, not a share; never red (2026-12-01)
+    assert gpage.inner_text("[data-testid=del-success-rate] tr").split() == ["Production", "3", "of", "4"]
+    assert gpage.locator("[data-testid=del-success-rate] .text-sig-red").count() == 0
 
 
 def test_at_e2e_28_funnel_and_team_filter_the_repositories(gpage):
@@ -576,7 +580,7 @@ def test_at_e2e_29_delivery_on_the_overview_and_product_page(gpage):
     assert gpage.locator("[data-testid=delivery-summary]").count() == 0
     gpage.goto(gpage.url.split("#")[0] + "#/products/nxd:dp-ops-crmsys")
     facts = gpage.wait_for_selector("[data-testid=github-delivery]").inner_text()
-    assert "3 successful production deployments ever" in facts and "failed" not in facts
+    assert "3 successful production deployments ever" in facts and "4 deployments (3 succeeded)" in facts and "%" not in facts  # under 10: a count, not a share (2026-12-01)
 
 
 def test_at_e2e_30_delivery_fits_a_phone(browser, github_pack):
@@ -632,7 +636,7 @@ def test_at_e2e_31_overview_is_built_from_the_platform(npage):
     # The list shows what fits, newest first; the count names all of them.
     shown = [a.inner_text() for a in npage.query_selector_all("[data-testid=milestone-item]")]
     assert shown and shown == ["edp-ops-dp-orphan_feed", "HCP master", "CRM system", "Legacy cube"][: len(shown)]
-    assert npage.inner_text("[data-testid=milestones-count]") == "4 steps"
+    assert npage.inner_text("[data-testid=milestones-count]") == "4 milestones"
     assert npage.locator("[data-testid=reporting-strip] >> text=Gate dates").count() == 0
 
 
@@ -719,12 +723,13 @@ def test_at_e2e_39_dev_banner_on_every_route(request, browser, mode, route, view
     banner = pg.locator("[data-testid=dev-banner]")
     assert banner.count() == 1
     assert banner.is_visible()
-    assert banner.inner_text().strip() == BANNER_TEXT
+    assert banner.inner_text().strip() == BANNER_TEXT + " Please submit your feedback here."
+    assert banner.locator("[data-testid=feedback-link]").inner_text() == "here"
     box = banner.bounding_box()
     header = pg.locator("header").bounding_box()
     assert abs(box["y"]) <= 0.5, f"banner not at the top: {box}"
     assert box["y"] + box["height"] <= header["y"] + 0.5, "banner sits above the header"
-    assert box["height"] <= 40, f"banner wraps to more than one line: {box['height']} px"
+    assert box["height"] <= (40 if width >= 1000 else 90), f"banner is too tall: {box['height']} px"
     assert pg.evaluate("document.documentElement.scrollWidth") <= width, route
     ctx.close()
 
@@ -734,10 +739,10 @@ def test_at_e2e_40_platform_jump_clears_the_sticky_header(browser, github_pack, 
     ctx = browser.new_context(viewport={"width": width, "height": 844}, reduced_motion="reduce")
     pg = ctx.new_page()
     pg.goto((github_pack / "out" / WEEK / "index.html").as_uri() + "#/products/nxd:dp-ops-crmsys")
-    pg.click("[data-testid=platform-jump]")
+    pg.click("[data-testid=delivery-jump]")  # "On the platform" became "Delivery" (2026-12-01)
     pg.wait_for_timeout(200)
     assert pg.evaluate("window.scrollY") > 0
-    top = pg.eval_on_selector("#platform-h", "e => e.getBoundingClientRect().top")
+    top = pg.eval_on_selector("#delivery-h", "e => e.getBoundingClientRect().top")
     bottom = pg.eval_on_selector("header", "e => e.getBoundingClientRect().bottom")
     assert top >= bottom, f"heading at {top} px hides under the header ending at {bottom} px"
     ctx.close()
@@ -752,7 +757,7 @@ def test_at_e2e_41_dev_banner_on_the_no_data_screen(browser):
     assert pg.inner_text("main h1") == "This dashboard has no data"
     banner = pg.locator("[data-testid=dev-banner]")
     assert banner.count() == 1 and banner.is_visible()
-    assert banner.inner_text().strip() == BANNER_TEXT
+    assert banner.inner_text().strip() == BANNER_TEXT + " Please submit your feedback here."
     assert banner.bounding_box()["y"] <= 0.5
     ctx.close()
 
@@ -795,7 +800,7 @@ def test_at_e2e_43_dev_banner_wraps_without_overflow(browser, nogates_pack, widt
         "[data-testid=dev-banner]",
         "e => ({sw: e.scrollWidth, cw: e.clientWidth, sh: e.scrollHeight, ch: e.clientHeight, text: e.innerText.trim()})",
     )
-    assert m["text"] == BANNER_TEXT
+    assert m["text"] == BANNER_TEXT + " Please submit your feedback here."
     assert m["sw"] <= m["cw"] and m["sh"] <= m["ch"], f"banner text clipped or overflowing: {m}"
     ctx.close()
 
@@ -1552,7 +1557,7 @@ def test_at_e2e_66_successful_deployments_per_week_by_step(request, browser, mod
     ctx, pg, errors = _open(browser, pack_dir, "#/delivery")
     assert pg.inner_text("#del-weekly-h").strip() == "Successful deployments per week"
     scope = pg.inner_text("[data-testid=del-weekly-scope]")
-    assert scope.startswith("All counted repositories; Dev, Validation") and scope.endswith("failed and running deployments not counted.")
+    assert scope.startswith("All data products; Dev, Validation") and scope.endswith("failed and running deployments not counted.")
     has_other = any(w["succeededOther"] for w in d["weekly"])
     legend = pg.locator("[data-testid=del-weekly-legend] li").all_inner_texts()
     assert legend == ["Dev", "Validation", "Production", *(["Other environments"] if has_other else [])]
@@ -1741,7 +1746,7 @@ def test_at_e2e_71_three_health_columns_and_ahead_as_a_detail(browser, showcase_
 # --- 1.3 Owners: one owner per product with its status; emails only in owner fields; no owner filter or sort -------
 
 OWNER_DECLARED_EMAIL = "urn:dp:com:kol-network-graph"  # made up: kol.owner@example.test, from the repository
-OWNER_DEFAULT = "urn:dp:com:speaker-programs"  # made up: head.hcp@example.test, the onboarding default
+OWNER_DEFAULT = "urn:dp:com:speaker-programs"  # made up: head.hcp@example.test, a team head the repository names (an owner like any other since 2026-12-01)
 OWNER_MISSING = "urn:dp:tq:maintenance-work-orders"
 
 _PEOPLE_DOM = """() => {
@@ -1802,7 +1807,6 @@ def test_at_e2e_72_privacy_emails_only_in_owner_fields_and_no_logins(browser, sh
             rest = rest.replace(o, "")
         assert "@" not in rest and "argx-" not in rest.lower(), (route, re.findall(r".{30}(?:@|argx-).{30}", rest, re.I)[:3])
         if route == "#/products":
-            assert "head.hcp@example.test" not in dom, "the list shows the status word for a default owner, not its email"
             assert "dpo=" not in dom
     assert errors == [], errors
     ctx.close()
@@ -1817,7 +1821,7 @@ def test_at_e2e_73_owner_fact_and_an_owner_column_that_cannot_be_sorted(browser,
     pg.on("pageerror", lambda e: errors.append(str(e)))
     for urn, text in [
         (OWNER_DECLARED_EMAIL, "Owner kol.owner@example.test · from the repository"),
-        (OWNER_DEFAULT, "Owner Default owner (domain head) · head.hcp@example.test"),
+        (OWNER_DEFAULT, "Owner head.hcp@example.test"),  # no "default" label (2026-12-01); the showcase predates it, so no source
         (OWNER_MISSING, "Owner No owner recorded"),
     ]:
         pg.goto(path.as_uri() + f"#/products/{urn}")

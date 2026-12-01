@@ -90,56 +90,159 @@ def approve(week: str, approved_by: str, inbox: Path, out: Path, state: Path, te
     click.echo(f"Approved {week} by {approved_by}. Snapshot stored at {saved}.")
 
 
+def _fetch(inbox: Path, repos: tuple[str, ...], workers: int, full: bool, reserve: int, max_wait: int | None, check_only: bool = False, quiet: bool = False):
+    """The GitHub extract into <inbox>/github/. Incremental when a previous extract is there (item: auto update).
+    Returns the FetchResult (None for --check); raises FetchError."""
+    from pipeline.github_fetch import GitHub, github_token, read_sync, read_tables, write_sync, write_tables
+    from pipeline.registry import load_platform_config
+
+    def say(text: str, nl: bool = True) -> None:
+        if not quiet:
+            click.echo(text, nl=nl)
+
+    cfg = load_platform_config()
+    folder = inbox / "github"
+    token, source = github_token()
+    gh = GitHub(token, cfg.github_org)
+    conn = gh.check_connection()
+    say(
+        f"Connected as {conn['login']} (token from {source}); {cfg.github_org} membership: {conn['state']}/{conn['role']}; "
+        f"REST rate limit {conn['remaining']}/{conn['limit']}"
+    )
+    if conn["state"] != "active":
+        say(f"  warning: not an active member of {cfg.github_org}; private repositories will be missing")
+    if check_only:
+        return None
+    prev = None if full or repos else read_tables(folder)
+    prev_sync = read_sync(folder) if prev is not None else None
+    say("Reading repositories and deployments" + (" (incremental)" if prev is not None and prev_sync else " (full)"), nl=False)
+    result = gh.fetch(
+        cfg.github_repo_pattern, only=list(repos) or None, workers=workers, login=conn["login"], progress=lambda: say(".", nl=False),
+        access_repo=cfg.github_access_repo, access_folder=cfg.github_access_folder, request_folder=cfg.github_request_folder,
+        domain_owners=cfg.github_domain_owners, prev=prev, prev_sync=prev_sync, reserve=reserve, max_wait=max_wait,
+    )
+    write_tables(result.tables, folder)
+    if repos:
+        (folder / ".sync.json").unlink(missing_ok=True)  # a partial extract is no base for the next incremental run
+    else:
+        write_sync(result.sync, folder)
+    return result
+
+
+def _stats_line(result) -> str:
+    st = result.stats
+    return (
+        f"{st['mode']}: {st['repos']} repositories, {st['read_again']} read again, {st['calls']} API calls "
+        f"({st['not_modified']} answered 'not modified'), {st['deployments_checked']} deployments checked; REST rate limit left {result.rate_remaining}"
+    )
+
+
 @main.command("fetch-github")
 @click.option("--inbox", type=click.Path(path_type=Path), default=Path("inbox"), show_default=True)
 @click.option("--check", "check_only", is_flag=True, help="Only test the connection")
 @click.option("--repos", multiple=True, help="Limit to this repository (repeat the option for more)")
 @click.option("--workers", type=int, default=4, show_default=True)
-def fetch_github(inbox: Path, check_only: bool, repos: tuple[str, ...], workers: int) -> None:
+@click.option("--full", is_flag=True, help="Read everything again (default: only what changed since the last extract)")
+@click.option("--reserve", type=int, default=0, show_default=True, help="Stop, keeping the last extract, when fewer API calls than this are left in the hour (0: never stop)")
+def fetch_github(inbox: Path, check_only: bool, repos: tuple[str, ...], workers: int, full: bool, reserve: int) -> None:
     """Read the data product repositories from GitHub into <inbox>/github/ (read-only)."""
-    from pipeline.github_fetch import FetchError, GitHub, github_token, write_tables
-    from pipeline.registry import load_platform_config
+    from pipeline.github_fetch import FetchError
 
-    cfg = load_platform_config()
     try:
-        token, source = github_token()
-        gh = GitHub(token, cfg.github_org)
-        conn = gh.check_connection()
-        click.echo(
-            f"Connected as {conn['login']} (token from {source}); {cfg.github_org} membership: {conn['state']}/{conn['role']}; "
-            f"REST rate limit {conn['remaining']}/{conn['limit']}"
-        )
-        if conn["state"] != "active":
-            click.echo(f"  warning: not an active member of {cfg.github_org}; private repositories will be missing")
-        if check_only:
-            return
-        click.echo("Reading repositories and deployments", nl=False)
-        result = gh.fetch(
-            cfg.github_repo_pattern, only=list(repos) or None, workers=workers, login=conn["login"], progress=lambda: click.echo(".", nl=False),
-            access_repo=cfg.github_access_repo, access_folder=cfg.github_access_folder, request_folder=cfg.github_request_folder,
-            domain_owners=cfg.github_domain_owners,
-        )
+        result = _fetch(inbox, repos, workers, full, reserve, None, check_only)
     except FetchError as exc:
         click.echo(f"\nNot fetched: {exc}")
         sys.exit(1)
+    if result is None:
+        return
     folder = inbox / "github"
-    write_tables(result.tables, folder)
-    click.echo(f"\nDone in {result.seconds:.0f}s -> {folder} (REST rate limit left {result.rate_remaining})")
+    click.echo(f"\nDone in {result.seconds:.0f}s -> {folder}")
+    click.echo(f"  {_stats_line(result)}")
     for t in ("repositories", "deployments", "deployment_statuses", "specs", "inputs", "spec_issues", "access", "owners"):
         click.echo(f"  {t:<22}{len(result.tables[t]):>6} rows")
     if result.issues:
         click.echo(f"{len(result.issues)} requests were unavailable; see {folder / 'issues.csv'} (affected values are blank)")
 
 
+AUTO_SIGNER = "Automatic refresh (not reviewed by a person)"
+
+
+@main.command()
+@click.option("--inbox", type=click.Path(path_type=Path), default=Path("inbox"), show_default=True)
+@click.option("--out", type=click.Path(path_type=Path), default=Path("out"), show_default=True)
+@click.option("--state", type=click.Path(path_type=Path), default=Path("state"), show_default=True)
+@click.option("--template", type=click.Path(path_type=Path), default=TEMPLATE_PATH)
+@click.option("--publish", is_flag=True, help="Put the new pack live: open a pull request on the CDP app and ask GitHub to merge it when its checks pass")
+@click.option("--min-interval", type=int, default=30, show_default=True, help="Minutes the live pack stays before the next automatic one (a deployment takes about 7)")
+@click.option("--reserve", type=int, default=500, show_default=True, help="Stop, keeping the last extract, when fewer API calls than this are left in the hour")
+@click.option("--force", is_flag=True, help="Publish even when the data did not change")
+@click.option("--dry-run", is_flag=True, help="With --publish: prepare the commit in the local copy and say what would happen; push nothing")
+@click.option("--app-repo", default=None, help="The CDP app repository (default: argenxDataAI/cdp-apps-tech-delivery-dashboard)")
+@click.option("--checkout", type=click.Path(path_type=Path), default=Path(".publish") / "cdp-app", show_default=True)
+def refresh(inbox: Path, out: Path, state: Path, template: Path, publish: bool, min_interval: int, reserve: int, force: bool, dry_run: bool, app_repo: str | None, checkout: Path) -> None:
+    """One automatic update: read what changed on GitHub, build this week's pack and, with --publish, put it live.
+
+    Meant to run on a timer (.github/workflows/refresh.yml). Safe to run often: an unchanged GitHub reads almost free,
+    nothing is published when the data is the same, and a run that would use up the hourly API budget stops first."""
+    from datetime import datetime, timezone
+
+    from pipeline.github_fetch import FetchError
+    from pipeline.publish import APP_REPO, PublishError, enable_auto_merge, fingerprint, prepare, push_and_open_pr, read_live
+
+    today = datetime.now(timezone.utc).date()
+    week = week_of(today)
+    try:
+        result = _fetch(inbox, (), 4, False, reserve, 120, quiet=True)
+    except FetchError as exc:
+        click.echo(f"Not refreshed: {exc}")
+        sys.exit(1)
+    click.echo(f"dp refresh · fetch {_stats_line(result)}")
+    built = run_build(inbox, week, out, state, today, template_path=template)
+    if not built.built:
+        click.echo(f"Not refreshed: the pack was not built ({len(built.check.blockers)} blocker(s)); see {built.out_dir / 'dq-report.html'}")
+        sys.exit(1)
+    click.echo(f"  built {week} as of {today}: {len(built.check.warnings)} data-quality warning(s)")
+    if not publish:
+        click.echo("  not published (run with --publish to put it live)")
+        return
+    repo = app_repo or APP_REPO
+    remote = f"https://github.com/{repo}.git"
+    try:
+        live = read_live(checkout, remote)
+        if live is not None and not force and fingerprint(live) == fingerprint(built.snapshot):
+            click.echo("  the live pack already has this data; nothing to publish")
+            return
+        age = (datetime.now(timezone.utc) - datetime.fromisoformat(live["generatedAt"])).total_seconds() / 60 if live and live.get("generatedAt") else None
+        if age is not None and age < min_interval and not force:
+            click.echo(f"  the live pack is {age:.0f} minutes old (minimum {min_interval}); a later run publishes this data")
+            return
+        if dry_run:
+            click.echo(f"  dry run: would approve {week} as '{AUTO_SIGNER}', open a pull request on {repo} and set auto-merge; nothing pushed")
+            return
+        run_approve(week, AUTO_SIGNER, out, state, inbox, template_path=template)
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M")
+        prep = prepare(out / week / "index.html", week, checkout, remote, branch=f"publish/{week}-auto-{stamp}", auto=True, force=force)
+        if not prep.changed:
+            click.echo("  the live pack is the same file; nothing to publish")
+            return
+        url = push_and_open_pr(prep, repo)
+    except (PublishError, RuntimeError, FileNotFoundError) as exc:
+        click.echo(f"Not published: {exc}")
+        sys.exit(1)
+    click.echo(f"  pull request: {url}")
+    why = enable_auto_merge(url, repo)
+    click.echo("  auto-merge is on: it deploys when the CDP app's checks pass" if why is None else f"  auto-merge not set ({why}); the pull request waits for a person")
+
 @main.command()
 @click.option("--week", default=None, help="The signed-off week to publish, e.g. 2026-W48")
 @click.option("--demo", is_flag=True, help="Publish demo/index.html (the made-up showcase) instead, to preview the design")
 @click.option("--dry-run", is_flag=True, help="Prepare the commit in the local copy only; push nothing")
 @click.option("--force", is_flag=True, help="Replace a newer signed-off week (or a signed-off week with the demo)")
+@click.option("--branch", default=None, help="Branch name for the pull request (default publish/<week>); use a new one when that week was already merged")
 @click.option("--out", type=click.Path(path_type=Path), default=Path("out"), show_default=True)
 @click.option("--app-repo", default=None, help="The CDP app repository (default: argenxDataAI/cdp-apps-tech-delivery-dashboard)")
 @click.option("--checkout", type=click.Path(path_type=Path), default=Path(".publish") / "cdp-app", show_default=True, help="Local copy of the CDP app")
-def publish(week: str | None, demo: bool, dry_run: bool, force: bool, out: Path, app_repo: str | None, checkout: Path) -> None:
+def publish(week: str | None, demo: bool, dry_run: bool, force: bool, branch: str | None, out: Path, app_repo: str | None, checkout: Path) -> None:
     """Open a pull request that puts a signed-off week live on the CDP app."""
     from pipeline.publish import APP_REPO, PublishError, prepare, push_and_open_pr
 
@@ -150,7 +253,7 @@ def publish(week: str | None, demo: bool, dry_run: bool, force: bool, out: Path,
     repo = app_repo or APP_REPO
     pack = Path("demo") / "index.html" if demo else out / week / "index.html"
     try:
-        prep = prepare(pack, week, checkout, f"https://github.com/{repo}.git", demo=demo, force=force)
+        prep = prepare(pack, week, checkout, f"https://github.com/{repo}.git", demo=demo, force=force, branch=branch)
         click.echo(f"dp publish · {pack} -> {repo} · live now: {prep.live_week or 'nothing'}")
         if not prep.changed:
             click.echo(f"{prep.week} is already the live pack; nothing to publish.")

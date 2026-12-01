@@ -134,27 +134,26 @@ def test_qa_own_05_no_source_is_missing(tmp_path, regs):
     assert rx["ownerStatus"] == "missing" and "dpo" not in rx and "dpoSource" not in rx
 
 
-# --- TR-2 Default: an owner equal to ANY team head is the default; a login or non-email is missing --------------------
+# --- TR-2 A team head is an owner like any other (user decision 2026-12-01); a login or non-email is missing ----------
 
 
-def test_qa_own_06_catalog_owner_equal_to_a_team_head_is_default(tmp_path, regs):
-    """head.claims@example.test is a team head in domain-owners.yaml, but no repository is left at it. Owned by NextData,
-    it is still the onboarding default (rule: an owner equal to ANY team head is default)."""
+def test_qa_own_06_catalog_owner_equal_to_a_team_head_is_declared(tmp_path, regs):
+    """head.claims@example.test is a team head in domain-owners.yaml. Named as owner, it is the owner: declared."""
     inbox = _inbox(tmp_path, OWNER_BLANK)
     _set_catalog_owner(inbox, "dp-claims-rx-claims", "head.claims@example.test")
     res = _build(inbox, tmp_path, regs)
     rx = _products(res.snapshot)[URN["rx"]]
-    assert rx["ownerStatus"] == "default", f"a team head's email shows as {rx['ownerStatus']} ({rx.get('dpoSource')})"
+    assert (rx["ownerStatus"], rx["dpoSource"]) == ("declared", "nextdata")
 
 
-def test_qa_own_07_catalog_owner_equal_to_a_head_seen_in_the_extract_is_default(tmp_path, regs):
+def test_qa_own_07_catalog_owner_equal_to_a_head_seen_in_the_extract_is_declared(tmp_path, regs):
     inbox = _inbox(tmp_path, OWNER_BLANK)
-    _set_catalog_owner(inbox, "dp-claims-rx-claims", "HEAD.HCP@EXAMPLE.TEST")  # journey's repository is left at it
+    _set_catalog_owner(inbox, "dp-claims-rx-claims", "HEAD.HCP@EXAMPLE.TEST")  # journey's repository names it too
     res = _build(inbox, tmp_path, regs)
     rx = _products(res.snapshot)[URN["rx"]]
-    assert (rx["ownerStatus"], rx["dpoSource"]) == ("default", "default")
+    assert (rx["ownerStatus"], rx["dpoSource"]) == ("declared", "nextdata")
     cov = next(r for r in res.snapshot["reporting"] if r["kind"] == "dpo" and r["scope"] == "org")
-    assert URN["rx"] in cov["missing"]
+    assert URN["rx"] not in cov["missing"]
 
 
 @pytest.mark.parametrize(
@@ -213,7 +212,7 @@ def test_qa_own_12_owner_names_by_repository_and_case(tmp_path, regs):
     res = _build(inbox, tmp_path, regs)
     p = _products(res.snapshot)
     assert (p[URN["rx"]]["dpo"], p[URN["rx"]]["ownerStatus"]) == ("Made-Up Rx Lead", "declared")
-    assert (p[URN["journey"]]["dpo"], p[URN["journey"]]["ownerStatus"]) == ("Made-Up Patient Head", "default")
+    assert (p[URN["journey"]]["dpo"], p[URN["journey"]]["ownerStatus"]) == ("Made-Up Patient Head", "declared")
     assert "dpo.rx@example.test" not in res.check.owner_emails  # shown by name: not on the allowlist
     assert not [i for i in res.check.issues if i.rule == "OWNER_NAME_STALE"]
 
@@ -285,7 +284,7 @@ def test_qa_own_17_owner_named_counts_declared_only(tmp_path, regs):
     p = _products(res.snapshot)
     assert {u: p[u]["ownerStatus"] for u in p} == {
         URN["crmsys"]: "declared", URN["hcp_master"]: "declared", URN["rx"]: "declared",
-        URN["journey"]: "default", URN["cube"]: "default", URN["hub"]: "not_confirmed",
+        URN["journey"]: "declared", URN["cube"]: "declared", URN["hub"]: "not_confirmed",
     }
     org = next(r for r in res.snapshot["reporting"] if r["kind"] == "dpo" and r["scope"] == "org")
     assert set(org["missing"]) == {u for u in p if p[u]["ownerStatus"] != "declared"}

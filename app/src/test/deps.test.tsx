@@ -205,7 +205,7 @@ describe('the Dependencies view', () => {
     expect(table).toHaveAttribute('data-count', String(g.edges.length));
     expect(within(table).getAllByTestId('dep-row')).toHaveLength(g.edges.length);
     expect(within(table).getAllByTestId('dep-row')[0]).toHaveAttribute('data-cross', 'yes'); // cross-domain first
-    expect(screen.getByTestId('dep-hidden')).toHaveTextContent('1 link of repositories that are not counted');
+    expect(screen.getByTestId('dep-hidden')).toHaveTextContent('1 link of repositories that are not data products');
   });
 
   it('lights a node, its neighbours and its links on hover and on keyboard focus', () => {
@@ -355,7 +355,7 @@ describe('QA fixes (2026-11-23)', () => {
     const onlyTest = { ...gs, links: (gs.links ?? []).filter((l) => l.to === 'edp-hcp-dp-survey_test') } as Snapshot;
     expect(onlyTest.links!.length).toBeGreaterThan(0);
     wrap(<DependenciesView params={new URLSearchParams()} />, onlyTest);
-    expect(screen.getByTestId('dep-empty')).toHaveTextContent(`${onlyTest.links!.length === 1 ? '1 link' : `${onlyTest.links!.length} links`} of repositories that are not counted`);
+    expect(screen.getByTestId('dep-empty')).toHaveTextContent(`${onlyTest.links!.length === 1 ? '1 link' : `${onlyTest.links!.length} links`} of repositories that are not data products`);
   });
 });
 

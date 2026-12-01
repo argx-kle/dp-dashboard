@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { successShare } from '@/lib/format';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { SnapshotContext } from '@/lib/context';
 import { FocusProvider } from '@/lib/focus';
@@ -21,11 +22,12 @@ import StatStrip, { TechnicalReadiness } from '@/components/StatStrip';
 import ProductView from '@/views/ProductView';
 import ExecView from '@/views/ExecView';
 import DefinitionsView from '@/views/DefinitionsView';
+import DependenciesView from '@/views/DependenciesView';
 import DeliveryView, { DeliveryHealth, DeliverySummary } from '@/views/DeliveryView';
 import { filterProducts } from '@/lib/select';
 import Header from '@/components/Header';
 import { Shell } from '@/App';
-import { DEV_BANNER_TEXT } from '@/components/DevBanner';
+import { DEV_BANNER_TEXT, FEEDBACK_TEXT, FEEDBACK_URL } from '@/components/DevBanner';
 import { PlatformMark } from '@/components/StageMark';
 import { failingProducts, hasGates, platformStage, platformStages } from '@/lib/platform';
 import type { Snapshot } from '@/types/snapshot';
@@ -270,7 +272,9 @@ describe('Data coverage', () => {
     wrapP(<ReportingStrip />);
     expect(screen.getByTestId('coverage-reviewed')).toHaveTextContent('4');
     expect(screen.getByTestId('coverage-reviewed')).toHaveAttribute('data-count', '2');
-    expect(screen.getByTestId('coverage-nextdata')).toHaveAttribute('href', '#/products?missing=nextdata');
+    // NextData is not connected (user decision 2026-12-01): an old week's NextData coverage is not shown.
+    expect(screen.queryByTestId('coverage-nextdata')).toBeNull();
+    expect(screen.getByTestId('reporting-strip')).not.toHaveTextContent(/NextData/);
     cleanup();
     const { container } = wrap(<ReportingStrip />);
     expect(container).toBeEmptyDOMElement(); // golden inbox: every input at 80% or more
@@ -288,19 +292,28 @@ describe('Technical readiness', () => {
   });
 });
 
-describe('ProductView platform facts', () => {
-  it('lists the NextData deployments, and no spec score', () => {
-    wrapP(<ProductView urn="nxd:dp-ops-crmsys" />);
-    const section = screen.getByTestId('platform-section');
-    expect(within(section).getByTestId('platform-runtime')).toHaveTextContent('Started · dev');
-    expect(within(section).getByText(/also deployed as crmsys/)).toBeInTheDocument();
-    expect(within(section).getAllByRole('row')).toHaveLength(4); // header + 3 deployments
-    expect(screen.queryByTestId('platform-spec-score')).toBeNull();
-    expect(within(section).getByTestId('platform-classification')).toHaveTextContent('No GitHub repository, so no spec to read.');
+describe('ProductView: GitHub data only (NextData not connected, user decision 2026-12-01)', () => {
+  it('ignores an old week\'s NextData field: no runtime, no NextData link or deployments, no URN under the title', () => {
+    const p = ps.products.find((x) => x.urn === 'nxd:dp-ops-crmsys')!;
+    expect(p.nextdata).toBeTruthy(); // the fixture still carries it
+    const { container } = wrapP(<ProductView urn="nxd:dp-ops-crmsys" />);
+    expect(container.textContent).not.toMatch(/NextData|Runtime|On the platform/);
+    for (const gone of ['platform-section', 'platform-runtime', 'nextdata-link', 'platform-spec-score', 'platform-jump']) expect(screen.queryByTestId(gone), gone).toBeNull();
+    expect(screen.queryByRole('table', { name: 'NextData deployments' })).toBeNull();
+    expect(container.textContent).not.toContain('nxd:dp-ops-crmsys');
   });
-  it('is absent for a product the platform files do not know', () => {
-    wrapP(<ProductView urn="urn:dp:com:legacy-cube" />);
-    expect(screen.queryByTestId('platform-section')).toBeNull();
+  it('names the GitHub repository under the title, linked to GitHub, instead of the URN', () => {
+    wrap(<ProductView urn="nxd:dp-ops-crmsys" />, gs);
+    const repo = screen.getByTestId('product-repo');
+    expect(repo).toHaveTextContent('GitHub repository edp-ops-dp-crmsys');
+    expect(within(repo).getByRole('link')).toHaveAttribute('href', 'https://github.example/example-org/edp-ops-dp-crmsys');
+    expect(screen.getByTestId('product-view').textContent).not.toContain('nxd:dp-ops-crmsys');
+  });
+  it('shows the delivery fact (gates mode) without "never" and jumps to Delivery', () => {
+    wrap(<ProductView urn="nxd:dp-hcp-hcp-master" />, gs);
+    const jump = screen.getByTestId('delivery-jump');
+    expect(jump.textContent).toMatch(/^furthest step Validation/);
+    expect(jump.textContent).not.toMatch(/never|no successful/i);
   });
 });
 
@@ -325,9 +338,20 @@ describe('GitHub', () => {
     expect(screen.getByText('From GitHub.')).toBeInTheDocument();
     expect(screen.queryByTestId('tile-link-spec_score_median-org')).toBeNull();
     expect(screen.getByTestId('tile-link-no_prod_deploy-org')).toHaveAttribute('data-count', '4');
-    expect(screen.getByText('of 6 with a repository')).toBeInTheDocument();
+    expect(screen.getByText('of 6 data products, most still in Dev or Validation')).toBeInTheDocument();
     expect(screen.queryByTestId('tile-link-deploy_failure_rate-org')).toBeNull();
-    expect(screen.getAllByText('GitHub').length).toBe(2);
+    expect(screen.getAllByText('GitHub').length).toBe(3);
+    // median days from repository creation to each step (user request 2026-12-01), one tile, each figure linked
+    const days = screen.getByTestId('days-to-step');
+    expect(days).toHaveTextContent('Median days from repository creation');
+    expect(within(days).getAllByRole('rowheader').map((th) => th.textContent)).toEqual(['Dev', 'Validation', 'Production']);
+    for (const id of ['days_to_dev', 'days_to_validation', 'days_to_prod']) {
+      const mv = gs.metrics.find((m) => m.id === id && m.scope === 'org')!;
+      const row = within(days).getByTestId(`days-to-${id}`);
+      expect(row).toHaveTextContent(`${mv.value} days`);
+      expect(row).toHaveTextContent(`n = ${mv.n}`);
+      expect(row.querySelector('a')).toHaveAttribute('href', expect.stringContaining(`metric=${id}`));
+    }
   });
   it('leaves the GitHub tiles out when there is no extract', () => {
     wrapP(<TechnicalReadiness />);
@@ -345,18 +369,21 @@ describe('GitHub', () => {
   it('shows the repository and its deployments on the product page', () => {
     wrap(<ProductView urn="nxd:dp-ops-crmsys" />, gs);
     const block = screen.getByTestId('platform-github');
-    expect(within(block).getByTestId('github-last-prod')).toHaveTextContent('Last successful production deployment');
-    expect(within(block).getByTestId('github-delivery')).toHaveTextContent('Last 30 days: 4 deployments, 2 successful in production');
+    expect(within(block).getByTestId('github-last-prod')).toHaveTextContent(/^Last in production \d{1,2} \w+ \d{4}$/);
+    expect(within(block).getByTestId('github-delivery')).toHaveTextContent('Last 30 days: 4 deployments (3 succeeded), 2 successful in production'); // under 10: a count, not a share (2026-12-01)
     expect(within(block).getByTestId('github-delivery')).toHaveTextContent('successful production deployments ever');
-    expect(within(block).getByTestId('delivery-weeks-scope')).toHaveTextContent('This repository; Dev, Validation and Production; failed and running deployments not counted.');
-    expect(within(within(block).getByTestId('delivery-weeks')).getByRole('group', { name: 'Successful deployments per week in this repository, by step' })).toBeInTheDocument();
+    expect(within(block).queryByText(/NextData/)).toBeNull();
+    expect(within(block).getByTestId('delivery-weeks-scope')).toHaveTextContent('This data product; Dev, Validation and Production; failed and running deployments not counted.');
+    expect(within(within(block).getByTestId('delivery-weeks')).getByRole('group', { name: 'Successful deployments per week in this data product, by step' })).toBeInTheDocument();
     expect(within(block).getByTestId('delivery-recent').querySelectorAll('tbody tr').length).toBe(6);
     expect(within(block).getByTestId('github-link')).toHaveAttribute('href', 'https://github.example/example-org/edp-ops-dp-crmsys');
     expect(within(block).getByTestId('github-deployments-link')).toHaveAttribute('href', 'https://github.example/example-org/edp-ops-dp-crmsys/deployments');
     expect(within(block).getByTestId('github-deployments-link')).toHaveTextContent('Deployments in GitHub');
     cleanup();
     wrap(<ProductView urn="nxd:dp-hcp-hcp-master" />, gs);
-    expect(screen.getByTestId('github-last-prod')).toHaveTextContent('No successful production deployment yet');
+    // never in production: nothing is said (user decision 2026-12-01, "never" is noise)
+    expect(screen.queryByTestId('github-last-prod')).toBeNull();
+    expect(screen.getByTestId('platform-github').textContent).not.toMatch(/never|no successful production/i);
     cleanup();
     wrap(<ProductView urn="urn:dp:com:legacy-cube" />, gs); // not on NextData, but it has a repository
     expect(screen.getByTestId('platform-github')).toBeInTheDocument();
@@ -375,15 +402,19 @@ describe('Platform mode (no gate dates)', () => {
   });
   it('gives each product its furthest step on the promotion path, and what is failing now', () => {
     const stage = (urn: string) => platformStage(ng, ng.products.find((p) => p.urn === urn)!);
-    expect(platformStages(ng).map((st) => st.label)).toEqual(['Not on GitHub', 'Repository', 'Dev', 'Validation', 'Production']);
+    // every product has a repository (GitHub is the product list), so there is no empty "Not on GitHub" stage
+    expect(platformStages(ng).map((st) => st.label)).toEqual(['Not deployed yet', 'Dev', 'Validation', 'Production']);
+    const oneWithout = { ...ng, products: [...ng.products, { ...ng.products[0], urn: 'x:no-repo', github: undefined }] } as Snapshot;
+    expect(platformStages(oneWithout)[0].label).toBe('Not on GitHub');
     expect(stage('nxd:dp-ops-crmsys').label).toBe('Production');
     expect(stage('nxd:dp-hcp-hcp-master')).toMatchObject({ label: 'Validation', step: 2, steps: 3 });
-    expect(stage('nxd:dp-claims-rx-claims').label).toBe('Repository'); // a repository with no deployment
-    // the furthest along first: hcp_master's dev deploys fail; Rx claims is Failed in NextData
-    expect(failingProducts(ng).map((p) => p.name)).toEqual(['HCP master', 'Rx claims']);
+    expect(stage('nxd:dp-claims-rx-claims').label).toBe('Not deployed yet'); // a repository with no deployment
+    // GitHub only (NextData not connected, 2026-12-01): hcp_master's latest dev deployment failed; Rx claims, Failed only in
+    // an old week's NextData field, is not failing now
+    expect(failingProducts(ng).map((p) => p.name)).toEqual(['HCP master']);
   });
   it('draws one ring segment per step of the path', () => {
-    const { container } = render(<PlatformMark stage={platformStages(ng)[3]} />);
+    const { container } = render(<PlatformMark stage={platformStages(ng).find((st) => st.label === 'Validation')!} />);
     expect(container.querySelector('[data-quarters]')?.getAttribute('data-quarters')).toBe('2');
   });
   it('builds the overview from the platform, progress first: no quarter, trend, speed and adoption or failures', () => {
@@ -393,7 +424,7 @@ describe('Platform mode (no gate dates)', () => {
     expect(screen.queryByTestId('attention')).toBeNull();
     // the first screen: three headline numbers, then the map; teams, deployments and the funnel are on the Delivery view
     expect(screen.queryByTestId('delivery-summary')).toBeNull();
-    expect(screen.getByTestId('key-onboarded')).toHaveAttribute('data-count', '6');
+    expect(screen.getByTestId('key-onboarded')).toHaveAttribute('data-count', String(ng.delivery!.totals.repos)); // every data product
     expect(screen.getByTestId('key-validation')).toHaveAttribute('data-count', '1');
     expect(screen.getByTestId('key-prod')).toHaveAttribute('data-count', '3');
     // 1.2: momentum, technical readiness and coverage have one home elsewhere (Delivery, Products)
@@ -425,10 +456,18 @@ describe('Platform mode (no gate dates)', () => {
     cleanup();
     wrap(<DeliveryHealth open />, ng);
     expect(screen.getByTestId('del-broken-now')).toHaveTextContent('2');
-    expect(screen.getByTestId('del-broken-now')).toHaveTextContent('of 8 repository steps');
+    expect(screen.getByTestId('del-broken-now')).toHaveTextContent('product environments whose latest deployment failed');
     expect(screen.getByTestId('del-bypass-30d')).toHaveTextContent('3 of 3');
     expect(screen.getByTestId('del-recovery')).toHaveTextContent('24 h');
-    expect(screen.getByTestId('del-failure-rate')).toHaveTextContent('33%');
+    // success per environment, Production first, never one share over every environment, never red (2026-12-01)
+    const success = screen.getByTestId('del-success-rate');
+    expect(success).toHaveTextContent('Deployment success, 30 days');
+    expect(success.querySelector('.text-sig-red')).toBeNull();
+    expect(within(success).getAllByRole('rowheader').map((th) => th.textContent)).toEqual(['Production', 'Validation', 'Dev']);
+    for (const e of ng.delivery!.envs.filter((x) => x.path)) {
+      const ok = e.deploys30d - e.failed30d;
+      expect(success).toHaveTextContent(`${e.label}${successShare(ok, e.deploys30d) ?? `${ok} of ${e.deploys30d}`}`);
+    }
     expect(screen.getByTestId('del-broken-table')).toHaveAttribute('data-count', '2');
   });
   it('leads the product page with delivery, and drops the gates', () => {
@@ -477,12 +516,12 @@ describe('Deployments wording (1.4)', () => {
   it('says what each per-week chart counts, under its heading', () => {
     wrap(<DeliveryView params={new URLSearchParams()} />, gs);
     const weekly = screen.getByTestId('del-weekly');
-    expect(within(weekly).getByTestId('del-weekly-scope')).toHaveTextContent('All counted repositories; Dev, Validation and Production; failed and running deployments not counted.');
-    expect(within(weekly).getByRole('group', { name: 'Successful deployments per week in all counted repositories, by step' })).toBeInTheDocument();
-    expect(weekly.querySelector('caption')).toHaveTextContent('Successful deployments per week, all counted repositories, by step');
+    expect(within(weekly).getByTestId('del-weekly-scope')).toHaveTextContent('All data products; Dev, Validation and Production; failed and running deployments not counted.');
+    expect(within(weekly).getByRole('group', { name: 'Successful deployments per week in all data products, by step' })).toBeInTheDocument();
+    expect(weekly.querySelector('caption')).toHaveTextContent('Successful deployments per week, all data products, by step');
     cleanup();
     wrap(<ProductView urn="nxd:dp-ops-crmsys" />, ng);
-    expect(screen.getByTestId('delivery-weeks-scope')).toHaveTextContent('This repository; Dev, Validation and Production; failed and running deployments not counted.');
+    expect(screen.getByTestId('delivery-weeks-scope')).toHaveTextContent('This data product; Dev, Validation and Production; failed and running deployments not counted.');
   });
   it('never uses "deploy" as a noun in the delivery views', () => {
     for (const ui of [<DeliveryView params={new URLSearchParams()} />, <ProductView urn="nxd:dp-ops-crmsys" />, <ProductView urn="nxd:dp-hcp-hcp-master" />, <DefinitionsView />, <ProductTable products={ng.products} />]) {
@@ -510,8 +549,12 @@ describe('Development banner', () => {
   };
   const expectBannerFirst = () => {
     const banner = screen.getByTestId('dev-banner');
-    expect(banner).toHaveTextContent(/^In development\. Views and definitions can change\.$/);
-    expect(banner.textContent).toBe(DEV_BANNER_TEXT);
+    expect(banner).toHaveTextContent(/^In development\. Views and definitions can change\. Please submit your feedback here\.$/);
+    expect(banner.textContent).toBe(`${DEV_BANNER_TEXT} ${FEEDBACK_TEXT} here.`);
+    const link = screen.getByTestId('feedback-link');
+    expect(link).toHaveAttribute('href', FEEDBACK_URL);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
     expect(banner.tagName).toBe('ASIDE');
     expect(banner).toHaveAttribute('aria-label', 'Development status');
     expect(banner.className).not.toMatch(/sticky|no-print|red/);
@@ -549,12 +592,15 @@ describe('Repositories and classification', () => {
   it('keeps the repository table to the key columns, with type and classification filters', () => {
     wrap(<DeliveryView params={new URLSearchParams()} />, gs);
     const table = screen.getByTestId('del-repo-table');
-    expect(within(table).getAllByRole('columnheader').map((th) => th.textContent?.replace(/ [↑↓]$/, ''))).toEqual(['Repository', 'Team', 'Status', 'Type', 'Classification', 'Last successful production deployment', 'Failed, 30 days']);
+    expect(within(table).getAllByRole('columnheader').map((th) => th.textContent?.replace(/ [↑↓]$/, ''))).toEqual(['Data product', 'Team', 'Status', 'Type', 'Classification', 'Last in production', 'Deployments, 30 days']);
     const crm = table.querySelector('[data-repo=edp-ops-dp-crmsys]')!;
     expect(crm).toHaveTextContent('Production');
     expect(crm).toHaveTextContent('Source-aligned');
     expect(crm).toHaveTextContent('ConfidentialC3');
-    expect(crm).toHaveTextContent('25%'); // 1 of the 4 with an outcome failed: a share, never the counts
+    // 4 deployments with an outcome, 3 succeeded: under 10, a count, not a share; never red (2026-12-01)
+    expect(crm).toHaveTextContent('4 · 3 succeeded');
+    expect(crm.querySelector('.text-sig-red')).toBeNull();
+    expect(crm.textContent).not.toContain('%');
     expect(screen.getByTestId('del-ptype-DPT2')).toHaveTextContent('Aggregated1');
     expect(screen.getByTestId('del-ptype-none')).toHaveTextContent('Not in spec 5');
     cleanup();
@@ -567,5 +613,68 @@ describe('Repositories and classification', () => {
     const { products, title } = filterProducts(gs, new URLSearchParams('ptype=DPT2'));
     expect(products.map((p) => p.urn)).toEqual(['nxd:dp-hcp-hcp-master']);
     expect(title).toBe('Aggregated products');
+  });
+});
+
+/* User decision 2026-12-01: the app shows GitHub data only (NextData is not connected) and says "data product" for
+   a counted GitHub repository. The fixtures still carry the old nextdata field: the app ignores it. */
+describe('GitHub only: no NextData anywhere, one word for a data product', () => {
+  const MODES = [['gates', gs], ['platform', ng]] as const;
+  it.each(MODES)('the Products page offers no NextData filter (%s mode)', (_mode, snap) => {
+    window.location.hash = '#/products';
+    const { container } = wrap(<Shell />, snap);
+    expect(screen.getByTestId('products-view')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Filters' }).textContent).not.toMatch(/NextData|Started|Unreachable|Not in NextData/);
+    expect(container.textContent).not.toMatch(/NextData/);
+  });
+  it('ignores an old runtime parameter instead of filtering by it', () => {
+    const all = filterProducts(gs, new URLSearchParams()).products.length;
+    const r = filterProducts(gs, new URLSearchParams('runtime=Failed'));
+    expect(r.products).toHaveLength(all);
+    expect(r.chips).toEqual([]);
+  });
+  it.each(MODES)('the product table has no Runtime column and never says "no success in production" (%s mode)', (_mode, snap) => {
+    const { container } = wrap(<ProductTable products={snap.products} />, snap);
+    const headers = screen.getAllByRole('columnheader').map((h) => h.textContent ?? '');
+    expect(headers.some((h) => /Runtime|NextData/.test(h))).toBe(false);
+    expect(screen.queryAllByTestId('platform-cell')).toHaveLength(0);
+    expect(container.textContent).not.toMatch(/NextData|no success in production|never/i);
+    // a product with a production success says when, in plain words
+    expect(headers.find((h) => h.startsWith('Delivery'))).toContain('last in production');
+  });
+  it.each(MODES)('the coverage strip and readiness strip name no NextData input (%s mode)', (_mode, snap) => {
+    const { container } = wrap(
+      <>
+        <ReportingStrip />
+        <TechnicalReadiness />
+      </>,
+      snap,
+    );
+    expect(container.textContent).not.toMatch(/NextData|with a repository|shipping product/);
+    expect(screen.queryByTestId('tile-link-runtime_failing-org')).toBeNull();
+  });
+  it('says the production deployment frequency in plain words, with "data products" as the unit', () => {
+    wrap(<TechnicalReadiness />, gs);
+    const freq = screen.getByTestId('tile-link-prod_deploy_frequency-org').closest('div.flex-col') as HTMLElement;
+    expect(within(freq).getByRole('heading', { level: 3 })).toHaveTextContent('Median successful production deployments, 30 days');
+    expect(freq).toHaveTextContent('per data product, over the 2 in production');
+    const none = screen.getByTestId('tile-link-no_prod_deploy-org').closest('div.flex-col') as HTMLElement;
+    expect(none).toHaveTextContent('of 6 data products');
+  });
+  it.each(MODES)('the Definitions page names no NextData, register input or NextData metric (%s mode)', (_mode, snap) => {
+    const { container } = wrap(<DefinitionsView />, snap);
+    expect(container.textContent).not.toMatch(/NextData|Products failing on the platform|nextdata\/spec\.py|Not on GitHub|Repositories onboarded/);
+    expect(screen.getByTestId('owner-privacy')).toHaveTextContent('read from its GitHub repository');
+  });
+  it('defines the platform stages from "Not deployed yet", with no "Not on GitHub" stage', () => {
+    wrap(<DefinitionsView />, ng);
+    expect(screen.queryByTestId('pstage-def-none')).toBeNull();
+    expect(screen.getByTestId('pstage-def-repository')).toHaveTextContent('Not deployed yet');
+    expect(screen.getByText('Data products onboarded')).toBeInTheDocument();
+  });
+  it('the Dependencies page says where links come from without a register', () => {
+    const { container } = wrap(<DependenciesView params={new URLSearchParams()} />, gs);
+    expect(container.textContent).toContain("From the inputs each data product's spec declares in its GitHub repository");
+    expect(container.textContent).not.toMatch(/register's input|register names/);
   });
 });

@@ -58,6 +58,7 @@ class GithubRepo:
     dp_name: str | None = None  # the data product name (EDP_DP_NAME), which other specs use to name it
     request_domain: str | None = None  # domain of the repository's onboarding request, as written
     nxd_domain: str | None = None  # EDP_DATA_PRODUCT_DOMAIN of its nextdata/.nxd-params.json, as written
+    created: date | None = None  # the day the repository was created (repositories.csv created_at; added 2026-12-01)
 
 
 @dataclass
@@ -89,6 +90,7 @@ class GhOwner:
     status: str  # declared | default | login_like | not_email | empty | missing | no_spec
     email: str | None  # only for declared and default
     mismatch: bool = False  # spec.py and .nxd-params.json name different owners (params is used)
+    name: str | None = None  # the display name README.md gives this owner (owner_name; added 2026-12-01)
 
 
 @dataclass
@@ -153,6 +155,7 @@ def read_github(folder: Path) -> tuple[GithubRun | None, list[DQItem]]:
                 repos[name] = GithubRepo(
                     name=name, url=r.get("html_url") or None, archived=r.get("archived", "").lower() == "true", urn=(r.get("data_product_urn") or "").strip() or None, dp_name=(r.get("dp_name") or "").strip() or None,
                     request_domain=(r.get("request_domain") or "").strip() or None, nxd_domain=(r.get("nxd_domain") or "").strip() or None,
+                    created=(lambda t: t.date() if t else None)(_time(r.get("created_at") or "")),
                 )
 
         statuses: dict[str, list[tuple[datetime, str]]] = {}
@@ -202,7 +205,8 @@ def read_github(folder: Path) -> tuple[GithubRun | None, list[DQItem]]:
                     status = "missing"
                 if status in EMAIL_STATUSES and (not is_email(email) or LOGIN.search(email)):
                     status = "not_email"
-                owners[name] = GhOwner(name, r.get("ref", "").strip(), (r.get("source") or "").strip() or None, status, email if status in EMAIL_STATUSES else None, r.get("mismatch", "").strip().lower() == "true")
+                display = " ".join((r.get("owner_name") or "").split()) or None
+                owners[name] = GhOwner(name, r.get("ref", "").strip(), (r.get("source") or "").strip() or None, status, email if status in EMAIL_STATUSES else None, r.get("mismatch", "").strip().lower() == "true", display if status in EMAIL_STATUSES and display and not LOGIN.search(display) and "@" not in display else None)
         head_hashes = None
         if (folder / "owner_heads.csv").is_file():
             hashes = (r.get("head_hash", "").strip().lower() for r in _rows(folder / "owner_heads.csv"))

@@ -17,8 +17,6 @@ import { areas, filterProducts, hasProducts } from '@/lib/select';
 import { stagesShown } from '@/lib/theme';
 import { CONFIDENTIALITY, TYPE, classCounts, classKind } from '@/lib/classification';
 
-const RUNTIMES = ['Started', 'Failed', 'Unreachable', 'Not deployed', 'Not in NextData'];
-
 function Pill({ to, on, children }: { to: string; on: boolean; children: React.ReactNode }) {
   return (
     <a
@@ -38,14 +36,12 @@ export default function ProductsView({ params }: { params: URLSearchParams }) {
   const { products: filtered, chips, title } = filterProducts(s, params);
   const status = params.get('status') ?? undefined;
   const stage = params.get('stage') ?? undefined;
-  const runtime = params.get('runtime') ?? undefined;
   const pstage = params.get('pstage') ?? undefined;
   const ptype = params.get('ptype') ?? undefined;
   const conf = params.get('conf') ?? undefined;
   const classified = s.products.some((p) => p.github?.classification);
   const gates = hasGates(s);
   const pstages = platformStages(s).filter((st) => s.products.some((p) => platformStage(s, p).key === st.key));
-  const runtimes = RUNTIMES.filter((r) => s.products.some((p) => (p.nextdata?.runtime ?? 'Not in NextData') === r));
   const fromMetric = params.has('metric') || params.has('flagged') || params.has('failing');
   const fromUrl = params.get('s') ?? params.get('q') ?? '';
   const [query, setQuery] = useState(fromUrl);
@@ -56,7 +52,7 @@ export default function ProductsView({ params }: { params: URLSearchParams }) {
     setQuery(fromUrl);
   }
   const input = useRef<HTMLInputElement>(null);
-  const keep = (over: Record<string, string | undefined>) => href.products({ domain, status, stage, runtime, pstage, ptype, conf, s: query || undefined, ...over });
+  const keep = (over: Record<string, string | undefined>) => href.products({ domain, status, stage, pstage, ptype, conf, s: query || undefined, ...over });
 
   // Keep the search text in the URL without adding history entries; older links (q, domain) take today's names.
   useEffect(() => {
@@ -117,7 +113,7 @@ export default function ProductsView({ params }: { params: URLSearchParams }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
-            placeholder={gates ? 'Search by product, owner, domain, stage or flag, in any order' : 'Search by product, domain or repository, in any order'}
+            placeholder={gates ? 'Search by product, owner, domain, stage or flag, in any order' : 'Search by product, domain or GitHub repository name, in any order'}
             className="h-12 w-full rounded-control border border-line-strong bg-panel pr-12 pl-11 text-lead text-ink placeholder:text-ink-3 focus:border-clear focus:outline-none [&::-webkit-search-cancel-button]:hidden"
             data-testid="product-search"
             autoComplete="off"
@@ -199,19 +195,6 @@ export default function ProductsView({ params }: { params: URLSearchParams }) {
                   </div>
                 );
               })}
-            {s.products.some((p) => p.nextdata) && (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="w-16 text-small text-ink-3">NextData</span>
-                <Pill to={keep({ runtime: undefined })} on={!runtime}>
-                  All
-                </Pill>
-                {runtimes.map((r) => (
-                  <Pill key={r} to={keep({ runtime: r })} on={runtime === r}>
-                    {r}
-                  </Pill>
-                ))}
-              </div>
-            )}
           </div>
         )}
       </div>

@@ -79,7 +79,7 @@ def dependency_checks(run: GithubRun, match: GithubMatch) -> list[DQItem]:
         issues.append(DQItem("warning", "SPEC_UNPARSED", f"{i.repo} ({i.ref}) {_where(i.file, i.line)}: {i.reason}. This dependency is not on the interaction map.", urn=urn_of.get(i.repo), file="github/spec_issues.csv"))
     for team, names in sorted(missing.items()):
         many = len(names) != 1
-        issues.append(DQItem("warning", "SPEC_MISSING", f"{len(names)} counted {team} repositor{'ies have' if many else 'y has'} no nextdata/spec.py on the default branch or main, so {'their' if many else 'its'} inputs are not known: {', '.join(sorted(names))}", file="github/spec_issues.csv"))
+        issues.append(DQItem("warning", "SPEC_MISSING", f"{len(names)} {team} data product{'s have' if many else ' has'} no spec file (spec.py) on the default branch or main, so {'their' if many else 'its'} inputs are not known: {', '.join(sorted(names))}", file="github/spec_issues.csv"))
 
     inputs, grants = clean_inputs(run), clean_grants(run)
     dropped_inputs, dropped_grants = len(run.inputs) - len(inputs), len(run.grants) - len(grants)
@@ -98,7 +98,7 @@ def dependency_checks(run: GithubRun, match: GithubMatch) -> list[DQItem]:
         if g.product not in run.repos:
             msg = f"Team {g.team} may read {g.product} (port {g.port}; {envs}), which is not in the GitHub extract"
         elif (g.team.lower(), g.product, g.port.lower()) not in edges:
-            msg = f"Team {g.team} may read {g.product} (port {g.port}; {envs}), but no nextdata/spec.py of a {g.team} repository declares it as an input"
+            msg = f"Team {g.team} may read {g.product} (port {g.port}; {envs}), but the spec of no {g.team} data product declares it as an input"
         else:
             continue
         issues.append(DQItem("info", "GRANT_WITHOUT_INPUT", msg, urn=urn_of.get(g.product), file="github/access.csv"))

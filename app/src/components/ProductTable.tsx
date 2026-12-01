@@ -24,8 +24,6 @@ import { STAGE_ORDER, gateLabel } from '@/lib/theme';
 import type { Range } from '@/lib/search';
 import type { ProductRow, Snapshot } from '@/types/snapshot';
 
-const FAILING = new Set(['Failed', 'Unreachable']);
-
 export function Highlighted({ text, ranges }: { text: string; ranges?: Range[] }) {
   if (!ranges?.length) return <>{text}</>;
   const out: ReactNode[] = [];
@@ -80,8 +78,8 @@ export function productColumns(s: Snapshot, { showDomain, compact, highlight }: 
     cols.push({
       id: 'delivery',
       header: (
-        <span title="How far the product has got on the promotion path in GitHub, and its last successful production deployment">
-          Delivery<span className="block text-left text-small font-normal text-ink-3">furthest step · last production success</span>
+        <span title="How far the data product has got on the promotion path in GitHub, and its last successful production deployment">
+          Delivery<span className="block text-left text-small font-normal text-ink-3">furthest step · last in production</span>
         </span>
       ),
       descFirst: true,
@@ -90,10 +88,10 @@ export function productColumns(s: Snapshot, { showDomain, compact, highlight }: 
       cell: (p) => (
         <span className="block whitespace-nowrap" data-testid="delivery-cell">
           <PlatformLabel stage={platformStage(s, p)} className="text-body" />
-          {p.github && (
+          {/* Never in production: nothing is said (user decision 2026-12-01); the stage already shows it. */}
+          {p.github && (p.github.lastProdDeploy || p.github.failingNow.length > 0) && (
             <span className="block text-small text-ink-3">
-              {p.github.lastProdDeploy ? `last success in prod ${short(p.github.lastProdDeploy)}` : 'no success in production yet'}
-              {p.github.failingNow.length > 0 && <span> · latest {p.github.failingNow.map((e) => envLabel(s, e)).join(', ')} deployment failed</span>}
+              {[p.github.lastProdDeploy && `last in production ${short(p.github.lastProdDeploy)}`, p.github.failingNow.length > 0 && `latest ${p.github.failingNow.map((e) => envLabel(s, e)).join(', ')} deployment failed`].filter(Boolean).join(' · ')}
             </span>
           )}
         </span>
@@ -156,7 +154,7 @@ export function productColumns(s: Snapshot, { showDomain, compact, highlight }: 
     cols.push({
       id: 'class',
       header: (
-        <span title="Product type and data classification, linked in the repository's nextdata/spec.py">
+        <span title="Product type and data classification, linked in the spec of the data product's GitHub repository">
           Type<span className="block text-left text-small font-normal text-ink-3">classification</span>
         </span>
       ),
@@ -173,24 +171,6 @@ export function productColumns(s: Snapshot, { showDomain, compact, highlight }: 
           <span className="text-ink-3">{p.github ? 'Not in spec' : '–'}</span>
         );
       },
-    });
-  if (!compact && s.products.some((p) => p.nextdata))
-    cols.push({
-      id: 'platform',
-      header: (
-        <span title="Runtime in NextData">
-          Runtime<span className="block text-left text-small font-normal text-ink-3">NextData</span>
-        </span>
-      ),
-      descFirst: true,
-      minWidth: 130,
-      sortValue: (p) => (p.nextdata ? (FAILING.has(p.nextdata.runtime) ? 0 : 2) : 1),
-      cell: (p) => (
-        <span className="block whitespace-nowrap" data-testid="platform-cell">
-          <span className={p.nextdata && FAILING.has(p.nextdata.runtime) ? 'font-semibold text-ink' : 'text-ink-2'}>{p.nextdata ? p.nextdata.runtime : 'Not in NextData'}</span>
-          {p.nextdata?.env && p.nextdata.runtime === 'Started' && <span className="text-ink-3"> · {p.nextdata.env}</span>}
-        </span>
-      ),
     });
   // Owner (1.3): the declared owner or the status word, in both modes. Not sortable, and no list is filtered by owner
   // (privacy P4, no individual tracking).

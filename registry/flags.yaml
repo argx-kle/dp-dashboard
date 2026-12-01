@@ -74,8 +74,8 @@
 - code: PENDING_URN
   label: Pending URN
   level: product
-  definition: The product is not in NextData yet. Its URN starts with "pending:".
+  definition: The product has no permanent ID yet. Its URN starts with "pending:".
   signal: yellow
   fn: pipeline.flags.pending_urn
-  reason: "Not in NextData yet."
+  reason: "No permanent ID yet."
   applies_to: all

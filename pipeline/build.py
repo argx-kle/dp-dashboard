@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+
 import json
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
@@ -129,6 +131,10 @@ class BuildResult:
         return self.snapshot is not None
 
 
+# Only deployments to an environment of the promotion path count (registry/platform.yaml github.environments).
+PATH_ONLY = True
+
+
 def resolve_as_of(week_id: str, as_of: date | None) -> date:
     return as_of or week_friday(week_id)
 
@@ -136,6 +142,12 @@ def resolve_as_of(week_id: str, as_of: date | None) -> date:
 def run_check(inbox_dir: Path, as_of: date, regs: Registries | None = None) -> tuple[CheckResult, MetricContext | None]:
     regs = regs or Registries.load()
     github = load_github(inbox_dir)
+    if github.run is not None and PATH_ONLY:
+        # Deployment figures count the promotion path only (Dev, Validation, Production; user decision 2026-12-01):
+        # another environment, such as the NextData dev cluster or a destroy run, is not a delivery step.
+        path = set(regs.platform.github_environments)
+        for repo in github.run.repos.values():
+            repo.deployments = [d for d in repo.deployments if d.env in path]
     # No register and a GitHub extract: every counted repository is a product (item 1.11, 2026-11-24).
     from_github = github.run is not None and bool(github.run.repos) and not has_register(inbox_dir)
     inbox = Inbox() if from_github else read_register(inbox_dir, regs.domains)
@@ -346,6 +358,15 @@ def _platform_fields(pc: ProductCtx, ctx: MetricContext) -> dict:
     return out
 
 
+def _connected(regs: Registries) -> Registries:
+    """The metrics of the sources that are connected: none from NextData while it is not read (READ_NEXTDATA)."""
+    from pipeline import platform as plat
+
+    if plat.READ_NEXTDATA:
+        return regs
+    return dataclasses.replace(regs, metrics=[m for m in regs.metrics if m.source != "nextdata"])
+
+
 def _registry_info(regs: Registries) -> RegistryInfo:
     return RegistryInfo(
         metrics=[
@@ -360,6 +381,7 @@ def _registry_info(regs: Registries) -> RegistryInfo:
 
 
 def assemble(ctx: MetricContext, check: CheckResult, week_id: str, regs: Registries, state: State, generated_at: datetime | None = None, notice: str | None = None) -> dict:
+    regs = _connected(regs)
     previous = state.latest_approved_before(week_id)
     ga_slips, ng_slips = _slips_from_history(ctx, previous, state)
     apply_product_flags(ctx, regs.flags, ga_slips)

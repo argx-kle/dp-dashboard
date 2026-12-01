@@ -117,11 +117,18 @@ def _files(folder: Path, suffixes: tuple[str, ...]) -> list[Path]:
     return sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in suffixes and not p.name.startswith(("~", ".")))
 
 
+# NextData is not connected (user decision 2026-12-01): the dashboard shows GitHub data only, so inbox/nextdata/ is
+# not read and nothing from NextData reaches the snapshot or the page. The reader stays for when it is connected;
+# the tests of the NextData rules switch it on (tests/acceptance/conftest.py).
+READ_NEXTDATA = False
+
+
 def load_platform(inbox_dir: Path) -> PlatformSources:
-    """inbox/nextdata/ (listing .txt, catalog and domain-tree .csv), inbox/validation/ (.xlsx or .csv), inbox/crosswalk.csv."""
+    """inbox/validation/ (.xlsx or .csv), inbox/crosswalk.csv, and inbox/nextdata/ (listing .txt, catalog and
+    domain-tree .csv) only when READ_NEXTDATA is on."""
     src = PlatformSources()
     nd = inbox_dir / "nextdata"
-    for path in _files(nd, (".txt", ".csv", ".tsv")):
+    for path in _files(nd, (".txt", ".csv", ".tsv")) if READ_NEXTDATA else []:
         label = f"nextdata/{path.name}"
         if path.suffix.lower() == ".txt" or is_listing(path):
             deps, issues = read_listing(path)

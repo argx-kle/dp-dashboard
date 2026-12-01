@@ -165,7 +165,7 @@ describe('QA 1.1 / AC2: numbers under a filter equal the unfiltered week restric
         }
         // Platform headline: repositories on the platform, from byDomain (or the organisation without a split)
         if (!gates) {
-          const t = snap.delivery!.byDomain ? (snap.delivery!.byDomain[o.id]?.totals.onboarded ?? 0) : snap.delivery!.totals.onboarded;
+          const t = snap.delivery!.byDomain ? (snap.delivery!.byDomain[o.id]?.totals.repos ?? 0) : snap.delivery!.totals.repos;
           expect(count('key-onboarded'), o.id).toBe(t);
         }
         cleanup();

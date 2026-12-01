@@ -1,7 +1,9 @@
-/* Roadmap 1.3, app side: one Data Product Owner per product, with its status (declared, default, missing, not
-   confirmed). An email is plain text, never a mailto link. Privacy P4: no list is filtered or sorted by owner and
-   search never matches an email. Fixtures: the made-up showcase week (a declared repository email, a default owner,
-   a missing owner) and the same with the gate dates removed (platform mode). */
+/* Roadmap 1.3, app side: one Data Product Owner per product, with its status (declared, missing, not confirmed).
+   An email is plain text, never a mailto link. Privacy P4: no list is filtered or sorted by owner and search never
+   matches an email. Fixtures: the made-up showcase week (a declared repository email, a team head the repository
+   names, a missing owner) and the same with the gate dates removed (platform mode). The showcase was built before
+   2026-12-01, so the team head still has the old status "default": the app reads it as declared (user decision
+   2026-12-01: the owner a repository declares is its DPO, also when it is the team head). */
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -10,6 +12,7 @@ import { FocusProvider } from '@/lib/focus';
 import { Shell } from '@/App';
 import { OWNER, ownerSearchText, ownerStatus, ownerText } from '@/components/Owner';
 import ProductTable from '@/components/ProductTable';
+import ProductPreview from '@/components/ProductPreview';
 import ReportingStrip from '@/components/Coverage';
 import ProductView from '@/views/ProductView';
 import DefinitionsView from '@/views/DefinitionsView';
@@ -21,7 +24,7 @@ import showcase from '../../../tests/fixtures/showcase/2026-W47.json';
 import type { ProductRow, Snapshot } from '@/types/snapshot';
 
 const DECLARED_EMAIL = 'urn:dp:com:kol-network-graph'; // spec, kol.owner@example.test (made up)
-const DEFAULT = 'urn:dp:com:speaker-programs'; // default, head.hcp@example.test (made up)
+const TEAM_HEAD = 'urn:dp:com:speaker-programs'; // "default" in the fixture, head.hcp@example.test (made up)
 const MISSING = 'urn:dp:tq:maintenance-work-orders';
 const REGISTER = 'urn:dp:com:caregiver-insights'; // register, a display name
 const NOT_CONFIRMED = 'urn:dp:com:patient-master'; // made not confirmed below
@@ -56,9 +59,9 @@ describe('1.3 fixture', () => {
   it('has every owner case', () => {
     expect(hasGates(sc)).toBe(true);
     expect(hasGates(ng)).toBe(false);
-    expect([DECLARED_EMAIL, DEFAULT, MISSING, REGISTER, NOT_CONFIRMED].map((u) => [ownerStatus(product(u)), product(u).dpoSource ?? null])).toEqual([
+    expect([DECLARED_EMAIL, TEAM_HEAD, MISSING, REGISTER, NOT_CONFIRMED].map((u) => [ownerStatus(product(u)), product(u).dpoSource ?? null])).toEqual([
       ['declared', 'spec'],
-      ['default', 'default'],
+      ['declared', 'default'], // an older week's "default" reads as declared
       ['missing', null],
       ['declared', 'register'],
       ['not_confirmed', null],
@@ -70,8 +73,8 @@ describe('1.3 product page: the Owner fact, in both modes', () => {
   it.each(MODES)('shows each status in its words (%s mode)', (_mode, snap) => {
     const cases: [string, string, RegExp][] = [
       [DECLARED_EMAIL, 'declared', /^Owner kol\.owner@example\.test · from the repository$/],
-      [REGISTER, 'declared', /^Owner Maya Okafor · from the register$/],
-      [DEFAULT, 'default', /^Owner Default owner \(domain head\) · head\.hcp@example\.test$/],
+      [REGISTER, 'declared', /^Owner Maya Okafor$/], // the repository is the only source named (user decision 2026-12-01)
+      [TEAM_HEAD, 'declared', /^Owner head\.hcp@example\.test$/], // no "default" label (user decision 2026-12-01)
       [MISSING, 'missing', /^Owner No owner recorded$/],
       [NOT_CONFIRMED, 'not_confirmed', /^Owner Owner not confirmed$/],
     ];
@@ -102,7 +105,7 @@ describe('1.3 product page: the Owner fact, in both modes', () => {
 });
 
 describe('1.3 products list: an Owner column that cannot be sorted', () => {
-  it.each(MODES)('shows the declared owner or the status word, never the default\'s email (%s mode)', (_mode, snap) => {
+  it.each(MODES)('shows the declared owner (a team head too) or the status word (%s mode)', (_mode, snap) => {
     const { container } = wrap(<ProductTable products={snap.products} />, snap);
     const header = screen.getByRole('columnheader', { name: 'Owner' });
     expect(header.querySelector('button')).toBeNull();
@@ -111,10 +114,9 @@ describe('1.3 products list: an Owner column that cannot be sorted', () => {
     const cell = (urn: string) => container.querySelector(`tr[data-urn="${urn}"]`)!.children[col] as HTMLElement;
     expect(cell(DECLARED_EMAIL).textContent).toBe('kol.owner@example.test');
     expect(cell(REGISTER).textContent).toBe('Maya Okafor');
-    expect(cell(DEFAULT).textContent).toBe('Default owner (domain head)');
+    expect(cell(TEAM_HEAD).textContent).toBe('head.hcp@example.test');
     expect(cell(MISSING).textContent).toBe('No owner recorded');
     expect(cell(NOT_CONFIRMED).textContent).toBe('Owner not confirmed');
-    expect(container.textContent).not.toContain('head.hcp@example.test');
     expect(container.querySelector('a[href^="mailto:"]')).toBeNull();
     // Clicking the header changes nothing: the order stays as given.
     const before = [...container.querySelectorAll('tbody tr[data-urn]')].map((r) => r.getAttribute('data-urn'));
@@ -135,7 +137,7 @@ describe('1.3 privacy P4: no owner filter, no search by email', () => {
   });
 
   it.each(MODES)('builds no dpo parameter in any link (%s mode)', (_mode, snap) => {
-    for (const route of ['#/', '#/products', `#/products/${DECLARED_EMAIL}`, `#/products/${DEFAULT}`, '#/domain/hcp', '#/definitions']) {
+    for (const route of ['#/', '#/products', `#/products/${DECLARED_EMAIL}`, `#/products/${TEAM_HEAD}`, '#/domain/hcp', '#/definitions']) {
       const { container } = shell(route, snap);
       const hrefs = [...container.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')!);
       expect(hrefs.length, route).toBeGreaterThan(0);
@@ -151,13 +153,13 @@ describe('1.3 privacy P4: no owner filter, no search by email', () => {
     const find = (q: string) => search(sc.products, q, (p) => productFields(sc, p)).map((h) => h.item.urn);
     for (const q of ['kol.owner@example.test', 'kol.owner', 'head.hcp@example.test', 'example.test']) expect(find(q), q).toEqual([]);
     expect(find('maya okafor')).toContain(REGISTER);
-    expect(find('default owner')).toContain(DEFAULT);
+    expect(find('default owner')).toEqual([]); // the status is gone (2026-12-01)
     expect(find('no owner recorded')).toContain(MISSING);
     for (const p of sc.products) expect(ownerSearchText(p)).not.toContain('@');
   });
 
-  it('keeps the default owner\'s email out of the short owner text (lists, previews, Needs attention)', () => {
-    expect(ownerText(product(DEFAULT))).toBe('Default owner (domain head)');
+  it('gives the declared owner in the short owner text, a team head too (lists, previews, Needs attention)', () => {
+    expect(ownerText(product(TEAM_HEAD))).toBe('head.hcp@example.test');
     expect(ownerText(product(DECLARED_EMAIL))).toBe('kol.owner@example.test');
     expect(ownerText(product(NOT_CONFIRMED))).toBe('Owner not confirmed');
   });
@@ -180,11 +182,34 @@ describe('1.3 Owner named coverage, both modes', () => {
 });
 
 describe('1.3 Definitions page', () => {
-  it.each(MODES)('lists the four owner statuses and the privacy note (%s mode)', (_mode, snap) => {
+  it.each(MODES)('lists the three owner statuses and the privacy note (%s mode)', (_mode, snap) => {
     wrap(<DefinitionsView />, snap);
     const section = screen.getByRole('region', { name: 'Owners' });
-    expect(within(section).getAllByRole('term').map((t) => t.textContent)).toEqual(['Owner named', 'Default owner (domain head)', 'No owner recorded', 'Owner not confirmed']);
+    expect(within(section).getAllByRole('term').map((t) => t.textContent)).toEqual(['Owner named', 'No owner recorded', 'Owner not confirmed']);
     expect(within(section).getByTestId('owner-privacy')).toHaveTextContent("only a declared owner's work email is shown; never logins");
     for (const e of EMAILS) expect(section.textContent).not.toContain(e);
+  });
+});
+
+describe('Hover card on the hive shows the DPO, both modes (user request 2026-11-25)', () => {
+  const preview = (snap: Snapshot, urn: string) => {
+    const p = snap.products.find((x) => x.urn === urn)!;
+    wrap(<ProductPreview product={p} left="0px" top="0px" width={300} />, snap);
+    return screen.getByTestId('product-preview');
+  };
+  it.each(MODES)('names a declared owner by name or by work email (%s mode)', (_mode, snap) => {
+    expect(within(preview(snap, DECLARED_EMAIL)).getByTestId('preview-owner')).toHaveTextContent('kol.owner@example.test');
+    cleanup();
+    expect(within(preview(snap, REGISTER)).getByTestId('preview-owner')).toHaveTextContent('Maya Okafor');
+    cleanup();
+    expect(preview(snap, REGISTER)).toHaveTextContent('DPO');
+  });
+  // User decision 2026-12-01: a team head the repository names is the owner, with no "default" label
+  it.each(MODES)('shows a team head the repository names as the owner, unlabelled (%s mode)', (_mode, snap) => {
+    const p = snap.products.find((x) => x.urn === TEAM_HEAD)!;
+    const owner = within(preview(snap, TEAM_HEAD)).getByTestId('preview-owner');
+    expect(owner).toHaveAttribute('data-owner-status', 'declared');
+    expect(owner.textContent).toBe(p.dpo!);
+    expect(owner.textContent).not.toMatch(/default|team head/i);
   });
 });

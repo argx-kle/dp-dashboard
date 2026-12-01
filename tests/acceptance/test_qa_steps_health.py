@@ -24,6 +24,18 @@ from pipeline.build import run_build
 from pipeline.changes import compute_changes
 from pipeline.health import health_status, is_ahead
 
+
+@pytest.fixture(scope="module", autouse=True)
+def _other_environments_counted():
+    """These tests cover how environments off the promotion path are counted ("Other environments"). The shipped
+    build counts the path only (pipeline/build.py PATH_ONLY, user decision 2026-12-01; tests/acceptance/test_github_only.py)."""
+    import pipeline.build as build
+
+    before = build.PATH_ONLY
+    build.PATH_ONLY = False
+    yield
+    build.PATH_ONLY = before
+
 AS_OF = date(2026, 10, 9)  # Friday of 2026-W41
 STEPS = ["iac-apply-d", "iac-apply-v", "iac-apply-p"]
 TERMINAL = {"success", "failure", "error"}

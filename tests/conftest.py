@@ -25,6 +25,19 @@ AS_OF = week_friday(WEEK)  # 2026-10-09
 FIXED_GENERATED_AT = datetime(2026, 10, 8, 9, 0, tzinfo=timezone.utc)
 
 
+@pytest.fixture(scope="session", autouse=True)
+def nextdata_reader_on():
+    """The made-up fixtures keep testing the NextData rules (matching, domains, owners), so the reader is on in the
+    tests. The real default is off (pipeline/platform.py READ_NEXTDATA, user decision 2026-12-01): the tests of that
+    default switch it off themselves (tests/acceptance/test_github_only.py)."""
+    import pipeline.platform as platform
+
+    before = platform.READ_NEXTDATA
+    platform.READ_NEXTDATA = True
+    yield
+    platform.READ_NEXTDATA = before
+
+
 @pytest.fixture(scope="session")
 def regs() -> Registries:
     return Registries.load()

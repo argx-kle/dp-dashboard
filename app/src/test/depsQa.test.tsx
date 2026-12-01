@@ -488,7 +488,7 @@ describe('QA 1.7 / AC3: under the domain filter the domain links stay, the other
     expect(screen.queryByTestId('dep-hidden')).toBeNull(); // the one hidden link (survey test) is HCP's
     cleanup();
     wrap(<DependenciesView params={new URLSearchParams()} />, gs, 'hcp');
-    expect(screen.getByTestId('dep-hidden')).toHaveTextContent('1 link of repositories that are not counted');
+    expect(screen.getByTestId('dep-hidden')).toHaveTextContent('1 link of repositories that are not data products');
   });
 });
 

@@ -17,7 +17,7 @@ import StepWeekChart, { StepLegend, deliveryStepWeeks, stepWords } from '@/compo
 import { useSnapshot } from '@/lib/context';
 import { useDomainFilter } from '@/lib/domainFilter';
 import { isUnknownDomain } from '@/lib/select';
-import { fmtDateTimeZone, fmtShort, fmtValue, plural } from '@/lib/format';
+import { fmtDateTimeZone, fmtShort, fmtValue, plural, successShare } from '@/lib/format';
 import { href } from '@/lib/router';
 import { C, SIGNALS } from '@/lib/theme';
 import { useWidth } from '@/lib/useWidth';
@@ -33,7 +33,6 @@ const FAILED = SIGNALS.red.color;
 const PROD = SIGNALS.green.color;
 const DAY = 86_400_000;
 
-const pct = (n: number, of: number) => (of ? fmtValue(n / of, 'share') : '–');
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY);
 const prodEnv = (d: Delivery) => d.envs.find((e) => e.prod)?.id;
 const envName = (d: Delivery, id: string) => d.envs.find((e) => e.id === id)?.label ?? id;
@@ -62,6 +61,14 @@ function Tile({ title, value, caption, link, testId }: { title: string; value: s
 
 const pathEnvs = (d: Delivery) => d.envs.filter((e) => e.path);
 
+/** Who the window's deployments came from, in words that keep one total (user feedback 2026-12-01: "94 of 96" beside
+    "96" read as two different totals). */
+export function deployedCaption(succeeded: number, total: number, days: number): string {
+  if (succeeded >= total) return `by all ${total} data products`;
+  const idle = total - succeeded;
+  return `by ${succeeded} data products; ${idle} had no successful deployment in ${days} days`;
+}
+
 /* The Delivery page's own figures (roadmap 1.2): on the platform, reached validation and in production are the
    Executive tab's headline numbers (KeyMetrics) and the promotion path below, so they are not repeated here. */
 function Headline({ d, listed }: { d: Delivery; listed: boolean }) {
@@ -70,11 +77,11 @@ function Headline({ d, listed }: { d: Delivery; listed: boolean }) {
   return (
     <div className="grid gap-px border-t border-line bg-line sm:grid-cols-3">
       <Tile testId="del-teams" title="Teams building" value={String(d.teams.length)} caption={`${shipping} with a product in production`} />
-      <Tile testId="del-deploys" title={`Successful deployments, ${d.windowDays} days`} value={fmtValue(t.succeeded30d, 'count')} caption={`from ${t.active30d} of ${t.repos} repositories`} />
+      <Tile testId="del-deploys" title={`Successful deployments, ${d.windowDays} days`} value={fmtValue(t.succeeded30d, 'count')} caption={deployedCaption(d.repos.filter((r) => !r.excluded && r.deploys30d > r.failed30d).length, t.repos, d.windowDays)} />
       {listed ? (
         <Tile testId="del-not-in-register-count" title="Not in the register" value={String(t.notInRegister)} caption={`of ${t.repos} repositories have no register product`} />
       ) : (
-        <Tile testId="del-prod-count" title="In production" value={String(t.reachedProd)} caption={`of ${t.repos} repositories deployed there at least once`} />
+        <Tile testId="del-prod-count" title="In production" value={String(t.reachedProd)} caption={`of ${t.repos} data products have reached production`} />
       )}
     </div>
   );
@@ -85,7 +92,7 @@ function Funnel({ d }: { d: Delivery }) {
   const path = d.envs.filter((e) => e.path);
   return (
     <div className="border-t border-line px-6 py-5" data-testid="del-funnel">
-      <h3 className="text-small font-medium text-ink-2">Promotion path: repositories with a successful deployment</h3>
+      <h3 className="text-small font-medium text-ink-2">Promotion path: data products that have reached each step (a successful deployment there, at any time)</h3>
       <ol className="m-0 mt-3 list-none space-y-2 p-0">
         {path.map((e) => (
           <li key={e.id}>
@@ -146,7 +153,9 @@ export function KeyMetrics() {
     <section aria-label="Headline numbers" className="overflow-hidden rounded-panel border border-line bg-panel print-break-avoid" data-testid="key-metrics">
       <ScopeTag delivery className="mx-6 mt-3" />
       <div className={`grid gap-px bg-line md:grid-cols-3 ${filtered ? 'mt-3 border-t border-line' : ''}`}>
-        <KeyTile testId="key-onboarded" title="Repositories on the platform" value={t.onboarded} of={t.repos} caption={`+${month} in the last 4 weeks`} color={C.data1} link={href.delivery()} />
+        {/* Every data product (a counted GitHub repository), not "deployed at least once": a failed first deployment counted
+            there while the map called the product "Not deployed yet" (review 2026-12-01). */}
+        <KeyTile testId="key-onboarded" title="Data products" value={t.repos} of={t.repos} caption={`+${month} new in the last 4 weeks`} color={C.data1} link={href.delivery()} />
         {validation && (
           <KeyTile testId="key-validation" title={`Reached ${validation.label.toLowerCase()}`} value={validation.repos} of={t.repos} caption={`of ${t.repos}`} color={OK} link={href.delivery({ env: validation.id })} />
         )}
@@ -178,11 +187,11 @@ export function DeliverySummary({ link = false }: { link?: boolean }) {
           Delivery <SourceLabel source="github" /><ScopeTag delivery />
         </h2>
         <p className="text-small text-ink-3">
-          {d.totals.repos} data product repositories in {d.org ?? 'GitHub'}{listed ? `, ${d.totals.notInRegister} not in the register` : ''} · fetched {fmtDateTimeZone(d.fetchedAt)}
+          {d.totals.repos} data products (repositories in {d.org ?? 'GitHub'}){listed ? `, ${d.totals.notInRegister} not in the register` : ''} · fetched {fmtDateTimeZone(d.fetchedAt)}
           {link && (
             <>
               {' · '}
-              <a href={href.delivery()} data-testid="delivery-open">Every repository</a>
+              <a href={href.delivery()} data-testid="delivery-open">Every data product</a>
             </>
           )}
         </p>
@@ -265,9 +274,9 @@ function WeeklyChart({ weeks, scope }: { weeks: DeliveryWeek[]; scope: string })
     domain's. */
 function useRepoScope(): string {
   const { id, name, split, full } = useDomainFilter();
-  if (!id || !split) return 'all counted repositories';
+  if (!id || !split) return 'all data products';
   const d = full.domains.find((x) => x.id === id);
-  return d && isUnknownDomain(d) ? 'counted repositories with no domain assigned' : `counted ${name} repositories`;
+  return d && isUnknownDomain(d) ? 'data products with no domain assigned' : `${name} data products`;
 }
 
 /* Successful deployments per week, by step of the promotion path (1.4b). A week built before 2026-11-23 has no
@@ -335,7 +344,7 @@ function Teams({ d }: { d: Delivery }) {
           <thead>
             <tr>
               <th scope="col" className={TH}>Team</th>
-              <th scope="col" className={`${TH} text-right`}>Repositories</th>
+              <th scope="col" className={`${TH} text-right`}>Data products</th>
               {pathEnvs(d).slice(1).map((e) => (
                 <th key={e.id} scope="col" className={`${TH} text-right`}>Reached {e.label.toLowerCase()}</th>
               ))}
@@ -389,7 +398,7 @@ export function EnvLadder({ repo, d }: { repo: DeliveryRepo; d: Delivery }) {
   );
 }
 
-type SortKey = 'name' | 'team' | 'status' | 'type' | 'conf' | 'lastProd' | 'failed';
+type SortKey = 'name' | 'team' | 'status' | 'type' | 'conf' | 'lastProd' | 'deploys';
 
 function Pill({ to, on, children, testId }: { to: string; on: boolean; children: React.ReactNode; testId?: string }) {
   return (
@@ -430,7 +439,7 @@ function Repos({ d, params }: { d: Delivery; params: URLSearchParams }) {
     type: (r) => r.classification?.[TYPE] ?? 'zz',
     conf: (r) => r.classification?.[CONFIDENTIALITY] ?? 'zz',
     lastProd: (r) => r.lastProdDeploy ?? '',
-    failed: (r) => (r.deploys30d ? r.failed30d / r.deploys30d : -1),
+    deploys: (r) => r.deploys30d * 1e6 + (r.deploys30d - r.failed30d),
   };
   const scope = d.repos.filter((r) => (all || !r.excluded) && (!team || r.team === team) && (!env || r.envs.some((e) => e.env === env && e.lastSuccess)));
   const rows = useMemo(() => {
@@ -468,7 +477,7 @@ function Repos({ d, params }: { d: Delivery; params: URLSearchParams }) {
     <section aria-labelledby="del-repos-h" className="overflow-hidden rounded-panel border border-line bg-panel" data-testid="del-repos">
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-6 pb-4">
         <h2 id="del-repos-h" className="text-heading font-semibold text-ink">
-          {plural(rows.length, 'repository', 'repositories')}
+          {plural(rows.length, 'data product')}
           {envLabel && <span className="text-ink-3"> · succeeded in {envLabel}</span>}
           {team && <span className="text-ink-3"> · {teamLabel}</span>}<ScopeTag delivery className="ml-1 align-middle" />
         </h2>
@@ -507,37 +516,38 @@ function Repos({ d, params }: { d: Delivery; params: URLSearchParams }) {
           })}
         </div>
       )}
-      <ScrollTable label="Repositories" maxHeight="70dvh" testId="del-repo-scroll">
+      <ScrollTable label="Data products" maxHeight="70dvh" testId="del-repo-scroll">
         <table className="w-full border-separate border-spacing-0 text-body" data-testid="del-repo-table" data-count={rows.length}>
           <thead className="sticky top-0 z-20">
             <tr>
-              {head('name', 'Repository')}
+              {head('name', 'Data product')}
               {head('team', 'Team')}
               {head('status', 'Status')}
               {classified && head('type', 'Type')}
               {classified && head('conf', 'Classification')}
-              {head('lastProd', 'Last successful production deployment')}
-              {head('failed', `Failed, ${d.windowDays} days`, true)}
+              {head('lastProd', 'Last in production')}
+              {head('deploys', `Deployments, ${d.windowDays} days`, true)}
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.name} className="hover:bg-panel-2" data-repo={r.name}>
+                {/* The data product by name (its page), its GitHub repository below (user decision 2026-12-01: one
+                    term, "data product"; the repository is where it lives). */}
                 <td className={TD}>
-                  {r.url ? (
-                    <a href={r.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold whitespace-nowrap text-ink no-underline hover:text-clear hover:underline">
-                      {r.name} <ArrowUpRightIcon width={12} height={12} />
-                    </a>
-                  ) : (
-                    <span className="font-semibold whitespace-nowrap text-ink">{r.name}</span>
-                  )}
+                  {productLink(s, r.name, r.urn)}
                   <span className="block text-small whitespace-nowrap">
-                    {r.excluded ? (
-                      <span className="text-ink-3">Not counted: {r.excluded}</span>
-                    ) : r.urn ? (
-                      <a href={href.product(r.urn)}>Product page</a>
+                    {r.url ? (
+                      <a href={r.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ink-3 no-underline hover:text-clear hover:underline">
+                        {r.name} <ArrowUpRightIcon width={10} height={10} />
+                      </a>
                     ) : (
-                      <span className="text-ink-3" data-testid="del-not-in-register">Not in register</span>
+                      <span className="text-ink-3">{r.name}</span>
+                    )}
+                    {r.excluded ? (
+                      <span className="text-ink-3"> · Not counted: {r.excluded}</span>
+                    ) : (
+                      !r.urn && <span className="text-ink-3" data-testid="del-not-in-register"> · Not a data product this week</span>
                     )}
                   </span>
                 </td>
@@ -550,8 +560,18 @@ function Repos({ d, params }: { d: Delivery; params: URLSearchParams }) {
                 </td>
                 {classified && <td className={TD}>{classCell(TYPE, r.classification?.[TYPE])}</td>}
                 {classified && <td className={TD}>{classCell(CONFIDENTIALITY, r.classification?.[CONFIDENTIALITY])}</td>}
-                <td className={`${TD} whitespace-nowrap ${r.lastProdDeploy ? 'text-ink' : 'text-ink-3'}`}>{r.lastProdDeploy ? fmtShort(r.lastProdDeploy) : 'Never'}</td>
-                <td className={`${TD} text-right whitespace-nowrap tnum text-ink-2`}>{r.deploys30d ? pct(r.failed30d, r.deploys30d) : <span className="text-ink-3">–</span>}</td>
+                {/* Empty when it never reached production: "Never" on most rows was noise (user decision 2026-12-01). */}
+                <td className={`${TD} whitespace-nowrap text-ink`}>{r.lastProdDeploy ? fmtShort(r.lastProdDeploy) : null}</td>
+                <td className={`${TD} text-right whitespace-nowrap tnum text-ink-2`}>
+                  {r.deploys30d ? (
+                    <>
+                      {r.deploys30d}
+                      <span className="text-ink-3"> · {successShare(r.deploys30d - r.failed30d, r.deploys30d) ?? r.deploys30d - r.failed30d} succeeded</span>
+                    </>
+                  ) : (
+                    <span className="text-ink-3">None</span>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -561,9 +581,11 @@ function Repos({ d, params }: { d: Delivery; params: URLSearchParams }) {
   );
 }
 
+/** The data product by its name, linked to its page; the repository name when it is not a product this week. */
 function productLink(s: Snapshot, repo: string, urn?: string) {
-  return urn && s.products.some((p) => p.urn === urn) ? (
-    <a href={href.product(urn)} className="font-semibold whitespace-nowrap text-ink no-underline hover:text-clear hover:underline">{repo}</a>
+  const p = urn ? s.products.find((x) => x.urn === urn) : undefined;
+  return p ? (
+    <a href={href.product(p.urn)} title={repo} className="font-semibold whitespace-nowrap text-ink no-underline hover:text-clear hover:underline">{p.name}</a>
   ) : (
     <span className="font-semibold whitespace-nowrap text-ink">{repo}</span>
   );
@@ -588,7 +610,7 @@ function WeekBars({ d, values, color, label, testId }: { d: Delivery; values: nu
   );
 }
 
-/* Repositories on the platform, week by week: the running total of first deployments. */
+/* Data products deployed, week by week: the running total of first deployments. */
 function Growth({ d }: { d: Delivery }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const added = d.weekly.reduce((a, w) => a + w.firstDeploys, 0);
@@ -605,8 +627,8 @@ function Growth({ d }: { d: Delivery }) {
   const area = `${line} L${x(points.length - 1)},${y(0)} L${x(0)},${y(0)} Z`;
   return (
     <div ref={ref} data-testid="del-growth" data-start={start} data-end={points.at(-1)}>
-      <h3 className="text-small font-medium text-ink-2">Repositories on the platform, week by week</h3>
-      <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} className="mt-2 block" role="img" aria-label={`Repositories on the platform: ${start} twelve weeks ago, ${points.at(-1)} now`}>
+      <h3 className="text-small font-medium text-ink-2">Data products deployed, week by week</h3>
+      <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} className="mt-2 block" role="img" aria-label={`Data products deployed: ${start} twelve weeks ago, ${points.at(-1)} now`}>
         <line x1={PAD.left} x2={width - PAD.right} y1={y(0)} y2={y(0)} stroke={C.line} />
         <path d={area} fill={C.data1} opacity={0.14} />
         <path d={line} fill="none" stroke={C.data1} strokeWidth={2} strokeLinejoin="round" />
@@ -635,19 +657,19 @@ export function Momentum({ link = false }: { link?: boolean }) {
           Momentum <SourceLabel source="github" /><ScopeTag delivery />
         </h2>
         <p className="text-small text-ink-3">
-          Last 12 weeks · {plural(month, 'repository step', 'repository steps')} further along the path in the last 4 weeks
+          Last 12 weeks · {plural(month, 'step')} forward on the path (a data product reaching Validation or Production) in the last 4 weeks
           {link && (
             <>
               {' · '}
-              <a href={href.delivery()} data-testid="momentum-open">Every repository</a>
+              <a href={href.delivery()} data-testid="momentum-open">Every data product</a>
             </>
           )}
         </p>
       </div>
-      <div className="grid gap-x-10 gap-y-6 border-t border-line px-6 py-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-6 border-t border-line px-6 py-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <Growth d={d} />
         <div className="space-y-6">
-          <WeekBars d={d} values={d.weekly.map((w) => w.firstDeploys)} color={C.data1} label="New repositories, first deployment" testId="del-onboarding" />
+          <WeekBars d={d} values={d.weekly.map((w) => w.firstDeploys)} color={C.data1} label="New data products, first deployment" testId="del-onboarding" />
           <WeekBars d={d} values={perWeek} color={PROD} label="Reached validation or production for the first time" testId="del-promotions" />
         </div>
       </div>
@@ -669,7 +691,7 @@ function Broken({ d }: { d: Delivery }) {
           <table className="w-full border-separate border-spacing-0 text-body" data-testid="del-broken-table" data-count={d.broken.length}>
             <thead className="sticky top-0 z-20">
               <tr>
-                <th scope="col" className={TH}>Repository</th>
+                <th scope="col" className={TH}>Data product</th>
                 <th scope="col" className={TH}>Environment</th>
                 <th scope="col" className={TH}>Failing since</th>
                 <th scope="col" className={TH}>Last success there</th>
@@ -683,7 +705,7 @@ function Broken({ d }: { d: Delivery }) {
                   <td className={`${TD} whitespace-nowrap`}>
                     <span className="text-ink">{fmtShort(b.since)}</span> <span className="text-small text-ink-3 tnum">{plural(Math.max(0, daysBetween(b.since, day)), 'day')}</span>
                   </td>
-                  <td className={`${TD} whitespace-nowrap ${b.lastSuccess ? 'text-ink-2' : 'text-ink-3'}`}>{b.lastSuccess ? fmtShort(b.lastSuccess) : 'Never'}</td>
+                  <td className={`${TD} whitespace-nowrap ${b.lastSuccess ? 'text-ink-2' : 'text-ink-3'}`}>{b.lastSuccess ? fmtShort(b.lastSuccess) : 'Never succeeded'}</td>
                 </tr>
               ))}
             </tbody>
@@ -715,7 +737,35 @@ function Bypass({ d }: { d: Delivery }) {
   );
 }
 
-/** Deployment reliability: failure rate, production attempts, what is failing now, production commits that
+/** Deployment success per environment, Production first: the share of the deployments with a result that succeeded,
+    with the counts beside it, never one share over every environment (a failed Dev run is routine). Neutral ink, no
+    red: a failed run is usually retried and fixed (user decisions 2026-12-01). Below SHARE_MIN_N, counts only. */
+function SuccessByEnv({ d }: { d: Delivery }) {
+  const rows = [...pathEnvs(d)].reverse();
+  return (
+    <div className="flex min-w-0 flex-col gap-2 bg-panel p-6" data-testid="del-success-rate">
+      <h3 className="text-small font-medium text-ink-2">Deployment success, {d.windowDays} days</h3>
+      <table className="w-full text-body tnum">
+        <tbody>
+          {rows.map((e) => {
+            const ok = e.deploys30d - e.failed30d;
+            const share = successShare(ok, e.deploys30d);
+            return (
+              <tr key={e.id}>
+                <th scope="row" className="py-0.5 pr-3 text-left font-normal text-ink-2">{e.label}</th>
+                <td className="py-0.5 text-right font-semibold text-ink">{e.deploys30d ? share ?? `${ok} of ${e.deploys30d}` : <span className="font-normal text-ink-3">None</span>}</td>
+                <td className="py-0.5 pl-3 text-right text-small text-ink-3">{share ? `${fmtValue(ok, 'count')} of ${fmtValue(e.deploys30d, 'count')}` : ''}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <span className="text-small text-ink-3">Failed runs are usually retried and fixed: see time to recover.</span>
+    </div>
+  );
+}
+
+/** Deployment reliability: failed deployments per environment, production attempts, what is failing now, production commits that
     skipped validation and how fast teams recover. Folded away at the end of the Delivery view: useful to the
     platform team, not the headline. */
 export function DeliveryHealth({ open = false }: { open?: boolean }) {
@@ -730,12 +780,11 @@ export function DeliveryHealth({ open = false }: { open?: boolean }) {
           <span aria-hidden="true" className="inline-block text-ink-3 transition-transform group-open:rotate-90">▸</span>
           Deployment reliability <SourceLabel source="github" /><ScopeTag delivery />
         </h2>
-        <span className="text-small text-ink-3">Failure rate, failing now, recovery time · for the platform team</span>
+        <span className="text-small text-ink-3">Failed deployments, failing now, recovery time · for the platform team</span>
       </summary>
-      <div className="grid gap-px border-t border-line bg-line sm:grid-cols-2 xl:grid-cols-5">
-        <Tile testId="del-failure-rate" title={`Failure rate, ${d.windowDays} days`} value={pct(t.failed30d, t.deploys30d)} caption={`${fmtValue(t.failed30d, 'count')} of ${fmtValue(t.deploys30d, 'count')} failed`} />
-        <Tile testId="del-prod-attempts" title={`Production attempts, ${d.windowDays} days`} value={String(t.prodAttempts30d)} caption={`${t.prodFailed30d} failed, ${t.prodAttempts30d - t.prodFailed30d} succeeded`} />
-        <Tile testId="del-broken-now" title="Failing now" value={String(t.brokenNow)} caption={`of ${t.pathEnvs} repository steps on the path: the latest deployment failed`} />
+      <div className="grid gap-px border-t border-line bg-line sm:grid-cols-2 xl:grid-cols-4">
+        <SuccessByEnv d={d} />
+        <Tile testId="del-broken-now" title="Failing now" value={String(t.brokenNow)} caption="product environments whose latest deployment failed" />
         <Tile testId="del-bypass-30d" title={`Production without validation, ${d.windowDays} days`} value={t.prodCommits30d ? `${t.bypass30d} of ${t.prodCommits30d}` : '–'} caption={t.prodCommits30d ? 'commits deployed to production that never went through validation' : 'No commit reached production in the window'} />
         <Tile testId="del-recovery" title={`Time to recover, ${d.windowDays} days`} value={fmtHours(t.recoveryHours30d)} caption={t.recoveryHours30d !== undefined ? 'median, from a failed deployment to the next success' : 'No failure was followed by a success'} />
       </div>

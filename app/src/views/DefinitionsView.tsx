@@ -1,6 +1,8 @@
 /* #/definitions  Generated from the registry carried in the snapshot. While the register has no gate dates, the
    gate-based definitions (domain health, flags, gates, lifecycle stages, quarters) give way to the platform ones.
-   What one deployment is, and what each deployment count covers, is shown in both modes when the GitHub extract is in. */
+   What one deployment is, and what each deployment count covers, is shown in both modes when the GitHub extract is in.
+   GitHub data only: NextData is not connected (user decision 2026-12-01), so nothing here names it and an old week's
+   NextData metric is left out. */
 
 import FlagBadge from '@/components/FlagBadge';
 import { OWNER } from '@/components/Owner';
@@ -94,14 +96,14 @@ const td = 'px-6 py-4 align-top';
 export default function DefinitionsView() {
   const s = useSnapshot();
   const gates = hasGates(s);
-  const metrics = [...s.registry.metrics].sort((a, b) => a.order - b.order).filter((m) => gates || READINESS.includes(m.id));
+  const metrics = [...s.registry.metrics].sort((a, b) => a.order - b.order).filter((m) => m.coverage !== 'nextdata' && (gates || READINESS.includes(m.id)));
   const window = s.delivery?.windowDays ?? 30;
   return (
     <div className="space-y-10" data-testid="definitions-view">
       <div>
         <h1 className="text-title font-semibold text-ink">How each number is defined</h1>
         <p className="mt-3 max-w-[68ch] text-lead text-ink-2">
-          Week of {weekOf(s.asOfDate)}, as of {fmtDate(s.asOfDate)}, quarter {quarterLabel(s.quarter)}. {gates ? 'All numbers come from the product register and its source files.' : 'There are no gate dates yet, so this week the numbers come from the platform: the GitHub extract decides which products exist; NextData and the validation report add to it.'} No number comes from a self-assessed rating. When fewer than three products give a median, the dashboard shows each value. Self-reported values have a label.
+          Week of {weekOf(s.asOfDate)}, as of {fmtDate(s.asOfDate)}, quarter {quarterLabel(s.quarter)}. {gates ? 'All numbers come from the product register and its source files.' : 'There are no gate dates yet, so this week the numbers come from GitHub: each counted GitHub repository is one data product.'} No number comes from a self-assessed rating. When fewer than three products give a median, the dashboard shows each value. Self-reported values have a label.
         </p>
       </div>
 
@@ -126,23 +128,19 @@ export default function DefinitionsView() {
       {!gates && (
         <Section id="pstages-h" title="Platform stages">
           <ul className="divide-y divide-line">
-            {platformStages(s).map((st) => (
+            {platformStages(s).filter((st) => st.step >= 0).map((st) => (
               <li key={st.key} className="flex flex-col gap-2 px-6 py-4 sm:flex-row sm:items-center sm:gap-4" data-testid={`pstage-def-${st.key}`}>
                 <span className="inline-flex w-44 shrink-0 items-center gap-2 text-body font-semibold text-ink">
                   <PlatformMark stage={st} size={18} />
                   {st.label}
                 </span>
                 <span className="max-w-[68ch] text-body text-ink-2">
-                  {st.step < 0
-                    ? 'No GitHub repository is matched to the product (naming rules, the data_product_urn property or the crosswalk).'
-                    : st.step === 0
-                      ? 'The product has a repository, but no deployment in it has succeeded yet.'
-                      : `The furthest step of the promotion path with a successful deployment is ${st.label} (environment ${st.key}).`}
+                  {st.step === 0 ? 'The data product has no successful deployment yet.' : `The furthest step of the promotion path with a successful deployment is ${st.label} (environment ${st.key}).`}
                 </span>
               </li>
             ))}
             <li className="max-w-[90ch] px-6 py-4 text-body text-ink-3">
-              The stage mark fills one segment per step reached; on the map, the product's hexagon fills one level per step from the bottom. GitHub decides, never the register: a gate is a governance decision and the dashboard does not infer one from a deployment.
+              The stage mark fills one segment per step reached; on the map, the product's hexagon fills one level per step from the bottom. GitHub decides. A gate is a governance decision, so the dashboard does not infer one from a deployment.
             </li>
           </ul>
         </Section>
@@ -152,10 +150,10 @@ export default function DefinitionsView() {
         <Section id="deployments-h" title="Deployments">
           <dl className="divide-y divide-line" data-testid="deployment-defs">
             {[
-              ['Deployment', 'One deployment of a repository to one environment, as GitHub records it. One GitHub Actions workflow run can make more than one deployment, one for each environment. Environments are Dev, Validation and Production on the promotion path, and other environments such as the NextData dev cluster. The result is success, failure or error; a deployment without a result is still running.'],
-              ['Successful deployments per week', 'The deployments started in the week whose result is success, split by the step of the promotion path where they ran: Dev, Validation and Production. Successful deployments in environments off the promotion path, such as the NextData dev cluster, show as "Other environments". Deployments that failed, ended in error or are still running are not counted; failures stay in the failure rate ("Failed, 30 days" and Deployment reliability). The steps and the other environments add up to the successful deployments of the week. On the Delivery view: all counted repositories (tooling, template and test repositories are not counted), or the repositories of the selected domain. On a product page: that product\'s repository only. Weeks run Monday to Sunday in UTC.'],
-              [`Deployments, ${window} days`, `Deployments in the last ${window} days that have a result, in all environments. Deployments still running are not counted. "Failed, ${window} days" is the share of these that failed or ended in error.`],
-              [`Successful deployments, ${window} days`, `Deployments in the last ${window} days whose result is success, in every environment.`],
+              ['Deployment', 'One deployment of a data product to one environment, as GitHub records it. One GitHub Actions workflow run can make more than one deployment, one for each environment. Only the environments of the promotion path count: Dev, Validation and Production. The result is success, failure or error; a deployment without a result is still running.'],
+              ['Successful deployments per week', 'The deployments started in the week whose result is success, split by the step of the promotion path where they ran: Dev, Validation and Production. Deployments that failed, ended in error or are still running are not counted; failures are counted under Deployment reliability. On the Delivery view: all data products, or the data products of the selected domain (tooling, template and test repositories are not data products and are not counted). On a product page: that data product only. Weeks run Monday to Sunday in UTC.'],
+              [`Deployments, ${window} days`, `Deployments in the last ${window} days that have a result, in Dev, Validation and Production. Deployments still running are not counted. The failed ones are counted beside them.`],
+              [`Successful deployments, ${window} days`, `Deployments in the last ${window} days whose result is success, in Dev, Validation and Production.`],
               ['Successful production deployment', 'A deployment to Production whose result is success. "Last successful production deployment", "successful in production" and "successful production deployments ever" count only these.'],
             ].map(([term, rule]) => (
               <div key={term} className="flex flex-col gap-1 px-6 py-4 sm:flex-row sm:gap-4">
@@ -171,11 +169,11 @@ export default function DefinitionsView() {
         <Section id="dhealth-h" title="Delivery progress and reliability">
           <dl className="divide-y divide-line">
             {[
-              ['Repositories onboarded', 'Counted repositories with at least one deployment. A repository counts as onboarded in the week of its first deployment.'],
-              ['Milestone', 'The first successful deployment of a repository in a step of the promotion path. Recent milestones lists the validation and production firsts, newest first.'],
-              ['Failing now (reliability)', 'A repository and step of the promotion path whose latest deployment with a result failed or ended in error. It stays failing until a later deployment there succeeds. A product is also failing now when NextData reports it Failed or Unreachable.'],
-              [`Production without validation, ${window} days`, `Commits deployed to production successfully in the last ${window} days that had no earlier successful deployment to validation in the same repository. Commits are matched exactly: a production deployment of a different commit (for example a merge commit) counts here even if its changes were validated.`],
-              [`Time to recover, ${window} days`, `The median time from a failed deployment in the last ${window} days to the next successful deployment in the same repository and environment. Failures that were never followed by a success are not counted.`],
+              ['Data products onboarded', 'Data products with at least one deployment. A data product counts as onboarded in the week of its first deployment.'],
+              ['Milestone', 'The first successful deployment of a data product in a step of the promotion path. Recent milestones lists the validation and production firsts, newest first.'],
+              ['Failing now (reliability)', 'A data product and step of the promotion path whose latest deployment with a result failed or ended in error. It stays failing until a later deployment there succeeds.'],
+              [`Production without validation, ${window} days`, `Commits deployed to production successfully in the last ${window} days that had no earlier successful deployment to validation of the same data product. Commits are matched exactly: a production deployment of a different commit (for example a merge commit) counts here even if its changes were validated.`],
+              [`Time to recover, ${window} days`, `The median time from a failed deployment in the last ${window} days to the next successful deployment of the same data product in the same environment. Failures that were never followed by a success are not counted.`],
             ].map(([term, rule]) => (
               <div key={term} className="flex flex-col gap-1 px-6 py-4 sm:flex-row sm:gap-4">
                 <dt className="w-64 shrink-0 text-body font-semibold text-ink">{term}</dt>
@@ -189,7 +187,7 @@ export default function DefinitionsView() {
       {s.delivery?.classification && (
         <Section id="class-h" title="Classification">
           <p className="max-w-[90ch] px-6 pt-4 text-body text-ink-3">
-            Each product links data control framework terms in its repository's nextdata/spec.py; the names and definitions are the framework glossary's. The product type and the data classification are the filters of the repository table and the products list. A repository whose spec links no term of a kind shows "Not in spec".
+            Each data product links data control framework terms in the spec of its GitHub repository; the names and definitions are the framework glossary's. The product type and the data classification are filters of the products list. A data product whose spec links no term of a kind shows "Not in spec".
           </p>
           <dl className="divide-y divide-line">
             {s.delivery.classification.slice(0, 2).flatMap((k) =>
@@ -208,7 +206,7 @@ export default function DefinitionsView() {
 
       <Section id="owners-h" title="Owners">
         <dl className="divide-y divide-line" data-testid="owner-defs">
-          {(['declared', 'default', 'missing', 'not_confirmed'] as const).map((st) => (
+          {(['declared', 'missing', 'not_confirmed'] as const).map((st) => (
             <div key={st} className="flex flex-col gap-1 px-6 py-4 sm:flex-row sm:gap-4" data-owner-status={st}>
               <dt className="w-64 shrink-0 text-body font-semibold text-ink">{OWNER[st].word}</dt>
               <dd className="m-0 max-w-[68ch] text-body text-ink-2">{OWNER[st].rule}</dd>
@@ -216,7 +214,7 @@ export default function DefinitionsView() {
           ))}
         </dl>
         <p className="max-w-[90ch] border-t border-line px-6 py-4 text-body text-ink-3" data-testid="owner-privacy">
-          One Data Product Owner per product, first found in the register (when one is used), the NextData catalog, then the repository. Privacy: only a declared owner&apos;s work email is shown; never logins. A default owner shows the email the repository names, marked as the default. An email is shown only when no display name exists, and never for developers, admins or consumers. No list is filtered or sorted by owner, and search does not match an email.
+          One Data Product Owner per data product, read from its GitHub repository. Privacy: only a declared owner&apos;s work email is shown; never logins. A default owner shows the email the GitHub repository names, marked as the default. An email is shown only when no display name exists, and never for developers, admins or consumers. No list is filtered or sorted by owner, and search does not match an email.
         </p>
       </Section>
 

@@ -210,7 +210,7 @@ export default function DependenciesView({ params }: { params: URLSearchParams }
         </h1>
         <p className="mt-2 max-w-[80ch] text-lead text-pretty text-ink-2">Which data product reads which. Data flows left to right, from the product that provides it to the product that reads it.</p>
         <p className="mt-1 text-small text-ink-3">
-          From the inputs each repository's nextdata/spec.py declares and the register's input products
+          From the inputs each data product's spec declares in its GitHub repository
           {s.delivery?.fetchedAt ? ` · GitHub extract of ${fmtDateTimeZone(s.delivery.fetchedAt)}` : ''}
         </p>
       </header>
@@ -218,10 +218,10 @@ export default function DependenciesView({ params }: { params: URLSearchParams }
       {empty ? (
         <section className="rounded-panel border border-line bg-panel px-6 py-10 text-center" data-testid="dep-empty">
           <p className="text-lead text-ink">{domain ? `No declared dependencies for ${domainName} products in this week's extract.` : "No declared dependencies in this week's extract."}</p>
-          <p className="mt-2 text-small text-ink-3">A dependency shows here once a spec declares an input from another data product, or the register names one.</p>
+          <p className="mt-2 text-small text-ink-3">A dependency shows here once a data product's spec declares an input from another data product.</p>
           {graph.hidden.length > 0 && (
             <p className="mt-1 text-small text-ink-3" data-testid="dep-hidden">
-              {graph.hidden.length === 1 ? '1 link of repositories that are not counted (tooling, template, test) is hidden.' : `${graph.hidden.length} links of repositories that are not counted (tooling, template, test) are hidden.`}
+              {graph.hidden.length === 1 ? '1 link of repositories that are not data products (tooling, template, test) is hidden.' : `${graph.hidden.length} links of repositories that are not data products (tooling, template, test) are hidden.`}
             </p>
           )}
         </section>
@@ -252,7 +252,7 @@ export default function DependenciesView({ params }: { params: URLSearchParams }
             </div>
             {graph.hidden.length > 0 && (
               <p className="border-t border-line px-6 py-3 text-small text-ink-3" data-testid="dep-hidden">
-                {plural(graph.hidden.length, 'link')} of repositories that are not counted (tooling, template, test) left out.
+                {plural(graph.hidden.length, 'link')} of repositories that are not data products (tooling, template, test) left out.
               </p>
             )}
           </section>

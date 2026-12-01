@@ -285,7 +285,7 @@ def domain_source_checks(run: GithubRun, match: GithubMatch, declared: dict[str,
         issues.append(DQItem("info", "GH_DOMAIN_SOURCE_MISSING", f"{head} no domain from an onboarding request (no request in {where} names edp-<team>-dp-<product>, or the request sets no domain): {', '.join(no_request)}", file="github/repositories.csv"))
     if no_nxd:
         head = _many(len(no_nxd), "repository has", "repositories have")
-        issues.append(DQItem("info", "GH_DOMAIN_SOURCE_MISSING", f"{head} no EDP_DATA_PRODUCT_DOMAIN (no nextdata/.nxd-params.json on the default branch, or no value in it): {', '.join(no_nxd)}", file="github/repositories.csv"))
+        issues.append(DQItem("info", "GH_DOMAIN_SOURCE_MISSING", f"{head} no domain in the parameter file (EDP_DATA_PRODUCT_DOMAIN in .nxd-params.json on the default branch): {', '.join(no_nxd)}", file="github/repositories.csv"))
     for i in run.spec_issues:
         if i.code == "REQUEST_UNPARSED":
             at = f"{i.file}:{i.line}" if i.line else i.file

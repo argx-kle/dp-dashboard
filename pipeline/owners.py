@@ -10,7 +10,10 @@ The params value wins when both are emails and differ (user decision 2026-11-23)
 OWNER_MISMATCH item in the DQ report only. A value that is not one email address is never written: a GitHub login
 (the onboarding falls back to the first admin's login when a team has no head) is `login_like`.
 domain-owners.yaml of the onboarding repository (team -> head email) is read into memory only: an owner equal to the
-head of any team is `default` (the onboarding default, "Default owner (domain head)").
+head of any team is `default` in github/owners.csv. The build no longer treats it apart (user decision 2026-12-01: the
+owner a repository declares is its DPO, also when it is the team head).
+README.md "Data product owner:** Name (`email`)" (the onboarding template since 2026-11) gives the owner's display name,
+kept only when its email is the owner declared in the parameter file or spec (owner_name).
 
 Build side: precedence register -> NextData catalog -> repository (spec/params) -> none. An owner is shown by
 display name, else (user decision 2026-11-23, CLAUDE.md guardrail exception) by the work email declared in the
@@ -150,15 +153,31 @@ def _kind(values: list[str]) -> str:
     return "empty" if values else "missing"
 
 
-def owner_row(repo: str, ref: str, spec_text: str | None, params_text: str | None, heads: set[str] | None) -> dict:
-    """One github/owners.csv row. owner_email is written only for a declared or default owner."""
+README_OWNER = re.compile(r"Data product owner:\*{0,2}\s*([^`(\n]+?)\s*\(\s*`?([^`)\s]+)`?\s*\)")
+DISPLAY_NAME = re.compile(r"^[^\W\d_][^\W\d_ .'-]*(?:[ .'-]+[^\W\d_][^\W\d_ .'-]*){1,4}$")
+
+
+def readme_owner_name(text: str | None, email: str | None) -> str | None:
+    """The display name the README gives the data product owner, only when the email beside it is `email`."""
+    if not text or not email:
+        return None
+    m = README_OWNER.search(text)
+    if not m or m.group(2).strip().lower() != email.strip().lower():
+        return None
+    name = " ".join(m.group(1).replace("*", "").split())
+    return name if len(name) <= 60 and DISPLAY_NAME.match(name) and not LOGIN.search(name) else None
+
+
+def owner_row(repo: str, ref: str, spec_text: str | None, params_text: str | None, heads: set[str] | None, readme_text: str | None = None) -> dict:
+    """One github/owners.csv row. owner_email (and owner_name) are written only for a declared or default owner."""
     pv = params_owner_value(params_text)
     sv = spec_owner_values(spec_text)
     p_email = pv.strip() if is_owner_email(pv) else None  # a login with a domain is a login: never written
     s_email = next((v.strip() for v in sv if is_owner_email(v)), None)
     chosen = p_email or s_email
-    row = {"repo_name": repo, "ref": ref, "source": None, "status": None, "owner_email": None, "mismatch": False}
+    row = {"repo_name": repo, "ref": ref, "source": None, "status": None, "owner_email": None, "owner_name": None, "mismatch": False}
     if chosen:
+        row["owner_name"] = readme_owner_name(readme_text, chosen)
         row["source"] = "params" if p_email else "spec"
         row["owner_email"] = chosen
         row["status"] = "default" if heads and chosen.lower() in heads else "declared"
@@ -258,17 +277,13 @@ def resolve_owners(products: list, run, match, names: OwnerNames, screening, has
     emails: set[str] = set()
     used: set[str] = set()
     rows = run.owners if run is not None else {}
-    defaults = {r.email.lower() for r in rows.values() if r.status == "default" and r.email}
-    head_hashes = (run.head_hashes if run is not None else None) or set()
     catalog_logins = 0
     unknown_status = 0
 
-    def is_head(email: str) -> bool:
-        """The onboarding default: the email of any team head, whatever source names it."""
-        return email.strip().lower() in defaults or head_hash(email) in head_hashes
-
-    def shown(pc, value: str) -> str:
-        """The display name of owner-names.yaml when its email is the owner's, else the email itself."""
+    def shown(pc, value: str, readme_name: str | None = None) -> str:
+        """The display name of owner-names.yaml when its email is the owner's, else the name the repository's README
+        gives that owner, else the email itself. An owner equal to a team head is no longer told apart: the owner a
+        repository declares is its DPO (user decision 2026-12-01)."""
         roles = [pc.urn] + ([pc.github.name] if pc.github is not None else [])
         for role in roles:
             if role in names.entries:
@@ -278,6 +293,11 @@ def resolve_owners(products: list, run, match, names: OwnerNames, screening, has
                     return name
                 issues.append(DQItem("warning", "OWNER_NAME_STALE", f"{OWNER_NAMES}: the entry for {role} names another owner than this week's; the declared owner is shown", urn=pc.urn, file=OWNER_NAMES))
                 return value
+        if readme_name:
+            hit = screening.match(readme_name)
+            if not hit:
+                return readme_name
+            issues.append(DQItem("warning", "OWNER_SCREENING", f"The owner name in the README of {pc.github.name} matches screening rule ({hit}); the work email is shown", urn=pc.urn, file="github/owners.csv"))
         return value
 
     for pc in products:
@@ -290,15 +310,13 @@ def resolve_owners(products: list, run, match, names: OwnerNames, screening, has
             hit = screening.match(dpo)
             if hit:
                 issues.append(DQItem("blocker", "OWNER_SCREENING", f"The register owner (dpo) matches screening rule ({hit}); the register takes display names only", urn=pc.urn, file="Products", row=pc.p.row))
-            default = is_email(dpo) and is_head(dpo)
-            owner = Owner(dpo, "default" if default else "register", "default" if default else "declared")
+            owner = Owner(dpo, "register", "declared")
         elif catalog and not LOGIN.search(catalog):
             hit = screening.match(catalog, skip=("email",) if is_email(catalog) else ())
             if hit:
                 issues.append(DQItem("blocker", "OWNER_SCREENING", f"The NextData catalog owner matches screening rule ({hit}); it is not shown", urn=pc.urn, file="nextdata"))
             elif is_email(catalog):
-                status = "default" if is_head(catalog) else "declared"
-                owner = Owner(shown(pc, catalog), "nextdata" if status == "declared" else "default", status)
+                owner = Owner(shown(pc, catalog), "nextdata", "declared")
                 if owner.value == catalog:
                     emails.add(catalog.lower())
             else:
@@ -310,8 +328,7 @@ def resolve_owners(products: list, run, match, names: OwnerNames, screening, has
             if hit:
                 issues.append(DQItem("blocker", "OWNER_SCREENING", f"The owner declared in {pc.github.name} matches screening rule ({hit}); it is not shown", urn=pc.urn, file="github/owners.csv"))
             else:
-                status = "default" if row.status == "default" or is_head(row.email) else "declared"
-                source = "default" if status == "default" else "spec"
+                source = "spec"
                 rec = getattr(pc.platform, "validation", None)
                 vstatus = getattr(rec, "owner_status", None)
                 if vstatus is not None and vstatus not in KNOWN_VALIDATION_STATUSES:
@@ -319,7 +336,7 @@ def resolve_owners(products: list, run, match, names: OwnerNames, screening, has
                 if vstatus is not None and vstatus != "Declared":
                     owner = Owner(None, source, "not_confirmed")
                 else:
-                    owner = Owner(shown(pc, row.email), source, status)
+                    owner = Owner(shown(pc, row.email, row.name), source, "declared")
                     if owner.value == row.email:
                         emails.add(row.email.lower())
         elif catalog:
@@ -339,8 +356,6 @@ def resolve_owners(products: list, run, match, names: OwnerNames, screening, has
         for r in sorted(counted, key=lambda r: r.repo):
             if r.mismatch:
                 issues.append(DQItem("warning", "OWNER_MISMATCH", f"{r.repo}: nextdata/spec.py and .nxd-params.json name different owners; EDP_OWNER_EMAIL of .nxd-params.json is used", file="github/owners.csv", report_only=True))
-        if run.owner_heads is None and any(r.status in EMAIL_STATUSES for r in rows.values()):
-            issues.append(DQItem("warning", "OWNER_HEADS_UNKNOWN", "The team heads (domain-owners.yaml) could not be read when the extract ran, so an owner left at the onboarding default counts as declared; run `dp fetch-github`", file="github/fetch.csv"))
     if (run is not None and run.has_owners) or has_catalog:
         missing = [pc for pc in products if owners[pc.urn].status == "missing"]
         if missing:

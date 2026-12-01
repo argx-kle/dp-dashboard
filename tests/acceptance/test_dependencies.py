@@ -173,7 +173,7 @@ def test_at_deps_05_only_reads_and_only_the_files_it_needs(fetched):
     _, stub = fetched
     assert {m for m, _ in stub.calls} <= {"GET", "POST"}
     files = sorted({unquote(urlparse(u).path).split("/contents/", 1)[1] for _, u in stub.calls if "/contents/" in u})
-    allowed = re.compile(r"^(nextdata/spec\.py|nextdata/\.nxd-params\.json|nextdata/edp_platform/design_rules\.toml|nextdata/[a-z_/]+\.py|DP-TO-DP-ACCESS/[^/]+/[^/]+\.ya?ml|requests/data-product/[^/]+\.ya?ml|domain-owners\.yaml)$")
+    allowed = re.compile(r"^(nextdata/spec\.py|nextdata/\.nxd-params\.json|nextdata/edp_platform/design_rules\.toml|nextdata/[a-z_/]+\.py|DP-TO-DP-ACCESS/[^/]+/[^/]+\.ya?ml|requests/data-product/[^/]+\.ya?ml|domain-owners\.yaml|README\.md)$")
     assert [f for f in files if not allowed.match(f)] == []
     assert "nextdata/layout.py" in files
     assert "nextdata/models.py" not in files  # imported by journey_insights, but no source needs it
@@ -340,14 +340,14 @@ def test_at_deps_18_broken_specs_are_flagged_not_skipped(snap):
     assert any("DP-TO-DP-ACCESS/patient/pj_app.yaml" in d["message"] for d in unparsed)
     assert next(d for d in unparsed if "rx_claims" in d["message"])["urn"] == "nxd:dp-claims-rx-claims"
     missing = _dq(snap, "SPEC_MISSING")
-    assert [d["message"] for d in missing] == ["1 counted patient repository has no nextdata/spec.py on the default branch or main, so its inputs are not known: edp-patient-dp-crmsys"]
+    assert [d["message"] for d in missing] == ["1 patient data product has no spec file (spec.py) on the default branch or main, so its inputs are not known: edp-patient-dp-crmsys"]
     unknown = _dq(snap, "SPEC_INPUT_UNKNOWN")
     assert len(unknown) == 1 and "edp-ops-dp-orphan_feed reads dp-ops-ghost-feed" in unknown[0]["message"]
 
 
 def test_at_deps_19_grant_without_input_is_information(snap, built):
     info = _dq(snap, "GRANT_WITHOUT_INPUT")
-    assert [(d["severity"], d["message"]) for d in info] == [("info", "Team claims may read edp-ops-dp-orphan_feed (port snowflake; dev), but no nextdata/spec.py of a claims repository declares it as an input")]
+    assert [(d["severity"], d["message"]) for d in info] == [("info", "Team claims may read edp-ops-dp-orphan_feed (port snowflake; dev), but the spec of no claims data product declares it as an input")]
     assert info[0] not in [vars(w) for w in built.check.warnings]
 
 

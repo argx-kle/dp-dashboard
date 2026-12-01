@@ -1,0 +1,102 @@
+# Automatic refresh: read what changed on GitHub, rebuild this week's pack and put it live (`dp refresh --publish`).
+#
+# Off until the repository variable DP_AUTOREFRESH is "on" (Settings > Secrets and variables > Actions > Variables), so
+# merging this file starts nothing. What it needs, and why, is in README.md ("Automatic refresh"):
+#   secrets  DP_READ_TOKEN     read access to the argenxDataAI repositories (repo + read:org): the GitHub extract
+#            DP_PUBLISH_TOKEN  write access to argenxDataAI/cdp-apps-tech-delivery-dashboard (branches, pull requests)
+#            DP_INPUTS_URL     (optional) a private, short-lived link to a zip of the files that are not on GitHub
+#   Real data never enters git: the previous extract and the inputs live in the Actions cache of this repository.
+#
+# How often: every 5 minutes, the shortest GitHub allows. An unchanged GitHub costs about 5 of the 5,000 hourly API
+# calls (112 "not modified" answers are free), so the cadence uses about 1 % of the limit; `dp refresh` stops by itself
+# when fewer than 500 calls are left. The live pack changes only when the data changed, and at most every 30 minutes.
+
+name: Refresh
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      reseed:
+        description: "Download the inputs that are not on GitHub again (crosswalk, validation)"
+        type: boolean
+        default: false
+      publish:
+        description: "Put the result live (the schedule always does)"
+        type: boolean
+        default: true
+      force:
+        description: "Publish even if the data did not change"
+        type: boolean
+        default: false
+
+# One run at a time: a slow run delays the next instead of overlapping it.
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    if: github.event_name == 'workflow_dispatch' || vars.DP_AUTOREFRESH == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GITHUB_TOKEN: ${{ secrets.DP_READ_TOKEN }} # the GitHub extract (pipeline/github_fetch.py reads GITHUB_TOKEN first)
+      GH_TOKEN: ${{ secrets.DP_PUBLISH_TOKEN }} # the gh CLI and git: the pull request on the CDP app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e .
+
+      # The app is built once per change of app/, not on every run.
+      - id: template
+        uses: actions/cache@v4
+        with:
+          path: app/dist
+          key: template-${{ hashFiles('app/**', '!app/node_modules/**', '!app/dist/**') }}
+      - if: steps.template.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - if: steps.template.outputs.cache-hit != 'true'
+        run: cd app && npm ci && npm run build
+
+      # The previous extract (the base of the incremental read) and the inputs, from the last successful run.
+      - uses: actions/cache/restore@v4
+        id: data
+        with:
+          path: |
+            inbox
+            state
+          key: dp-data-restore
+          restore-keys: dp-data-
+      - name: Download the inputs that are not on GitHub
+        if: github.event.inputs.reseed == 'true' || steps.data.outputs.cache-matched-key == ''
+        env:
+          DP_INPUTS_URL: ${{ secrets.DP_INPUTS_URL }}
+        run: |
+          [ -n "$DP_INPUTS_URL" ] || { echo "::warning::No saved inputs and no DP_INPUTS_URL: the pack is built from GitHub alone (no crosswalk or validation)"; exit 0; }
+          curl --fail --silent --show-error --location "$DP_INPUTS_URL" --output inputs.zip
+          mkdir -p inbox state && unzip -o -q inputs.zip -d . && rm inputs.zip
+
+      - name: Refresh
+        run: |
+          dp refresh --publish ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.publish != 'true' && '--dry-run' || '' }} ${{ github.event.inputs.force == 'true' && '--force' || '' }}
+
+      # A new cache entry each run; the next run restores the latest one. Saved only when the run succeeded.
+      - uses: actions/cache/save@v4
+        with:
+          path: |
+            inbox
+            state
+          key: dp-data-${{ github.run_id }}-${{ github.run_attempt }}

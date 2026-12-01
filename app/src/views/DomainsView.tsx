@@ -1,7 +1,7 @@
 /* #/domains  The Domains tab with no domain chosen (roadmap 1.2): a short chooser, at most 1.5 screens at 1366 x 768.
    The domain table with its key numbers (each name opens that domain's deep dive, #/domains/<id>, without setting
    the global filter), and the two organisation-wide pages that keep their own addresses: Delivery (every
-   repository) and Dependencies (the interaction map). Reads the whole week, like the domain table on the
+   data product) and Dependencies (the interaction map). Reads the whole week, like the domain table on the
    executive overview's Table view. */
 
 import DomainSummaryTable from '@/components/DomainSummaryTable';
@@ -23,7 +23,7 @@ function PageLink({ to, title, text, testId }: { to: string; title: string; text
 export default function DomainsView() {
   const s = useSnapshot();
   const links = [
-    s.delivery && <PageLink key="delivery" to={href.delivery()} title="Delivery" text="Every repository, how far it has got and how it deploys, by team" testId="domains-delivery" />,
+    s.delivery && <PageLink key="delivery" to={href.delivery()} title="Delivery" text="Every data product, how far it has got and how it deploys, by team" testId="domains-delivery" />,
     s.links && <PageLink key="deps" to={href.dependencies()} title="Dependencies" text="Which data product reads which, across domains" testId="domains-dependencies" />,
   ].filter(Boolean);
   return (

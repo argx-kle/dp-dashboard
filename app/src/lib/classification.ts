@@ -1,6 +1,7 @@
-/* Data control framework classification from each repository's nextdata/spec.py (snapshot.delivery.classification
-   names the kinds and codes). The repository table and the product filters use the first two kinds: product type
-   (source-aligned, aggregated, consumer-aligned) and data classification (confidentiality). */
+/* Data control framework classification from the spec in each data product's GitHub repository
+   (snapshot.delivery.classification names the kinds and codes). The product table and the product filters use the
+   first two kinds: product type (source-aligned, aggregated, consumer-aligned) and data classification
+   (confidentiality). */
 
 import type { ClassificationKind, Snapshot } from '@/types/snapshot';
 

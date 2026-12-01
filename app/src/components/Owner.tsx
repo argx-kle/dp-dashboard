@@ -1,37 +1,41 @@
 /* The Data Product Owner of a product (roadmap 1.3; rules: docs/metric-definitions.md, "Owners"). One owner per
-   product, with a status: declared (a name, or the owner's work email when no name exists), the onboarding default
-   (the domain head's email, provisional), missing, or not confirmed. An email is plain text, never a mailto link.
+   product, with a status: declared (a name, or the owner's work email when no name exists), missing, or not
+   confirmed. The owner a repository declares is its DPO, also when it is the team head (user decision 2026-12-01: the
+   "onboarding default" label is gone; an older week's "default" reads as declared). An email is plain text, never a
+   mailto link.
    No list is filtered or sorted by owner and search never matches an email: no individual tracking (privacy P4). */
 
 import type { ProductRow } from '@/types/snapshot';
 
-export type OwnerStatus = 'declared' | 'default' | 'missing' | 'not_confirmed';
+export type OwnerStatus = 'declared' | 'missing' | 'not_confirmed';
 
-/** The status, also for a week built before 2026-11-23 (no ownerStatus): an owner is declared, none is missing. */
-export const ownerStatus = (p: ProductRow): OwnerStatus => (p.ownerStatus as OwnerStatus | undefined) ?? (p.dpo ? 'declared' : 'missing');
+/** The status, also for a week built before 2026-11-23 (no ownerStatus: an owner is declared, none is missing) and
+    before 2026-12-01 ("default", the team head the repository names, is declared). */
+export const ownerStatus = (p: ProductRow): OwnerStatus => {
+  const st = p.ownerStatus ?? (p.dpo ? 'declared' : 'missing');
+  return st === 'default' ? (p.dpo ? 'declared' : 'missing') : st;
+};
 
 export const OWNER: Record<OwnerStatus, { word: string; rule: string }> = {
   declared: {
     word: 'Owner named',
-    rule: 'An owner is named: in the NextData catalog or the repository (or in a register, when one is used). Shown by name, or by work email when no name exists. Counts for "Owner named".',
-  },
-  default: {
-    word: 'Default owner (domain head)',
-    rule: 'The repository still names the onboarding default, the head of the team, until the team names an owner. Provisional; not counted as named.',
+    rule: `The data product's GitHub repository names an owner. Shown by name, or by work email when no name exists. Counts for "Owner named".`,
   },
   missing: {
     word: 'No owner recorded',
-    rule: 'No source names an owner, or the repository gives a GitHub login or something that is not one work email. A login is never an owner.',
+    rule: 'The GitHub repository names no owner, or gives a GitHub login or something that is not one work email. A login is never an owner.',
   },
   not_confirmed: {
     word: 'Owner not confirmed',
-    rule: 'The validation tool marks the repository owner as suspect, drifted, unconfirmed or unresolved, so it is not shown.',
+    rule: 'The validation tool marks the owner as suspect, drifted, unconfirmed or unresolved, so it is not shown.',
   },
 };
 
-const SOURCE: Record<string, string> = { register: 'from the register', nextdata: 'from NextData', spec: 'from the repository' };
+/* Where a declared owner comes from: the repository only (NextData is not connected, no register; user decisions
+   2026-11-24 and 2026-12-01). An older week's other sources show no source. */
+const SOURCE: Record<string, string> = { spec: 'from the repository' };
 
-/** One line for lists, previews and the table: the declared owner, else the status word. Never the default's email. */
+/** One line for lists, previews and the table: the declared owner, else the status word. */
 export function ownerText(p: ProductRow): string {
   const st = ownerStatus(p);
   return st === 'declared' && p.dpo ? p.dpo : OWNER[st].word;
@@ -52,13 +56,6 @@ export function OwnerValue({ product: p }: { product: ProductRow }) {
       <span data-testid="owner" data-owner-status={st}>
         <span className="text-ink-2">{p.dpo}</span>
         {p.dpoSource && SOURCE[p.dpoSource] && <span className="text-ink-3"> · {SOURCE[p.dpoSource]}</span>}
-      </span>
-    );
-  if (st === 'default')
-    return (
-      <span className="text-ink-3" title={OWNER.default.rule} data-testid="owner" data-owner-status={st}>
-        {OWNER.default.word}
-        {p.dpo && <span> · {p.dpo}</span>}
       </span>
     );
   return (

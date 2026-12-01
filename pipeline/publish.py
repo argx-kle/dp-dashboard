@@ -117,7 +117,7 @@ def sync_checkout(checkout: Path, remote_url: str) -> None:
         _git(checkout, "fetch", "--quiet", "origin", "main")
 
 
-def prepare(pack: Path, week: str | None, checkout: Path, remote_url: str, demo: bool = False, force: bool = False) -> Prepared:
+def prepare(pack: Path, week: str | None, checkout: Path, remote_url: str, demo: bool = False, force: bool = False, branch: str | None = None, auto: bool = False) -> Prepared:
     """Check the pack, then commit it as app/pack/index.html on publish/<week>, branched from the app's main."""
     data = read_snapshot(pack)
     week = check_pack(data, week, demo)
@@ -126,7 +126,8 @@ def prepare(pack: Path, week: str | None, checkout: Path, remote_url: str, demo:
     except privacy.PrivacyError as exc:
         raise PublishError(f"{exc}; {week} is not published") from None
     sync_checkout(checkout, remote_url)
-    branch = f"publish/demo-{week}" if demo else f"publish/{week}"
+    # A week that was already merged keeps its branch name on the remote, which cannot be force-pushed: pass a new one.
+    branch = branch or (f"publish/demo-{week}" if demo else f"publish/{week}")
     _git(checkout, "checkout", "--quiet", "--force", "-B", branch, "origin/main")
     _git(checkout, "clean", "--quiet", "-fd")
 
@@ -143,6 +144,9 @@ def prepare(pack: Path, week: str | None, checkout: Path, remote_url: str, demo:
     if demo:
         title = f"Publish the demo week {week} (made-up values)"
         body = f"Replaces the live pack ({live_week or 'none'}) with the made-up showcase week {week}, to preview the current design."
+    elif auto:
+        title = f"Automatic refresh {week}"
+        body = f"The {week} pack rebuilt from the latest GitHub data at {sign.get('approvedAt')}. Not reviewed by a person. Replaces {live_week or 'nothing'}."
     else:
         title = f"Publish {week}"
         body = f"The {week} pack, signed off by {sign.get('approvedBy')} at {sign.get('approvedAt')}. Replaces {live_week or 'nothing'}."
@@ -170,3 +174,26 @@ def push_and_open_pr(prep: Prepared, repo: str) -> str:
     if proc.returncode != 0:
         raise PublishError(f"Branch {prep.branch} is pushed but the pull request was not opened: {proc.stderr.strip()}")
     return proc.stdout.strip().splitlines()[-1]
+
+
+def fingerprint(data: dict) -> str:
+    """A snapshot's content without the time it was built and who signed it: two builds of the same data share one."""
+    return json.dumps({k: v for k, v in data.items() if k not in ("generatedAt", "signOff")}, sort_keys=True, separators=(",", ":"))
+
+
+def read_live(checkout: Path, remote_url: str) -> dict | None:
+    """The snapshot of the pack that is live now (the CDP app's main branch), or None when there is none."""
+    sync_checkout(checkout, remote_url)
+    proc = subprocess.run(["git", "-C", str(checkout), "show", f"origin/main:{PACK_PATH.as_posix()}"], capture_output=True, text=True, encoding="utf-8")
+    match = SNAPSHOT_RE.search(proc.stdout) if proc.returncode == 0 else None
+    try:
+        return json.loads(match.group(1).strip()) if match else None
+    except json.JSONDecodeError:
+        return None
+
+
+def enable_auto_merge(url: str, repo: str) -> str | None:
+    """Ask GitHub to merge the pull request as soon as the CDP app's required checks pass. None when it is set;
+    else why not (auto-merge off for the repository, a review required, ...): the pull request then waits for a person."""
+    proc = subprocess.run(["gh", "pr", "merge", url, "--repo", repo, "--squash", "--auto"], capture_output=True, text=True)
+    return None if proc.returncode == 0 else (proc.stderr or proc.stdout).strip()

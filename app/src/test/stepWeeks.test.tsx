@@ -146,7 +146,7 @@ describe('1.4b Delivery view: successful deployments per week, by step', () => {
     wrap(<DeliveryView params={new URLSearchParams()} />, withOther(gs));
     const block = screen.getByTestId('del-weekly');
     expect([...within(block).getByTestId('del-weekly-legend').querySelectorAll('li')].map((l) => l.textContent)).toEqual(['Dev', 'Validation', 'Production', 'Other environments']);
-    expect(within(block).getByTestId('del-weekly-scope')).toHaveTextContent('All counted repositories; Dev, Validation, Production and other environments; failed and running deployments not counted.');
+    expect(within(block).getByTestId('del-weekly-scope')).toHaveTextContent('All data products; Dev, Validation, Production and other environments; failed and running deployments not counted.');
     const last = bars(block, 'del-weekly-chart')[11];
     expect(last.total).toBe(gs.delivery!.weekly[11].succeeded + 1);
     expect(last.segs.at(-1)).toMatchObject({ step: 'other', value: 1, fill: 'var(--chart-step-other)' });
@@ -162,10 +162,10 @@ describe('1.4b Delivery view: successful deployments per week, by step', () => {
       expect(weeks[i].total, w.week).toBe(w.succeeded);
       expect(Object.fromEntries(weeks[i].segs.map((s) => [s.step, s.value])), w.week).toEqual(Object.fromEntries(Object.entries(w.byStep!).filter(([, n]) => n > 0)));
     });
-    // HCP is not the organisation: the week of 28 Sep has 1 success in HCP, 3 in all counted repositories.
+    // HCP is not the organisation: the week of 28 Sep has 1 success in HCP, 3 in all data products.
     expect(weeks[10].total).toBe(1);
     expect(snap.delivery!.weekly[10].succeeded).toBe(3);
-    expect(within(block).getByTestId('del-weekly-scope')).toHaveTextContent(/^Counted HCP repositories; /);
+    expect(within(block).getByTestId('del-weekly-scope')).toHaveTextContent(/^HCP data products; /);
   });
 
   it('shows zeros, not the organisation\'s split, for a domain with no repositories', () => {
@@ -187,7 +187,7 @@ describe('1.4b Delivery view: successful deployments per week, by step', () => {
     const block = screen.getByTestId('del-weekly');
     expect(within(block).getByTestId('del-weekly-note')).toHaveTextContent(NOTE);
     expect(within(block).getByRole('heading', { level: 2 })).toHaveTextContent(/^Deployments per week$/);
-    expect(within(block).getByTestId('del-weekly-scope')).toHaveTextContent('All counted repositories, all environments, any result.');
+    expect(within(block).getByTestId('del-weekly-scope')).toHaveTextContent('All data products, all environments, any result.');
     expect(block.querySelectorAll('[data-testid=del-week]')).toHaveLength(12);
     expect(within(block).queryByTestId('del-weekly-chart')).toBeNull();
     cleanup();
@@ -223,7 +223,7 @@ describe('1.4b product page: successful deployments per week in this repository,
     wrap(<ProductView urn="nxd:dp-ops-crmsys" />, snap);
     const block = screen.getByTestId('platform-github');
     expect(within(block).getByRole('heading', { level: 3, name: 'Successful deployments per week' })).toBeInTheDocument();
-    expect(within(block).getByTestId('delivery-weeks-scope')).toHaveTextContent('This repository; Dev, Validation and Production; failed and running deployments not counted.');
+    expect(within(block).getByTestId('delivery-weeks-scope')).toHaveTextContent('This data product; Dev, Validation and Production; failed and running deployments not counted.');
     expect([...within(block).getByTestId('delivery-weeks-legend').querySelectorAll('li')].map((l) => l.textContent)).toEqual(['Dev', 'Validation', 'Production']);
     const g = snap.products.find((p) => p.urn === 'nxd:dp-ops-crmsys')!.github!;
     const expected = g.weekly.map((_, i) => STEPS.reduce((a, e) => a + g.weeklyByStep![e][i], 0) + g.weeklySucceededOther![i]);
@@ -258,6 +258,6 @@ describe('1.4b product page: successful deployments per week in this repository,
     const block = screen.getByTestId('platform-github');
     expect(within(block).getByTestId('delivery-weeks-note')).toHaveTextContent(NOTE);
     expect(within(block).getByRole('heading', { level: 3, name: 'Deployments per week' })).toBeInTheDocument();
-    expect(within(block).getByTestId('delivery-weeks')).toHaveAttribute('aria-label', 'Deployments per week in this repository, last 12 weeks: 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2');
+    expect(within(block).getByTestId('delivery-weeks')).toHaveAttribute('aria-label', 'Deployments per week of this data product, last 12 weeks: 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2');
   });
 });

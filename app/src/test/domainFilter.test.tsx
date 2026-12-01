@@ -218,7 +218,7 @@ describe('picker and chip', () => {
   it('works in platform mode', () => {
     shell('#/?d=hcp', ng);
     expect(screen.getByTestId('exec-view')).toHaveAttribute('data-mode', 'platform');
-    expect(screen.getByTestId('key-onboarded')).toHaveAttribute('data-count', String(gs.delivery!.byDomain!.hcp.totals.onboarded));
+    expect(screen.getByTestId('key-onboarded')).toHaveAttribute('data-count', String(gs.delivery!.byDomain!.hcp.totals.repos));
     expect(screen.getAllByTestId('cluster-bubble')).toHaveLength(2);
   });
   it('a product outside the filter still opens, with a quiet note; Definitions are not filtered', async () => {
@@ -243,14 +243,14 @@ describe('picker and chip', () => {
   });
   it('Successful deployments per week says whose repositories it counts', () => {
     shell('#/delivery?d=hcp', gs);
-    expect(screen.getByTestId('del-weekly-scope')).toHaveTextContent('Counted HCP repositories; Dev, Validation and Production; failed and running deployments not counted.');
-    expect(screen.getByRole('group', { name: 'Successful deployments per week in counted HCP repositories, by step' })).toBeTruthy();
+    expect(screen.getByTestId('del-weekly-scope')).toHaveTextContent('HCP data products; Dev, Validation and Production; failed and running deployments not counted.');
+    expect(screen.getByRole('group', { name: 'Successful deployments per week in HCP data products, by step' })).toBeTruthy();
     cleanup();
     shell('#/delivery?d=unknown', gs);
-    expect(screen.getByTestId('del-weekly-scope')).toHaveTextContent('Counted repositories with no domain assigned');
+    expect(screen.getByTestId('del-weekly-scope')).toHaveTextContent('Data products with no domain assigned');
     cleanup();
     shell('#/delivery?d=hcp', old);
-    expect(screen.getByTestId('del-weekly-scope')).toHaveTextContent('All counted repositories; Dev, Validation and Production; failed and running deployments not counted.');
+    expect(screen.getByTestId('del-weekly-scope')).toHaveTextContent('All data products; Dev, Validation and Production; failed and running deployments not counted.');
   });
   it('an empty filtered list keeps the domain and says so; an empty domain offers every domain', () => {
     shell('#/products?d=hcp&stage=Ideation', s);

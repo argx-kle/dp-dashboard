@@ -36,7 +36,6 @@ export const COVERAGE: Record<string, { label: string; of: string; missing: stri
   usage: { label: 'Usage figures', of: 'live products', missing: 'Live products without a usage figure' },
   consumers: { label: 'First consumer dates', of: 'live products', missing: 'Live products without a first consumer date' },
   validation: { label: 'Validation score', of: 'active products', missing: 'Products without a validation score' },
-  nextdata: { label: 'Found in NextData', of: 'active products', missing: 'Products not found in NextData' },
   github: { label: 'GitHub repository', of: 'active products', missing: 'Products without a GitHub repository' },
 };
 
@@ -248,7 +247,7 @@ export function filterProducts(s: Snapshot, params: URLSearchParams): Filter {
   if (pst) {
     products = products.filter((p) => platformStage(s, p).key === pst.key);
     chips.push({ key: 'pstage', label: pst.label });
-    if (!metricId) title = pst.step < 0 ? 'Products not on GitHub' : pst.step === 0 ? 'Products never deployed successfully' : `Products that got as far as ${pst.label}`;
+    if (!metricId) title = pst.step === 0 ? 'Products never deployed successfully' : pst.step > 0 ? `Products that got as far as ${pst.label}` : `${pst.label} products`;
   }
   if (params.get('failing')) {
     const order = new Map(failingProducts(s).map((p, i) => [p.urn, i]));
@@ -284,7 +283,7 @@ export function filterProducts(s: Snapshot, params: URLSearchParams): Filter {
     chips.push({ key: 'missing', label: COVERAGE[missing].missing });
     if (!metricId) title = COVERAGE[missing].missing;
   }
-  // Classification from the repository's spec: product type (ptype) and data classification (conf); "none" = not linked.
+  // Classification from the spec in the product's GitHub repository: product type (ptype) and data classification (conf); "none" = not linked.
   for (const [param, kind] of [['ptype', TYPE], ['conf', CONFIDENTIALITY]] as const) {
     const want = params.get(param);
     if (!want) continue;
@@ -292,12 +291,6 @@ export function filterProducts(s: Snapshot, params: URLSearchParams): Filter {
     const name = want === 'none' ? `No ${(classKind(s, kind)?.label ?? kind).toLowerCase()}` : classLabel(s, kind, want) ?? want;
     chips.push({ key: param, label: name });
     if (!metricId) title = want === 'none' ? `Products with no ${(classKind(s, kind)?.label ?? kind).toLowerCase()} in the spec` : kind === TYPE ? `${name} products` : `${name} products (${want})`;
-  }
-  const runtime = params.get('runtime');
-  if (runtime) {
-    products = products.filter((p) => (p.nextdata?.runtime ?? 'Not in NextData') === runtime);
-    chips.push({ key: 'runtime', label: runtime });
-    if (!metricId) title = runtime === 'Not deployed' || runtime === 'Not in NextData' ? `${runtime} products` : `Products ${runtime.toLowerCase()} in NextData`;
   }
   return { products, chips, title };
 }

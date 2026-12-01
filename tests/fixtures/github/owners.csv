@@ -1,11 +1,11 @@
-﻿repo_name,ref,source,status,owner_email,mismatch
-edp-claims-dp-rx_claims,main,params,declared,dpo.rx@example.test,True
-edp-hcp-dp-hcp_master,dev,spec,declared,dpo.hcp@example.test,False
-edp-hcp-dp-survey_test,main,,missing,,False
-edp-nxd-dp-template,dev,params,declared,dpo.template@example.test,False
-edp-ops-dp-crmsys,dev,params,declared,dpo.crm@example.test,False
-edp-ops-dp-legacy_cube,dev,params,default,head.ops@example.test,False
-edp-ops-dp-orphan_feed,main,,missing,,False
-edp-patient-dp-crmsys,main,,no_spec,,False
-edp-patient-dp-journey_insights,main,params,default,head.hcp@example.test,False
-edp-patient-dp-pj_app,main,,login_like,,False
+﻿repo_name,ref,source,status,owner_email,owner_name,mismatch
+edp-claims-dp-rx_claims,main,params,declared,dpo.rx@example.test,,True
+edp-hcp-dp-hcp_master,dev,spec,declared,dpo.hcp@example.test,Made-Up Hcp Owner,False
+edp-hcp-dp-survey_test,main,,missing,,,False
+edp-nxd-dp-template,dev,params,declared,dpo.template@example.test,,False
+edp-ops-dp-crmsys,dev,params,declared,dpo.crm@example.test,,False
+edp-ops-dp-legacy_cube,dev,params,default,head.ops@example.test,,False
+edp-ops-dp-orphan_feed,main,,missing,,,False
+edp-patient-dp-crmsys,main,,no_spec,,,False
+edp-patient-dp-journey_insights,main,params,default,head.hcp@example.test,,False
+edp-patient-dp-pj_app,main,,login_like,,,False
