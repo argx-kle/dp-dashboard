@@ -179,7 +179,8 @@ AUTO_SIGNER = "Automatic refresh (not reviewed by a person)"
 @click.option("--dry-run", is_flag=True, help="With --publish: prepare the commit in the local copy and say what would happen; push nothing")
 @click.option("--app-repo", default=None, help="The CDP app repository (default: argenxDataAI/cdp-apps-tech-delivery-dashboard)")
 @click.option("--checkout", type=click.Path(path_type=Path), default=Path(".publish") / "cdp-app", show_default=True)
-def refresh(inbox: Path, out: Path, state: Path, template: Path, publish: bool, min_interval: int, reserve: int, force: bool, dry_run: bool, app_repo: str | None, checkout: Path) -> None:
+@click.option("--merge-green/--no-merge-green", default=True, show_default=True, help="When the CDP app does not allow auto-merge: wait for its checks and merge the pull request when they all pass")
+def refresh(inbox: Path, out: Path, state: Path, template: Path, publish: bool, min_interval: int, reserve: int, force: bool, dry_run: bool, app_repo: str | None, checkout: Path, merge_green: bool) -> None:
     """One automatic update: read what changed on GitHub, build this week's pack and, with --publish, put it live.
 
     Meant to run on a timer (.github/workflows/refresh.yml). Safe to run often: an unchanged GitHub reads almost free,
@@ -187,7 +188,7 @@ def refresh(inbox: Path, out: Path, state: Path, template: Path, publish: bool, 
     from datetime import datetime, timezone
 
     from pipeline.github_fetch import FetchError
-    from pipeline.publish import APP_REPO, PublishError, enable_auto_merge, fingerprint, prepare, push_and_open_pr, read_live
+    from pipeline.publish import APP_REPO, PublishError, enable_auto_merge, fingerprint, merge_when_green, prepare, push_and_open_pr, read_live
 
     today = datetime.now(timezone.utc).date()
     week = week_of(today)
@@ -231,7 +232,19 @@ def refresh(inbox: Path, out: Path, state: Path, template: Path, publish: bool, 
         sys.exit(1)
     click.echo(f"  pull request: {url}")
     why = enable_auto_merge(url, repo)
-    click.echo("  auto-merge is on: it deploys when the CDP app's checks pass" if why is None else f"  auto-merge not set ({why}); the pull request waits for a person")
+    if why is None:
+        click.echo("  auto-merge is on: it deploys when the CDP app's checks pass")
+        return
+    if not merge_green:
+        click.echo(f"  auto-merge not set ({why}); the pull request waits for a person")
+        return
+    # The CDP app does not allow auto-merge (2026-12-03): wait for its checks here and merge when they pass.
+    click.echo(f"  auto-merge not available ({why.splitlines()[0][:120]}); waiting for the CDP app's checks")
+    why = merge_when_green(url, repo)
+    if why is None:
+        click.echo("  merged: the CDP app deploys it now (about 7 minutes)")
+    else:  # a GitHub Actions warning, so the run summary shows it
+        click.echo(f"::warning::Not merged ({why}); the pull request waits for a person: {url}")
 
 @main.command()
 @click.option("--week", default=None, help="The signed-off week to publish, e.g. 2026-W48")

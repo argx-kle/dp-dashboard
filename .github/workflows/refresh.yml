@@ -7,15 +7,24 @@
 #            DP_INPUTS_URL     (optional) a private, short-lived link to a zip of the files that are not on GitHub
 #   Real data never enters git: the previous extract and the inputs live in the Actions cache of this repository.
 #
-# How often: every 5 minutes, the shortest GitHub allows. An unchanged GitHub costs about 5 of the 5,000 hourly API
-# calls (112 "not modified" answers are free), so the cadence uses about 1 % of the limit; `dp refresh` stops by itself
-# when fewer than 500 calls are left. The live pack changes only when the data changed, and at most every 30 minutes.
+# How often: twice a day (user request 2026-12-03), before the working day in Europe and on the US East Coast. GitHub
+# schedules run in UTC and can start up to about 30 minutes late; the fetch, build, CDP checks and deployment take
+# about 15 minutes more:
+#   05:17 UTC = 06:17 CET (07:17 CEST)                 Europe: fresh before the day starts
+#   11:17 UTC = 06:17 EST (07:17 EDT), 12:17 CET       US East: fresh before the day starts; Europe gets a midday update
+# Off the hour on purpose: GitHub delays more runs at :00. The live pack changes only when the data changed. Run it by
+# hand any time from the Actions tab ("Run workflow").
+#
+# Going live: the CDP app does not allow auto-merge, so `dp refresh` waits for the CDP app's checks and merges the pull
+# request itself when they all pass (DP_PUBLISH_TOKEN needs write access there). A failed check leaves it open for a
+# person and shows a warning on the run.
 
 name: Refresh
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "17 5 * * *"
+    - cron: "17 11 * * *"
   workflow_dispatch:
     inputs:
       reseed:
@@ -43,7 +52,7 @@ jobs:
   refresh:
     if: github.event_name == 'workflow_dispatch' || vars.DP_AUTOREFRESH == 'on'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45 # fetch and build about 5 minutes, the CDP app's checks up to 25
     env:
       GITHUB_TOKEN: ${{ secrets.DP_READ_TOKEN }} # the GitHub extract (pipeline/github_fetch.py reads GITHUB_TOKEN first)
       GH_TOKEN: ${{ secrets.DP_PUBLISH_TOKEN }} # the gh CLI and git: the pull request on the CDP app
