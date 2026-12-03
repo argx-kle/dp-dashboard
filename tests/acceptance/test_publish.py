@@ -132,3 +132,44 @@ def test_at_pub_auto_02_reads_the_live_pack_and_labels_an_automatic_refresh(tmp_
     assert prep.branch == "publish/2026-W47-auto-20261125-0900" and prep.title == "Automatic refresh 2026-W47"
     assert "Not reviewed by a person" in prep.body
     assert read_live(tmp_path / "checkout", app_remote)["weekId"] == "2026-W46"  # main is untouched until the pull request merges
+
+
+# --- Twice-daily refresh, merged when the CDP app's checks pass (user request 2026-12-03) ---------------------------
+
+
+class _FakeGh:
+    """Stands in for `gh`: each `pr checks` call answers the next list of check results; `pr merge` is recorded."""
+
+    def __init__(self, answers, merge_rc=0):
+        self.answers, self.merge_rc, self.calls = list(answers), merge_rc, []
+
+    def __call__(self, args, **_):
+        from types import SimpleNamespace
+
+        self.calls.append(args[1:3])
+        if args[1:3] == ["pr", "checks"]:
+            buckets = self.answers.pop(0) if self.answers else []
+            return SimpleNamespace(returncode=0, stdout=json.dumps([{"name": f"c{i}", "bucket": b} for i, b in enumerate(buckets)]), stderr="")
+        return SimpleNamespace(returncode=self.merge_rc, stdout="", stderr="refused" if self.merge_rc else "")
+
+
+def test_at_pub_auto_03_merges_only_after_every_check_passed_twice():
+    from pipeline.publish import merge_when_green
+
+    gh = _FakeGh([[], ["pending", "pass"], ["pass", "skipping"], ["pass", "skipping"]])
+    assert merge_when_green("u", "r", run=gh, sleep=lambda s: None) is None
+    assert gh.calls.count(["pr", "merge"]) == 1 and gh.calls[-1] == ["pr", "merge"]
+    assert gh.calls.count(["pr", "checks"]) == 4  # no merge on the first all-green answer
+
+
+def test_at_pub_auto_04_a_failed_check_or_a_timeout_leaves_the_pull_request_open():
+    from pipeline.publish import merge_when_green
+
+    failed = _FakeGh([["pass", "pending"], ["pass", "fail"]])
+    assert "failed" in merge_when_green("u", "r", run=failed, sleep=lambda s: None)
+    assert ["pr", "merge"] not in failed.calls
+    slow = _FakeGh([["pending"]] * 100)
+    assert "did not finish" in merge_when_green("u", "r", wait_minutes=2, poll_seconds=30, run=slow, sleep=lambda s: None)
+    assert ["pr", "merge"] not in slow.calls
+    refused = _FakeGh([["pass"], ["pass"]], merge_rc=1)
+    assert merge_when_green("u", "r", run=refused, sleep=lambda s: None) == "refused"

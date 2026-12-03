@@ -110,7 +110,7 @@ def parse_params(text: str | None) -> Params:
 DESIGN_FIELDS: dict[str, dict[str, str]] = {
     "data_product_type": {"Source-aligned": "data_product_type_DPT1_source_aligned", "Aggregated": "data_product_type_DPT2_aggregated", "Consumer-aligned": "data_product_type_DPT3_consumer_aligned"},
     "consumer_type": {"Human": "consumer_type_CT1_human", "Machine": "consumer_type_CT2_machine", "Both": "consumer_type_CT3_both"},
-    "confidentiality_level": {"Public": "confidentiality_C1_public", "Internal Use": "confidentiality_C2_internal", "Confidential": "confidentiality_C3_confidential", "Strictly Confidential": "confidentiality_C4_strictly_confidential"},
+    "confidentiality_level": {"Public": "confidentiality_C1_public", "Internal Use": "confidentiality_C2_internal", "Confidential": "confidentiality_C3_confidential", "Strictly Confidential": "confidentiality_C4_strictly_confidential", "Restricted": "confidentiality_C4_strictly_confidential", "Internal": "confidentiality_C2_internal"},
     "data_quality_integrity_level": {"Unobserved": "data_quality_integrity_DQI1_unobserved", "Incident-driven": "data_quality_integrity_DQI2_incident_driven", "Monitored": "data_quality_integrity_DQI3_monitored", "Diagnosable": "data_quality_integrity_DQI4_diagnosable"},
     "gxp_classification": {"Out of Scope": "gxp_classification_GxP1_out_of_scope", "Indirect": "gxp_classification_GxP2_indirect", "Direct": "gxp_classification_GxP3_direct"},
     "ai_act_tier": {"Minimal": "ai-act_tier_AIA1_minimal", "Limited": "ai-act_tier_AIA2_limited", "High": "ai-act_tier_AIA3_high", "Unacceptable": "ai-act_tier_AIA4_unacceptable"},

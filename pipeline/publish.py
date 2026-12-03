@@ -197,3 +197,40 @@ def enable_auto_merge(url: str, repo: str) -> str | None:
     else why not (auto-merge off for the repository, a review required, ...): the pull request then waits for a person."""
     proc = subprocess.run(["gh", "pr", "merge", url, "--repo", repo, "--squash", "--auto"], capture_output=True, text=True)
     return None if proc.returncode == 0 else (proc.stderr or proc.stdout).strip()
+
+
+def check_buckets(url: str, repo: str, run=subprocess.run) -> list[str] | None:
+    """The result of each check on the pull request: pass, fail, pending, skipping or cancel. None when unknown."""
+    proc = run(["gh", "pr", "checks", url, "--repo", repo, "--json", "name,bucket"], capture_output=True, text=True)
+    try:  # gh exits non-zero while checks are pending or failed, and still prints the list
+        return [c.get("bucket", "") for c in json.loads(proc.stdout or "")]
+    except (ValueError, AttributeError):
+        return None
+
+
+def merge_when_green(url: str, repo: str, wait_minutes: int = 25, poll_seconds: int = 30, run=subprocess.run, sleep=None) -> str | None:
+    """Merge the pull request once every CDP app check has passed: for a CDP app that does not allow auto-merge.
+
+    Waits for the checks to settle (the same all-green answer twice in a row, so a late check is not missed). None
+    when merged; else why not: a check failed or was cancelled, or the checks did not finish in time. The pull
+    request then stays open for a person."""
+    import time
+
+    sleep = sleep or time.sleep
+    green_in_a_row = 0
+    for _ in range(max(1, wait_minutes * 60 // poll_seconds)):
+        sleep(poll_seconds)
+        buckets = check_buckets(url, repo, run)
+        if not buckets:
+            green_in_a_row = 0
+            continue
+        if any(b in ("fail", "cancel") for b in buckets):
+            return "a CDP app check failed"
+        if "pending" in buckets:
+            green_in_a_row = 0
+            continue
+        green_in_a_row += 1
+        if green_in_a_row >= 2:
+            proc = run(["gh", "pr", "merge", url, "--repo", repo, "--squash"], capture_output=True, text=True)
+            return None if proc.returncode == 0 else ((proc.stderr or proc.stdout).strip() or "the merge was refused")
+    return f"the CDP app checks did not finish in {wait_minutes} minutes"

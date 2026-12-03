@@ -606,7 +606,7 @@ describe('Repositories and classification', () => {
     cleanup();
     wrap(<DeliveryView params={new URLSearchParams('conf=C4')} />, gs);
     expect(screen.getByTestId('del-repo-table')).toHaveAttribute('data-count', '1');
-    expect(screen.getByTestId('del-repo-table').querySelector('[data-repo=edp-patient-dp-journey_insights]')).toHaveTextContent('Strictly confidential');
+    expect(screen.getByTestId('del-repo-table').querySelector('[data-repo=edp-patient-dp-journey_insights]')).toHaveTextContent('Restricted');
   });
   it('filters products by type and data classification', () => {
     expect(filterProducts(gs, new URLSearchParams('conf=C3')).products.map((p) => p.urn)).toEqual(['nxd:dp-ops-crmsys']);

@@ -201,7 +201,7 @@ The `#/delivery` view and the Delivery panel on the executive overview come from
 | Kind | Codes |
 | --- | --- |
 | Product type (`data_product_type`) | DPT1 Source-aligned, DPT2 Aggregated, DPT3 Consumer-aligned |
-| Data classification (`confidentiality`) | C1 Public, C2 Internal, C3 Confidential, C4 Strictly confidential |
+| Data classification (`confidentiality`) | C1 Public, C2 Internal Use, C3 Confidential, C4 Restricted (labels since 2026-12-03; before: Internal, Strictly confidential) |
 | Consumer type, data quality integrity, GxP, AI Act tier, security integrity | shown on the product page |
 
 The repository table and the products list filter by product type (`ptype`) and data classification (`conf`); `none` lists those whose spec links no term of that kind. A product shows the classification of its matched repository.

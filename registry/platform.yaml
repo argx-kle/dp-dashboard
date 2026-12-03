@@ -108,9 +108,9 @@ github:
       label: Data classification
       codes:
         C1: [Public, Data that can be freely disclosed outside the organisation without any adverse impact if published.]
-        C2: [Internal, "Data intended for general use within the organisation, where disclosure outside it would cause minor impact."]
+        C2: [Internal Use, "Data intended for general use within the organisation, where disclosure outside it would cause minor impact."]
         C3: [Confidential, "Data restricted to a defined audience, where unauthorised disclosure would cause significant business, legal, or reputational harm."]
-        C4: [Strictly confidential, "The most sensitive data, accessible only to explicitly named individuals, where unauthorised disclosure would cause severe or critical harm."]
+        C4: [Restricted, "The most sensitive data, accessible only to explicitly named individuals, where unauthorised disclosure would cause severe or critical harm."]
     consumer_type:
       label: Consumer type
       codes:

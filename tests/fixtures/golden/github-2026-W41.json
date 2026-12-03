@@ -11618,7 +11618,7 @@
           },
           {
             "code": "C2",
-            "label": "Internal",
+            "label": "Internal Use",
             "definition": "Data intended for general use within the organisation, where disclosure outside it would cause minor impact."
           },
           {
@@ -11628,7 +11628,7 @@
           },
           {
             "code": "C4",
-            "label": "Strictly confidential",
+            "label": "Restricted",
             "definition": "The most sensitive data, accessible only to explicitly named individuals, where unauthorised disclosure would cause severe or critical harm."
           }
         ]
