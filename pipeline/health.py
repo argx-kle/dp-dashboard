@@ -2,12 +2,15 @@
 
 Definitions: docs/metric-definitions.md, section "Domain health". Health is a forecast against the pace expected by
 today, not the share of the final target: expected = target x share of the quarter elapsed; pace = certified /
-expected. A closed quarter is a result instead: above, met or below its target.
+expected. Three states (ADR-003 revision 2026-11-23, the roadmap's On Track / At Risk / Off Track): on-track at 90% of
+pace or more, at-risk 70% to 89%, off-track below 70%. Pace at 110% or more is still a signal: `ahead` on the item, not a
+state. A closed quarter is a result instead: above, met or below its target.
 """
 
 from __future__ import annotations
 
 import math
+from fractions import Fraction
 
 from pipeline.context import MetricContext, ProductCtx
 from pipeline.contracts import HealthItem
@@ -35,7 +38,8 @@ def is_late(ctx: MetricContext, pc: ProductCtx) -> bool:
 def expected_by_today(target: int, elapsed: float) -> int:
     """Target x share of the quarter elapsed, to the nearest whole product (halves round up), so anyone can check
     the verdict from the numbers on screen."""
-    return math.floor(target * elapsed + 0.5)
+    # Exact arithmetic: elapsed is days elapsed / days in the quarter, so a float half (46 x 13/92 = 6.5) rounded down.
+    return math.floor(target * Fraction(elapsed).limit_denominator(1000) + Fraction(1, 2))
 
 
 def health_status(certified: int, target: int | None, elapsed: float, closed: bool = False) -> str:
@@ -44,16 +48,25 @@ def health_status(certified: int, target: int | None, elapsed: float, closed: bo
     if closed:
         return "above-target" if certified > target else "met-target" if certified == target else "below-target"
     expected = expected_by_today(target, elapsed)
-    if expected == 0:  # nothing due yet: delivering early is ahead, delivering nothing is still on track
-        return "ahead" if certified > 0 else "on-track"
+    if expected == 0:  # nothing due yet: on track, whether or not something was delivered early
+        return "on-track"
     pace = certified / expected
-    if pace >= AHEAD:
-        return "ahead"
     if pace >= ON_TRACK:
         return "on-track"
     if pace >= AT_RISK:
         return "at-risk"
     return "off-track"
+
+
+def is_ahead(certified: int, target: int | None, elapsed: float, closed: bool = False) -> bool | None:
+    """The detail behind "On track (ahead of pace)": pace at 110% or more, or something certified while nothing was
+    due yet. None where it does not apply: no target, or a closed quarter."""
+    if target is None or closed:
+        return None
+    expected = expected_by_today(target, elapsed)
+    if expected == 0:
+        return certified > 0
+    return certified / expected >= AHEAD
 
 
 def scope_health(ctx: MetricContext, scope: str) -> HealthItem:
@@ -67,6 +80,7 @@ def scope_health(ctx: MetricContext, scope: str) -> HealthItem:
         quarter=ctx.quarter,
         scope=scope,
         status=health_status(certified, target, elapsed, ctx.closed),
+        ahead=is_ahead(certified, target, elapsed, ctx.closed),
         certified=certified,
         target=target,
         expected=expected,

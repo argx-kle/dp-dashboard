@@ -1,0 +1,4 @@
+requests:
+  - requesting_team: Patient
+    port: snowflake
+    environments: [dev, val, prod]

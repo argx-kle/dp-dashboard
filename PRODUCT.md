@@ -23,7 +23,7 @@ The view is built from facts recorded in the product register and source systems
 
 ## Operating Context
 
-- Weekly cycle: DPOs update the register Mon to Wed; the program team runs `dp check` and `dp build` on Thursday; the program lead reviews and runs `dp approve` on Friday; the signed-off `index.html`, with its "what changed" lines, goes to the executive Teams channel. A one-page PDF export is planned but not built.
+- Weekly cycle: DPOs update the register Mon to Wed; the program team runs `dp check` and `dp build` on Thursday; the program lead reviews and runs `dp approve` on Friday; `dp publish` opens the pull request that puts the signed-off `index.html`, with its "what changed" lines, on the CDP app (`tech-delivery-dashboard-prod.argenx.io`, behind Okta), and merging it deploys. A one-page PDF export is planned but not built.
 - Release 1 is a single HTML file opened locally (no server); Release 2 hosts the same file behind Entra ID sign-in.
 - Drill-down questions in the meeting are answered from the same file: domain view, product list, product detail.
 
@@ -32,8 +32,8 @@ The view is built from facts recorded in the product register and source systems
 - One-file dashboard (React + TypeScript, Vite single-file build), snapshot JSON embedded by the Python `dp` pipeline. Opens from `file://`, hash routing, under 2 seconds; template budget 640 KB (ADR-001).
 - Views: executive overview, domain view, product list, product detail, delivery (when the GitHub extract is in the inbox), definitions.
 - Headline metrics (leadership-agreed): certified this quarter vs target, median time to production (G1→G4), median time to first consumer, median active users per live product. Medians show n; self-reported values are labelled; nulls show "—" with a reason.
-- Flags: Behind (domain), Overdue, Slipping, No DPO, Not updated, Unused, Pending URN. Health is judged per domain: a pace forecast against the quarter target (Ahead, On track, Behind, Off track; ADR-003). Products show their lifecycle stage; their flag-derived signal only ranks the Needs attention list.
-- Print stylesheet fits the executive overview on one A4 landscape page.
+- Flags: Behind (domain), Overdue, Slipping, No DPO, Not updated, Unused, Pending URN. Health is judged per domain: a pace forecast against the quarter target (On track, At risk, Off track; ADR-003, three states since 2026-11-23). Products show their lifecycle stage; their flag-derived signal only ranks the Needs attention list.
+- Print stylesheet: goal is the executive overview on one A4 landscape page; measured 2026-11-20 it takes 4 to 5 pages (roadmap 1.2 restores the goal).
 - Made-up values only in the repository; real inbox files are opened only by people.
 - Out of scope: gate checklists, rule-level validation detail, editing data in the app.
 
@@ -44,7 +44,7 @@ The view is built from facts recorded in the product register and source systems
 - **Logo.** argenx wordmark files `argenx_r_rev_wht_rgb_260527.png` (reversed white, for dark grounds), `argenx_r_pos_clr_rgb_260527.png`, `argenx_r_pos_blk_rgb_260527.png`. Never recoloured or restyled.
 - **Voice.** "The immunology innovation company": courage and urgency for patients waiting for a breakthrough; Entrepreneurial Science; co-creation. Plain, factual, never hype.
 - **Standing preference (2026-10-06):** the category-standard executive dashboard composition, executed at the craft level of Linear, the Vercel dashboard and Apple Health's summary screen; no novelty worlds.
-- **Product-owner decisions (2026-10-06):** dark background; no draft watermark (the footer states draft or signed off, decision of 2026-10-07); domain section as a cluster map (domains as clusters, products as circles with a health-signal ring (a lifecycle-stage ring since 2026-10-08, ADR-003), hover lifts and previews key metrics); navigation between the tabs uses the react-bits GlareHover effect; UI components drawn from react-bits where they serve the task.
+- **Product-owner decisions (2026-10-06):** dark background; no draft watermark (the footer states draft or signed off, decision of 2026-10-07); domain section as a cluster map (domains as clusters, products as circles with a health-signal ring (a lifecycle-stage ring since 2026-10-08, ADR-003), hover lifts and previews key metrics; since 2026-11-22 a hexagon hive, roadmap 1.5); navigation between the tabs uses the react-bits GlareHover effect; UI components drawn from react-bits where they serve the task.
 
 ## Evidence on Hand
 

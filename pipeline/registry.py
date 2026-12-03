@@ -68,11 +68,14 @@ class Screening:
     patterns: dict[str, re.Pattern]
     terms: list[re.Pattern]
 
-    def match(self, text: str | None) -> str | None:
-        """Return the name of the first matching pattern/term, or None."""
+    def match(self, text: str | None, skip: tuple[str, ...] = ()) -> str | None:
+        """Return the name of the first matching pattern/term, or None. skip: pattern names not applied (an owner
+        declared by work email is screened for everything but the email pattern, item 1.3)."""
         if not text:
             return None
         for name, pat in self.patterns.items():
+            if name in skip:
+                continue
             if pat.search(text):
                 return name
         for pat in self.terms:
@@ -147,6 +150,13 @@ class DomainRule:
 
 
 @dataclass
+class ClassificationKind:
+    kind: str  # e.g. confidentiality
+    label: str  # e.g. Data classification
+    codes: dict[str, tuple[str, str]]  # code -> (name, definition)
+
+
+@dataclass
 class PlatformConfig:
     teams: dict[str, str]
     default_domain: str
@@ -163,6 +173,20 @@ class PlatformConfig:
     github_repo_pattern: str = "-dp-"
     github_prod_environments: list[str] = field(default_factory=list)
     github_environments: dict[str, str] = field(default_factory=dict)  # promotion path in order: environment -> label
+    github_classification: list[ClassificationKind] = field(default_factory=list)  # spec terms, display order
+    github_access_repo: str | None = None  # the onboarding repository with the team access requests
+    github_access_folder: str = "DP-TO-DP-ACCESS"
+    github_request_folder: str | None = "requests/data-product"  # onboarding requests in the access repository
+    github_domain_owners: str | None = "domain-owners.yaml"  # team -> head email, in the access repository (item 1.3)
+    area_only_domains: set[str] = field(default_factory=set)  # declared values that name only an area (compared by _key)
+
+    def team_exclusion(self, team: str) -> str:
+        """Why a product of an excluded team is not counted."""
+        label = self.teams.get(team, team)
+        return f"{label} repository, not a business data product" if team == "training" else f"{label} tooling, not a business data product"
+
+    def area_only(self, raw: str | None) -> bool:
+        return bool(raw) and _key(raw) in self.area_only_domains
 
     def env_index(self, env: str | None) -> int:
         return self.env_rank.index(env) if env in self.env_rank else len(self.env_rank)
@@ -194,6 +218,15 @@ def load_platform_config(registry_dir: Path = REGISTRY_DIR) -> PlatformConfig:
         github_repo_pattern=str(gh.get("repo_pattern") or "-dp-"),
         github_prod_environments=[str(e) for e in gh.get("prod_environments") or []],
         github_environments={str(k): str(v) for k, v in (gh.get("environments") or {}).items()},
+        github_classification=[
+            ClassificationKind(kind=str(k), label=str(v["label"]), codes={str(c): (str(d[0]), str(d[1])) for c, d in (v.get("codes") or {}).items()})
+            for k, v in (gh.get("classification") or {}).items()
+        ],
+        github_access_repo=str(gh["access_repo"]) if gh.get("access_repo") else None,
+        github_access_folder=str(gh.get("access_folder") or "DP-TO-DP-ACCESS"),
+        github_request_folder=str(gh["request_folder"]) if gh.get("request_folder") else None,
+        github_domain_owners=str(gh["domain_owners"]) if gh.get("domain_owners") else None,
+        area_only_domains={_key(str(v)) for v in gh.get("area_only_domains") or []},
     )
 
 

@@ -105,10 +105,12 @@ def _check_plan(p: Product, d: Derived, file: str, issues: list[DQItem]) -> None
         issues.append(DQItem("warning", "NO_PLAN", "No planned GA date", urn=p.urn, file=file, row=p.row))
 
 
-def run_platform_checks(ctx, res, src, as_of: date) -> list[DQItem]:
+def run_platform_checks(ctx, res, src, as_of: date, from_github: bool = False) -> list[DQItem]:
     """Register against platform: products missing on either side, Live without production, stale validation.
 
     ctx is the MetricContext with platform products attached; res the Resolution; src the PlatformSources.
+    from_github: the products are the counted repositories (item 1.11), so "not in the register" and "not in the
+    NextData listing" are not raised: GitHub is the list, the platform files only add to it.
     """
     from pipeline.platform import VAL_STALE_DAYS
 
@@ -123,13 +125,13 @@ def run_platform_checks(ctx, res, src, as_of: date) -> list[DQItem]:
             if not pp.include:
                 issues.append(DQItem("warning", "ND_EXCLUDED", f"On the register, but the platform rules leave it out: {pp.reason}", urn=pc.urn, file=products_file, row=pc.p.row))
         pending = pc.urn.lower().startswith("pending:")
-        if src.has_listing and not pending and (pp is None or not pp.deployments):
+        if src.has_listing and not from_github and not pending and (pp is None or not pp.deployments):
             issues.append(DQItem("warning", "ND_NOT_IN_CATALOG", "Not in the NextData listing", urn=pc.urn, file=products_file, row=pc.p.row))
         if pc.d.live and pp is not None and src.has_listing:
             if not any(d.env == "prod" and d.state == "Started" for d in pp.deployments):
                 env = pp.best_env(ctx.platform_cfg) or "no environment"
                 issues.append(DQItem("warning", "ND_STATUS", f"Live in the register, but NextData shows no running production deployment ({pp.runtime} in {env})", urn=pc.urn, file=list_file))
-    for pp in res.included:
+    for pp in [] if from_github else res.included:
         if pp.key not in matched:
             team = f"({ctx.platform_cfg.teams.get(pp.team, pp.team) if pp.team else 'no team'})"
             name = pp.display_name if pp.display_name.endswith(team) else f"{pp.display_name} {team}"  # two same-named products already carry their team
@@ -141,7 +143,8 @@ def run_platform_checks(ctx, res, src, as_of: date) -> list[DQItem]:
 
 
 def run_github_checks(ctx, match, run, as_of: date) -> list[DQItem]:
-    """Register against GitHub: Live without a production deployment, repositories missing on the register, a stale extract.
+    """Register against GitHub: Live without a production deployment, repositories missing on the register or with no
+    domain rule, a stale extract.
 
     ctx is the MetricContext with repositories attached; match the GithubMatch; run the GithubRun.
     """
@@ -157,6 +160,15 @@ def run_github_checks(ctx, match, run, as_of: date) -> list[DQItem]:
     for team, names in sorted(by_team.items()):
         many = len(names) != 1
         issues.append(DQItem("warning", "GH_NOT_IN_REGISTER", f"{len(names)} {team} repositor{'ies match' if many else 'y matches'} no product on the Products sheet (link or exclude in the crosswalk, source github): {', '.join(names)}", file="github/repositories.csv"))
+    no_domain: dict[str, list[str]] = defaultdict(list)
+    for name, (_, source) in sorted(match.domain.items()):
+        if source == "default" and name not in match.ignored:
+            no_domain[repo_names(name)[0] or "no team"].append(name)
+    default = ctx.domains.resolve(ctx.platform_cfg.default_domain) if ctx.platform_cfg else None
+    shown = default.name if default else "Unknown"
+    for team, names in sorted(no_domain.items()):
+        many = len(names) != 1
+        issues.append(DQItem("warning", "GH_NO_DOMAIN", f"{len(names)} counted {team} repositor{'ies match' if many else 'y matches'} no domain rule; {'they show' if many else 'it shows'} under {shown} (set a domain in the crosswalk, source github, or in registry/product-domains.yaml): {', '.join(names)}", file="github/repositories.csv"))
     for repo, urn, kept in match.duplicates:
         issues.append(DQItem("warning", "GH_DUPLICATE", f"Repository {repo.name} also matches this product, which uses {kept.name}; its deployments are not counted", urn=urn, file="github/repositories.csv"))
     fetched = run.fetched_at.date()

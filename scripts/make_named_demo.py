@@ -143,7 +143,8 @@ def generate(inbox: Path) -> None:
         for alias in p.names[1:]:
             deps.append((alias, "dev", "1.0.0-dev", "Failed"))
         team_domain = f"EDP/{p.team.upper()}" if p.team in ("ops", "hcp", "patient", "claims") else "COMMERCIAL"
-        cat.append((p.key, team_domain, version, envs[0][1] if envs else "", rec["dpo"]))
+        # No catalog owner, as in the real export: since 1.3 a catalog owner would stand in for a register without one.
+        cat.append((p.key, team_domain, version, envs[0][1] if envs else "", ""))
 
         maturity = {"live": 0.82, "certified_qtd": 0.86, "revision": 0.8, "retired": 0.7, "cert": 0.76, "build": 0.66, "design": 0.52, "cancelled": 0.45, "inception": 0.35}[prof]
         score = max(0.2, min(0.97, rng.gauss(maturity, 0.06)))
@@ -252,15 +253,15 @@ def generate(inbox: Path) -> None:
     print(f"wrote {OUT}: {len(rows)} products, {len(gates)} gate events, {len(deps)} deployments")
 
 
-def _forecast(r: dict, quarter_end: date) -> bool:
+def _forecast(r: dict, quarter_end: date, as_of: date = AS_OF) -> bool:
     """The pipeline's G4 forecast rule (pipeline/metrics/headline.py): not yet certified, GA planned between the
     as-of date and the quarter end, next gate not overdue."""
     if r["_profile"] not in ("cert", "build", "design") or not r.get("planned_ga_date") or r.get("cancelled_on"):
         return False
     ga = date.fromisoformat(r["planned_ga_date"])
     nxt = r.get("planned_next_gate_date")
-    overdue = bool(nxt) and AS_OF > date.fromisoformat(nxt) + timedelta(days=14)
-    return AS_OF <= ga <= quarter_end and not overdue
+    overdue = bool(nxt) and as_of > date.fromisoformat(nxt) + timedelta(days=14)
+    return as_of <= ga <= quarter_end and not overdue
 
 
 def _write(path: Path, cols: list[str], rows: list[dict]) -> None:
@@ -287,17 +288,17 @@ def _week_inbox(src: Path, dst: Path, as_of: date, slip_days: int) -> None:
     _write(dst / "products.csv", SPECS["products"].columns, rows)
 
 
-def build_weeks(base: Path, template_path: Path | None = None):
-    """Build and approve the history weeks, then build week 41. Returns the week-41 BuildResult."""
+def build_weeks(base: Path, template_path: Path | None = None, inbox_dir: Path = OUT, week_id: str = WEEK, history=HISTORY, notice: str | None = None):
+    """Build and approve the history weeks, then build the demo week (41). Returns its BuildResult."""
     kw = {"template_path": template_path} if template_path else {}
-    for week, as_of, slip in HISTORY:
+    for week, as_of, slip in history:
         inbox = base / f"inbox-{week}"
-        _week_inbox(OUT, inbox, as_of, slip)
+        _week_inbox(inbox_dir, inbox, as_of, slip)
         res = run_build(inbox, week, base / "out", base / "state", **kw)
         if not res.built:
             raise RuntimeError(f"{week}: " + "; ".join(i.message for i in res.check.blockers))
         run_approve(week, "Program lead", base / "out", base / "state", None, now=datetime.combine(as_of, datetime.min.time(), tzinfo=timezone.utc), **kw)
-    res = run_build(OUT, WEEK, base / "out", base / "state", **kw)
+    res = run_build(inbox_dir, week_id, base / "out", base / "state", notice=notice, **kw)
     if not res.built:
         raise RuntimeError("; ".join(i.message for i in res.check.blockers))
     return res

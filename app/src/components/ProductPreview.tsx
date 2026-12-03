@@ -1,15 +1,19 @@
-/* Hover/focus preview on the cluster map: the picture's caption, not a report. Name, where it
+/* Hover/focus preview on the hive: the picture's caption, not a report. Name, where it
    lives, its lifecycle stage, the one reason, and at most three figures. Empty figures hide. While the register
-   has no gate dates: its platform stage, what is failing now, and the delivery figures. */
+   has no gate dates: its platform stage, what is failing now, the deployments of the last 30 days per environment
+   (counts, never a share), and the DPO.
+   User decisions 2026-12-01: the DPO shows by name or email, the onboarding default too (labelled); a production
+   deployment that never happened is not shown ("Never" was noise); GitHub data only, no NextData. */
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useSnapshot } from '@/lib/context';
-import { fmtShort, humanize } from '@/lib/format';
+import { fmtShort, humanize, successShare } from '@/lib/format';
 import { domainName, flagDef } from '@/lib/select';
+import { ownerStatus, ownerText } from '@/components/Owner';
 import { gateLabel } from '@/lib/theme';
 import { PlatformLabel, StageLabel } from '@/components/StageMark';
-import { failingReasons, hasGates, platformStage } from '@/lib/platform';
+import { envWindow, failingReasons, hasGates, platformStage } from '@/lib/platform';
 import type { ProductRow } from '@/types/snapshot';
 
 interface Props {
@@ -22,8 +26,8 @@ interface Props {
 function Fact({ label, value, note }: { label: string; value: React.ReactNode; note?: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-1">
-      <dt className="shrink-0 text-small text-ink-3">{label}</dt>
-      <dd className="m-0 min-w-0 text-right text-body font-semibold text-ink">
+      <dt className="min-w-0 text-small text-pretty text-ink-3">{label}</dt>
+      <dd className="m-0 max-w-[60%] shrink-0 text-right text-body font-semibold text-ink">
         {value}
         {note && <span className="block text-small font-semibold text-sig-red">{note}</span>}
       </dd>
@@ -87,7 +91,7 @@ export default function ProductPreview({ product: p, left, top, width }: Props) 
         <Fact label="Stage" value={<StageLabel stage={p.lifecycle} className="text-body font-semibold text-ink" />} />
         {next && <Fact label="Next gate" value={`${gateLabel(next.gate)} · ${fmtShort(next.plannedDate, year)}`} note={next.overdueDays > 0 ? `${next.overdueDays} days late` : undefined} />}
         <Fact label="Days in stage" value={p.daysInStage} />
-        <Fact label="Owner" value={p.dpo ?? 'No DPO'} />
+        <Fact label="DPO" value={<PreviewOwner product={p} />} />
       </dl>
         </>
       )}
@@ -108,11 +112,47 @@ function PlatformFacts({ product: p, year }: { product: ProductRow; year: number
       )}
       <dl className="mt-3 border-t border-line pt-2">
         <Fact label="Platform stage" value={<PlatformLabel stage={platformStage(s, p)} className="text-body font-semibold text-ink" />} />
-        {g && <Fact label="Last production deploy" value={g.lastProdDeploy ? fmtShort(g.lastProdDeploy, year) : 'Never'} />}
-        {g && <Fact label="Deploys, 30 days" value={g.deploys30d ? `${g.deploys30d}, ${Math.round((g.failed30d / g.deploys30d) * 100)}% failed` : 'None'} />}
-        {p.nextdata && <Fact label="NextData" value={`${p.nextdata.runtime}${p.nextdata.env && p.nextdata.runtime === 'Started' ? ` · ${p.nextdata.env}` : ''}`} />}
-        {p.validation?.score != null && <Fact label="Spec score" value={`${Math.round(p.validation.score * 100)}%`} />}
+        {g?.lastProdDeploy && <Fact label="Last in production" value={fmtShort(g.lastProdDeploy, year)} />}
+        <Fact label="DPO" value={<PreviewOwner product={p} />} />
+        {g && <DeploymentsWindow product={p} />}
       </dl>
     </>
+  );
+}
+
+/** The DPO by name, else work email, as the repository declares it. Never a GitHub login. */
+function PreviewOwner({ product: p }: { product: ProductRow }) {
+  const st = ownerStatus(p);
+  if (st === 'declared' && p.dpo)
+    return (
+      <span data-testid="preview-owner" data-owner-status={st} className="break-words">
+        {p.dpo}
+      </span>
+    );
+  return (
+    <span data-testid="preview-owner" data-owner-status={st} className="font-normal text-ink-3">
+      {ownerText(p)}
+    </span>
+  );
+}
+
+/** Deployments of the last 30 days on the promotion path, one line: the total and the share that succeeded
+    ("28 · 75% succeeded"), or counts below SHARE_MIN_N ("4 · 3 succeeded", not "75%"). No split by environment on
+    the card: concise and high level (user decision 2026-12-01); the product page and Delivery give the detail. */
+function DeploymentsWindow({ product: p }: { product: ProductRow }) {
+  const s = useSnapshot();
+  const rows = envWindow(s, p);
+  const ok = rows.reduce((a, r) => a + r.ok, 0);
+  const total = rows.reduce((a, r) => a + r.ok + r.failed, 0);
+  const days = s.delivery?.windowDays ?? 30;
+  return (
+    <Fact
+      label={`Deployments, ${days} days`}
+      value={
+        <span data-testid="preview-deploys" className="tabular-nums">
+          {total === 0 ? 'None' : `${total} · ${successShare(ok, total) ?? ok} succeeded`}
+        </span>
+      }
+    />
   );
 }

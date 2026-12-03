@@ -1,5 +1,6 @@
-/* Domain health in words with its icon: Ahead, On track, At risk, Off track (Above, Met or Below target once
-   the quarter is closed). Icon and colour together, the word always with them. */
+/* Domain health in words with its icon: On track, At risk, Off track (Above, Met or Below target once the quarter
+   is closed). Icon and colour together, the word always with them. "Ahead of pace" is a detail in the title, not a
+   badge of its own (ADR-003 revision 2026-11-23). */
 
 import { AlertIcon, CheckIcon, MinusIcon, OctagonAlertIcon, TrendDownIcon, TrendUpIcon } from '@/components/Icons';
 import { HEALTH, type Health } from '@/lib/theme';

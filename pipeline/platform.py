@@ -117,11 +117,18 @@ def _files(folder: Path, suffixes: tuple[str, ...]) -> list[Path]:
     return sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in suffixes and not p.name.startswith(("~", ".")))
 
 
+# NextData is not connected (user decision 2026-12-01): the dashboard shows GitHub data only, so inbox/nextdata/ is
+# not read and nothing from NextData reaches the snapshot or the page. The reader stays for when it is connected;
+# the tests of the NextData rules switch it on (tests/acceptance/conftest.py).
+READ_NEXTDATA = False
+
+
 def load_platform(inbox_dir: Path) -> PlatformSources:
-    """inbox/nextdata/ (listing .txt, catalog and domain-tree .csv), inbox/validation/ (.xlsx or .csv), inbox/crosswalk.csv."""
+    """inbox/validation/ (.xlsx or .csv), inbox/crosswalk.csv, and inbox/nextdata/ (listing .txt, catalog and
+    domain-tree .csv) only when READ_NEXTDATA is on."""
     src = PlatformSources()
     nd = inbox_dir / "nextdata"
-    for path in _files(nd, (".txt", ".csv", ".tsv")):
+    for path in _files(nd, (".txt", ".csv", ".tsv")) if READ_NEXTDATA else []:
         label = f"nextdata/{path.name}"
         if path.suffix.lower() == ".txt" or is_listing(path):
             deps, issues = read_listing(path)
@@ -370,7 +377,7 @@ def resolve(src: PlatformSources, cfg: PlatformConfig) -> Resolution:
                 return reason, "exclude:pattern"
         team, _ = team_of(key, cfg)
         if team in cfg.exclude_teams:
-            return f"{cfg.teams[team]} tooling, not a business data product", "exclude:team"
+            return cfg.team_exclusion(team), "exclude:team"
         deps = [d for n in members.get(key, []) for d in deps_by_name.get(n, [])]
         if cfg.exclude_unreachable_not_in_catalog and deps and all(d.state == "Unreachable" for d in deps):
             if not any(src.catalog.get(n) and src.catalog[n].found for n in members.get(key, [])):
@@ -562,9 +569,8 @@ def platform_checks(src: PlatformSources, res: Resolution, cfg: PlatformConfig) 
                 e = src.catalog.get(n)
                 if e is not None and not e.found:
                     issues.append(DQItem("warning", "ND_NOT_FOUND", f"{n}: in the NextData listing, but the catalog lookup returned NOT FOUND", urn=f"nxd:{p.key}", file=cat_file))
-        missing_owner = [p for p in included if p.names and not p.catalog_owner]
-        if missing_owner:
-            issues.append(DQItem("warning", "ND_NO_OWNER", f"NextData records no owner for {len(missing_owner)} of {len([p for p in included if p.names])} products", file=cat_file))
+        # A product without a catalog owner is counted in OWNER_MISSING (pipeline/owners.py), which replaced
+        # ND_NO_OWNER on 2026-11-23 (item 1.3): the repository may still declare one.
 
     tree = {n.path: n for n in src.tree}
     if tree:

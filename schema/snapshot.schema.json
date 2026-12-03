@@ -28,6 +28,7 @@
     "quarter": { "type": "string", "pattern": "^[0-9]{4}-Q[1-4]$", "description": "Calendar quarter containing asOfDate" },
     "generatedAt": { "type": "string", "format": "date-time" },
     "signOff": { "$ref": "#/definitions/SignOff" },
+    "notice": { "type": "string", "description": "A note shown in the header, e.g. that some values are a scenario (dp build --notice). Added 2026-11-09." },
     "domains": {
       "type": "array",
       "items": { "$ref": "#/definitions/DomainInfo" },
@@ -63,6 +64,16 @@
     "delivery": {
       "$ref": "#/definitions/Delivery",
       "description": "Every data product repository in the GitHub extract and how it deploys, whether or not it is in the register. Present when the inbox has a GitHub extract. Added 2026-11-02."
+    },
+    "links": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/Link" },
+      "description": "Dependencies between data products, producer to consumer: the inputs each repository's nextdata/spec.py declares (source spec) and the register's input_products (source register). One entry per producer, consumer, port and source. Added 2026-11-22 (items 1.7, 1.8)."
+    },
+    "grants": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/Grant" },
+      "description": "Team access requests to a product's output port (onboarding repository, DP-TO-DP-ACCESS). Present when the GitHub extract has access.csv. Added 2026-11-22 (item 1.7)."
     }
   },
   "definitions": {
@@ -285,7 +296,10 @@
         "reached": { "type": "string", "description": "Furthest environment of the promotion path with a successful deployment (a Delivery.envs id); absent when none succeeded" },
         "failingNow": { "type": "array", "items": { "type": "string" }, "description": "Path environments whose latest deployment with an outcome failed" },
         "recent": { "type": "array", "items": { "$ref": "#/definitions/GithubDeploy" }, "description": "The last 10 deployments up to the as-of date, newest first" },
-        "weekly": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "Deployments per week over the last 12 ISO weeks, oldest first" }
+        "weekly": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "Deployments per week over the last 12 ISO weeks, oldest first" },
+        "weeklyByStep": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "integer", "minimum": 0 } }, "description": "Successful deployments per week, per step of the promotion path (a Delivery.envs id with path true, e.g. iac-apply-d -> 12 counts), every step in path order, each list aligned with weekly. Failed, errored and still running deployments are not counted. Added 2026-11-23 (item 1.4b)." },
+        "weeklySucceededOther": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "Successful deployments per week in environments off the promotion path, aligned with weekly; with weeklyByStep it adds up to the week's successful deployments. Added 2026-11-23 (item 1.4b)." },
+        "classification": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Data control framework terms linked in the repository's nextdata/spec.py, kind -> code (e.g. confidentiality -> C3); names in Delivery.classification. Added 2026-11-09." }
       }
     },
     "GithubDeploy": {
@@ -303,7 +317,7 @@
       "title": "Delivery",
       "type": "object",
       "additionalProperties": false,
-      "required": ["fetchedAt", "windowDays", "envs", "totals", "weekly", "teams", "repos", "broken", "bypass"],
+      "required": ["fetchedAt", "windowDays", "envs", "totals", "weekly", "teams", "repos", "broken", "bypass", "milestones"],
       "description": "The GitHub extract seen on the as-of date. Totals, environments and teams count the repositories that are counted (not tooling, template or test); repos lists every repository. Added 2026-11-02.",
       "properties": {
         "fetchedAt": { "type": "string", "format": "date-time", "description": "When dp fetch-github ran" },
@@ -315,7 +329,57 @@
         "teams": { "type": "array", "items": { "$ref": "#/definitions/DeliveryTeam" } },
         "repos": { "type": "array", "items": { "$ref": "#/definitions/DeliveryRepo" } },
         "broken": { "type": "array", "items": { "$ref": "#/definitions/DeliveryBroken" }, "description": "Counted repositories and path environments whose latest deployment failed, longest-failing first. Added 2026-11-03." },
-        "bypass": { "type": "array", "items": { "$ref": "#/definitions/DeliveryBypass" }, "description": "Successful production deployments in the window whose commit was never deployed to validation successfully before, newest first. Added 2026-11-03." }
+        "bypass": { "type": "array", "items": { "$ref": "#/definitions/DeliveryBypass" }, "description": "Successful production deployments in the window whose commit was never deployed to validation successfully before, newest first. Added 2026-11-03." },
+        "milestones": { "type": "array", "items": { "$ref": "#/definitions/DeliveryMilestone" }, "description": "The first successful deployment of each counted repository in each step of the promotion path, newest first. Added 2026-11-09." },
+        "classification": { "type": "array", "items": { "$ref": "#/definitions/ClassificationKind" }, "description": "Names of the classification kinds and codes (registry/platform.yaml github.classification), in display order. Added 2026-11-09." },
+        "byDomain": { "type": "object", "additionalProperties": { "$ref": "#/definitions/DeliveryScope" }, "description": "Per business domain id (a snapshot.domains id; unknown included) with at least one counted repository, in the order of snapshot.domains: the same totals, environments, weeks and teams over that domain's counted repositories (DeliveryRepo.domain). Every counted repository is in exactly one domain, so the integer totals add up to Delivery.totals. broken, bypass and milestones stay organisation lists: filter them by the repository's domain. Added 2026-11-20." }
+      }
+    },
+    "DeliveryScope": {
+      "title": "DeliveryScope",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["totals", "envs", "weekly", "teams"],
+      "description": "Delivery figures over one set of counted repositories (one business domain). Added 2026-11-20.",
+      "properties": {
+        "totals": { "$ref": "#/definitions/DeliveryTotals" },
+        "envs": { "type": "array", "items": { "$ref": "#/definitions/DeliveryEnv" }, "description": "The organisation's environments (Delivery.envs) in the same order, rows with zero kept" },
+        "weekly": { "type": "array", "items": { "$ref": "#/definitions/DeliveryWeek" }, "description": "Aligned with Delivery.weekly" },
+        "teams": { "type": "array", "items": { "$ref": "#/definitions/DeliveryTeam" } }
+      }
+    },
+    "ClassificationKind": {
+      "title": "ClassificationKind",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "label", "codes"],
+      "properties": {
+        "kind": { "type": "string", "description": "Term prefix in the glossary, e.g. confidentiality" },
+        "label": { "type": "string" },
+        "codes": { "type": "array", "items": { "$ref": "#/definitions/ClassificationCode" } }
+      }
+    },
+    "ClassificationCode": {
+      "title": "ClassificationCode",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "label", "definition"],
+      "properties": {
+        "code": { "type": "string", "description": "e.g. C3" },
+        "label": { "type": "string" },
+        "definition": { "type": "string" }
+      }
+    },
+    "DeliveryMilestone": {
+      "title": "DeliveryMilestone",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repo", "env", "at"],
+      "properties": {
+        "repo": { "type": "string" },
+        "urn": { "type": "string" },
+        "env": { "type": "string", "description": "A step of the promotion path" },
+        "at": { "type": "string", "format": "date", "description": "Day of the first successful deployment there" }
       }
     },
     "DeliveryBroken": {
@@ -362,7 +426,7 @@
       "title": "DeliveryTotals",
       "type": "object",
       "additionalProperties": false,
-      "required": ["repos", "active30d", "deploys30d", "failed30d", "prodAttempts30d", "prodFailed30d", "reachedProd", "notInRegister", "brokenNow", "pathEnvs", "bypass30d", "prodCommits30d", "onboarded"],
+      "required": ["repos", "active30d", "deploys30d", "failed30d", "prodAttempts30d", "prodFailed30d", "reachedProd", "notInRegister", "brokenNow", "pathEnvs", "bypass30d", "prodCommits30d", "recoverySamples", "onboarded", "succeeded30d"],
       "properties": {
         "repos": { "type": "integer", "minimum": 0, "description": "Counted repositories" },
         "active30d": { "type": "integer", "minimum": 0, "description": "Of those, with a deployment in the window" },
@@ -379,35 +443,42 @@
         "bypass30d": { "type": "integer", "minimum": 0, "description": "Production commits in the window never deployed to validation successfully before" },
         "prodCommits30d": { "type": "integer", "minimum": 0, "description": "Distinct commits deployed to production successfully in the window" },
         "recoveryHours30d": { "type": "number", "minimum": 0, "description": "Median hours from a failed deployment in the window to the next successful one in the same repository and environment" },
-        "onboarded": { "type": "integer", "minimum": 0, "description": "Counted repositories with at least one deployment" }
+        "recoverySamples": { "type": "integer", "minimum": 0, "description": "Recoveries the median of recoveryHours30d is taken over; the app hides a median of fewer than 3. Added 2026-11-20." },
+        "onboarded": { "type": "integer", "minimum": 0, "description": "Counted repositories with at least one deployment" },
+        "succeeded30d": { "type": "integer", "minimum": 0, "description": "Deployments in the window whose outcome is success. Added 2026-11-09." }
       }
     },
     "DeliveryWeek": {
       "title": "DeliveryWeek",
       "type": "object",
       "additionalProperties": false,
-      "required": ["week", "start", "deploys", "failed", "prodSuccess", "firstDeploys"],
+      "required": ["week", "start", "deploys", "failed", "prodSuccess", "firstDeploys", "succeeded"],
       "properties": {
         "week": { "type": "string", "pattern": "^[0-9]{4}-W[0-9]{2}$" },
         "start": { "type": "string", "format": "date", "description": "Monday of the week" },
         "deploys": { "type": "integer", "minimum": 0, "description": "Deployments started in the week, counted repositories, every environment" },
         "failed": { "type": "integer", "minimum": 0 },
         "prodSuccess": { "type": "integer", "minimum": 0 },
-        "firstDeploys": { "type": "integer", "minimum": 0, "description": "Counted repositories whose first deployment falls in the week" }
+        "firstDeploys": { "type": "integer", "minimum": 0, "description": "Counted repositories whose first deployment falls in the week" },
+        "succeeded": { "type": "integer", "minimum": 0, "description": "Deployments started in the week whose outcome is success. Added 2026-11-09." },
+        "byStep": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 }, "description": "Of succeeded, per step of the promotion path (a Delivery.envs id with path true, e.g. iac-apply-d), every step in path order, zero kept. Failed, errored and still running deployments are not counted. Added 2026-11-23 (item 1.4b)." },
+        "succeededOther": { "type": "integer", "minimum": 0, "description": "Of succeeded, deployments in environments off the promotion path (such as the NextData dev cluster), so the byStep values plus succeededOther equal succeeded. Added 2026-11-23 (item 1.4b)." }
       }
     },
     "DeliveryTeam": {
       "title": "DeliveryTeam",
       "type": "object",
       "additionalProperties": false,
-      "required": ["team", "label", "repos", "deploys30d", "failed30d", "reachedProd"],
+      "required": ["team", "label", "repos", "deploys30d", "failed30d", "reachedProd", "succeeded30d", "reached"],
       "properties": {
         "team": { "type": "string", "description": "Team segment of the repository name (edp-<team>-dp-...)" },
         "label": { "type": "string" },
         "repos": { "type": "integer", "minimum": 0 },
         "deploys30d": { "type": "integer", "minimum": 0 },
         "failed30d": { "type": "integer", "minimum": 0 },
-        "reachedProd": { "type": "integer", "minimum": 0 }
+        "reachedProd": { "type": "integer", "minimum": 0 },
+        "succeeded30d": { "type": "integer", "minimum": 0, "description": "Added 2026-11-09" },
+        "reached": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 }, "description": "Per step of the promotion path, the team's repositories with a successful deployment there. Added 2026-11-09." }
       }
     },
     "RepoEnv": {
@@ -426,11 +497,13 @@
       "title": "DeliveryRepo",
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "envs", "prodDeploys", "deploys30d", "failed30d", "weekly", "failingNow"],
+      "required": ["name", "domain", "domainSource", "envs", "prodDeploys", "deploys30d", "failed30d", "weekly", "failingNow"],
       "properties": {
         "name": { "type": "string" },
         "url": { "type": "string" },
         "team": { "type": "string" },
+        "domain": { "type": "string", "description": "Business domain id (a snapshot.domains id; unknown when no rule decides), for every repository, counted or not. Added 2026-11-20." },
+        "domainSource": { "type": "string", "enum": ["crosswalk", "register", "onboarding request", "product-domains.yaml", "name rule", "team", "default"], "description": "Which rule decided the domain, first hit wins: the crosswalk (source github; for a NextData product also its own crosswalk row), the register product (when it is not Unknown), the onboarding request (the domain the team declared, else EDP_DATA_PRODUCT_DOMAIN of .nxd-params.json; added 2026-11-23), registry/product-domains.yaml, a name rule (on the name without the team prefix), the team, the default. Added 2026-11-20." },
         "urn": { "type": "string", "description": "The register product the repository belongs to; absent when it matches none" },
         "excluded": { "type": "string", "description": "Why the repository is not counted (tooling, template, test, crosswalk)" },
         "envs": { "type": "array", "items": { "$ref": "#/definitions/RepoEnv" }, "description": "Environments it has deployed to, in the order of Delivery.envs" },
@@ -442,7 +515,8 @@
         "failed30d": { "type": "integer", "minimum": 0 },
         "weekly": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "Deployments per week, aligned with Delivery.weekly" },
         "reached": { "type": "string", "description": "Furthest environment of the promotion path with a successful deployment" },
-        "failingNow": { "type": "array", "items": { "type": "string" }, "description": "Path environments whose latest deployment with an outcome failed" }
+        "failingNow": { "type": "array", "items": { "type": "string" }, "description": "Path environments whose latest deployment with an outcome failed" },
+        "classification": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Data control framework terms linked in the repository's nextdata/spec.py, kind -> code (e.g. confidentiality -> C3); names in Delivery.classification. Added 2026-11-09." }
       }
     },
     "ReportingItem": {
@@ -480,7 +554,9 @@
         "urn": { "type": "string" },
         "name": { "type": "string" },
         "domain": { "type": "string", "description": "Domain id" },
-        "dpo": { "type": "string" },
+        "dpo": { "type": "string", "description": "The Data Product Owner shown: a display name, else (from the repository or NextData) the declared owner's work email; never a GitHub login. Absent when ownerStatus is missing or not_confirmed. Rules 2026-11-23 (item 1.3)." },
+        "dpoSource": { "type": "string", "enum": ["register", "nextdata", "spec", "default"], "description": "Where the owner comes from, first found: the register, the NextData catalog, the repository (nextdata/.nxd-params.json EDP_OWNER_EMAIL, else nextdata/spec.py); default: the repository keeps the onboarding default, the head of a team (domain-owners.yaml). Added 2026-11-23 (item 1.3)." },
+        "ownerStatus": { "type": "string", "enum": ["declared", "default", "missing", "not_confirmed"], "description": "declared: an owner is named (counts for Owner named); default: the onboarding default (Default owner (domain head)), not counted as named; missing: no owner recorded (a GitHub login is never an owner); not_confirmed: the validation tool marks the repository owner Suspect, Drift, Unconfirmed or Unresolved, so it is not shown. Added 2026-11-23 (item 1.3)." },
         "stage": { "type": "string", "enum": ["Inception", "Discovery", "Design/Develop", "Test/Launch", "Operate/Support", "Retire"] },
         "status": { "type": "string", "enum": ["In design", "In build", "In certification", "Live", "Live · in revision", "Retired", "Cancelled"] },
         "lifecycle": { "type": "string", "enum": ["Ideation", "In design", "In development", "In testing", "Live", "Failed / retired"], "description": "Business stage shown on the executive views instead of gate codes. Added 2026-10-08." },
@@ -530,8 +606,9 @@
         "status": {
           "type": "string",
           "enum": ["ahead", "on-track", "at-risk", "off-track", "above-target", "met-target", "below-target", "no-target"],
-          "description": "Current quarter, by pace = certified / expected: ahead >= 110%, on-track 90-109%, at-risk (shown as Behind) 70-89%, off-track < 70% (on-track or ahead while expected is 0). Closed quarter: above-target, met-target or below-target. no-target: no target set."
+          "description": "Current quarter, by pace = certified / expected: on-track >= 90%, at-risk 70-89%, off-track < 70% (on-track while expected is 0). Closed quarter: above-target, met-target or below-target. no-target: no target set. ahead: legacy value in approved snapshots written before 2026-11-23 (ADR-003 revision); read it as on-track with ahead = true."
         },
+        "ahead": { "type": "boolean", "description": "Current quarter with a target only: true when pace >= 110%, or when something is certified while expected is 0 (the detail behind \"On track (ahead of pace)\"). Absent for a closed quarter, no target, and snapshots written before 2026-11-23." },
         "certified": { "type": "integer", "minimum": 0 },
         "expected": { "type": ["integer", "null"], "description": "target x elapsed, to the nearest whole product (halves up): what should be certified by the as-of date" },
         "pace": { "type": ["number", "null"], "description": "certified / expected; null while expected is 0" },
@@ -580,13 +657,51 @@
         "products": { "type": "array", "items": { "$ref": "#/definitions/QuarterProduct" }, "description": "Products with a gate passed by the quarter end, from their gate history" }
       }
     },
+    "LinkPath": {
+      "title": "LinkPath",
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The furthest step of the promotion path (an environment id of DeliveryEnv) each end's repository reached with a successful deployment, as of the as-of date. Absent for an end without a repository.",
+      "properties": {
+        "from": { "type": "string" },
+        "to": { "type": "string" }
+      }
+    },
+    "Link": {
+      "title": "Link",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "source", "crossDomain"],
+      "properties": {
+        "from": { "type": "string", "description": "The producer: a repository name (DeliveryRepo.name) when one is known, else a register URN, else the data product name as the spec writes it (SPEC_INPUT_UNKNOWN)" },
+        "to": { "type": "string", "description": "The consumer: a repository name when one is known, else a register URN" },
+        "port": { "type": "string", "description": "The producer's output port the consumer reads (spec links only)" },
+        "source": { "type": "string", "enum": ["spec", "grant", "register"], "description": "spec: nextdata/spec.py inputs; register: the register's input_products; grant: reserved for a product-to-product access grant (today's grants name a team, so they are in grants[] and no link has this source)" },
+        "crossDomain": { "type": ["boolean", "null"], "description": "Producer and consumer are in different business domains; null when either domain is unknown" },
+        "fromDomain": { "type": "string", "description": "Domain id of the producer, when known (not Unknown)" },
+        "toDomain": { "type": "string", "description": "Domain id of the consumer, when known (not Unknown)" },
+        "onPath": { "$ref": "#/definitions/LinkPath" }
+      }
+    },
+    "Grant": {
+      "title": "Grant",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["team", "product", "port", "environments"],
+      "properties": {
+        "team": { "type": "string", "description": "The requesting EDP team, as the request writes it" },
+        "product": { "type": "string", "description": "Repository name of the product whose port the team may read" },
+        "port": { "type": "string" },
+        "environments": { "type": "array", "items": { "type": "string" }, "description": "dev, val, prod" }
+      }
+    },
     "DataQualityItem": {
       "title": "DataQualityItem",
       "type": "object",
       "additionalProperties": false,
       "required": ["severity", "rule", "message"],
       "properties": {
-        "severity": { "type": "string", "enum": ["blocker", "warning"] },
+        "severity": { "type": "string", "enum": ["blocker", "warning", "info"], "description": "info added 2026-11-22: a finding to know about that needs no action this week (GRANT_WITHOUT_INPUT)" },
         "rule": { "type": "string" },
         "message": { "type": "string" },
         "urn": { "type": "string" },

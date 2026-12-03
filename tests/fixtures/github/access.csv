@@ -1,0 +1,4 @@
+﻿requesting_team,product,port,environments,file
+HCP,edp-ops-dp-crmsys,snowflake,dev;val;prod,DP-TO-DP-ACCESS/Ops/crmsys.yaml
+Patient,edp-hcp-dp-hcp_master,snowflake,dev;val;prod,DP-TO-DP-ACCESS/HCP/hcp_master.yaml
+claims,edp-ops-dp-orphan_feed,snowflake,dev,DP-TO-DP-ACCESS/Ops/orphan_feed.yaml

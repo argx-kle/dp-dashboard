@@ -1,4 +1,4 @@
-/* Shared hover/focus target so the cluster map and the attention list light each other up. */
+/* Shared hover/focus target so the hive and the attention list light each other up. */
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 

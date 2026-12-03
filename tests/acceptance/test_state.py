@@ -86,3 +86,61 @@ def test_at_state_03_baselines_file_is_written_once_per_gate(tmp_path, inbox_cop
     _build_and_approve(inbox_copy, "2026-W42", tmp_path, regs)
     with open(tmp_path / "state" / "baselines.csv", encoding="utf-8", newline="") as fh:
         assert len(list(csv.DictReader(fh))) == n, "no new baselines when plans did not change gate"
+
+
+# --- Sign-off: the approved snapshot goes into the reviewed index.html ---------------------------------------------
+
+TEMPLATE = '<!doctype html><html><body><p id="app">draft app build A</p><script type="application/json" id="snapshot">{}</script></body></html>'
+
+
+def _snapshot_in(html: str) -> dict:
+    import json
+    import re
+
+    body = re.search(r'<script type="application/json" id="snapshot">(.*?)</script>', html, re.DOTALL).group(1)
+    return json.loads(body.replace("<\\/", "</"))
+
+
+def test_at_state_05_approve_needs_no_app_template(tmp_path, inbox_copy, regs):
+    """dp approve rewrites the built index.html, not the app template: while `npm run build` empties app/dist the
+    template is missing, and before 2026-11-23 the signed-off week then kept its draft index.html without a word."""
+    template = tmp_path / "template.html"
+    template.write_text(TEMPLATE, encoding="utf-8")
+    res = run_build(inbox_copy, "2026-W41", tmp_path / "out", tmp_path / "state", regs=regs, template_path=template)
+    html = tmp_path / "out" / "2026-W41" / "index.html"
+    assert res.built and _snapshot_in(html.read_text(encoding="utf-8"))["signOff"]["status"] == "draft"
+    template.unlink()  # an app build in progress
+    run_approve("2026-W41", "Program lead", tmp_path / "out", tmp_path / "state", None, template_path=template)
+    text = html.read_text(encoding="utf-8")
+    sign = _snapshot_in(text)["signOff"]
+    assert (sign["status"], sign["approvedBy"]) == ("approved", "Program lead")
+    assert "draft app build A" in text  # the app build the reviewer saw
+
+
+def test_at_state_06_approve_stops_when_index_html_has_no_snapshot(tmp_path, inbox_copy, regs):
+    import json
+
+    import pytest
+
+    res = run_build(inbox_copy, "2026-W41", tmp_path / "out", tmp_path / "state", regs=regs, template_path=tmp_path / "none")
+    assert res.built
+    (tmp_path / "out" / "2026-W41" / "index.html").write_text("<html>no snapshot here</html>", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="Cannot put the approved snapshot"):
+        run_approve("2026-W41", "Program lead", tmp_path / "out", tmp_path / "state", None, template_path=tmp_path / "none")
+    snap = json.loads((tmp_path / "out" / "2026-W41" / "snapshot.json").read_text(encoding="utf-8"))
+    assert snap["signOff"]["status"] == "draft"  # nothing half-approved
+
+
+def test_at_state_07_no_reviewed_index_html_is_refused(tmp_path, inbox_copy, regs):
+    """PO 2026-11-23: a draft built without the template (NO_TEMPLATE) is not approved into today's template."""
+    import json
+
+    import pytest
+
+    assert run_build(inbox_copy, "2026-W41", tmp_path / "out", tmp_path / "state", regs=regs, template_path=tmp_path / "none").built
+    template = tmp_path / "template.html"
+    template.write_text(TEMPLATE, encoding="utf-8")
+    with pytest.raises(RuntimeError, match="^No reviewed index.html for 2026-W41: run dp build first$"):
+        run_approve("2026-W41", "Program lead", tmp_path / "out", tmp_path / "state", None, template_path=template)
+    assert not (tmp_path / "out" / "2026-W41" / "index.html").exists()
+    assert json.loads((tmp_path / "out" / "2026-W41" / "snapshot.json").read_text(encoding="utf-8"))["signOff"]["status"] == "draft"

@@ -19,7 +19,7 @@ describe('search engine', () => {
   it('searches owners, domains, statuses and flags as well as names', () => {
     expect(names('lukas overdue')).toEqual(['Market Access Insights']);
     expect(names('techops live')).toContain('Manufacturing Batch Genealogy');
-    expect(names('no dpo')).toEqual(expect.arrayContaining(['Field Force Activity', 'Study Budget Forecast']));
+    expect(names('no owner recorded')).toEqual(expect.arrayContaining(['Field Force Activity', 'Study Budget Forecast']));
   });
   it('forgives one typo in longer words', () => {
     expect(names('pharmacovigilence')[0]).toBe('Pharmacovigilance Signals');

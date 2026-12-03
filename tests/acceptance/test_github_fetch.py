@@ -8,7 +8,7 @@ import re
 import pytest
 import requests
 
-from pipeline.github_fetch import TABLES, GitHub, ReadOnlySession, write_tables
+from pipeline.github_fetch import TABLES, GitHub, ReadOnlySession, spec_terms, write_tables
 from pipeline.readers.github import read_github
 
 API = "https://api.test"
@@ -105,8 +105,27 @@ def test_at_gh_fetch_04_end_to_end_files_are_what_the_reader_expects(tmp_path):
     assert all(m in ("GET", "POST") for m, _ in adapter.calls)
     write_tables(result.tables, tmp_path / "github")
     assert sorted(p.stem for p in (tmp_path / "github").iterdir()) == sorted(TABLES)
+    # who ran the extract is not kept (privacy, 2026-11-23): no login column, the login in no file; owner_heads: 1.3
+    assert TABLES["fetch"] == ["fetched_at", "org", "repos", "owner_heads"]
+    assert not [p.name for p in (tmp_path / "github").iterdir() if "example-user" in p.read_text(encoding="utf-8-sig")]
     run, issues = read_github(tmp_path / "github")
     assert issues == []
     a = run.repos["edp-ops-dp-a"]
     assert a.urn == "urn:dp:a" and [(d.env, d.outcome) for d in a.deployments] == [("iac-apply-p", "success")]
     assert run.org == "example-org"
+
+
+def test_at_gh_fetch_05_spec_terms_first_of_each_kind_commented_lines_skipped():
+    text = """
+# confidentiality_C1_public  (commented out: ignored)
+    .link(Predicate.GlossaryTerm, f"{_CONTROL_GLOSSARY}/confidentiality_C3_confidential")
+    .link(Predicate.GlossaryTerm, f"{_CONTROL_GLOSSARY}/data_product_type_DPT2_aggregated")
+_CLASSIFICATIONS = ["data_product_type_DPT3_consumer_aligned", "ai-act_tier_AIA1_minimal"]
+    .link(Predicate.GlossaryTerm, f"{_CONTROL_TERMS}/confidentiality_C1_public")  # an output port: the first one wins
+# requires one linked term whose id contains each of data_product_type, consumer_type,
+"""
+    assert spec_terms(text) == [
+        ("confidentiality", "C3", "confidentiality_C3_confidential"),
+        ("data_product_type", "DPT2", "data_product_type_DPT2_aggregated"),
+        ("ai-act_tier", "AIA1", "ai-act_tier_AIA1_minimal"),
+    ]

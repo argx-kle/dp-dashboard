@@ -241,7 +241,7 @@ def test_at_plat_12_platform_checks(src, res, platform_cfg):
     for i in issues:
         by.setdefault(i.rule, []).append(i)
     assert [i.urn for i in by["ND_NOT_FOUND"]] == ["nxd:dp-ops-crmsys"]
-    assert by["ND_NO_OWNER"][0].message == "NextData records no owner for 16 of 17 products"
+    assert "ND_NO_OWNER" not in by  # replaced by OWNER_MISSING (pipeline/owners.py, item 1.3)
     claims = next(i for i in by["ND_DOMAIN"] if "Claims" in i.message)
     assert claims.message == "2 Claims team products are registered under COMMERCIAL; the team domain EDP/CLAIMS holds 0"
     assert {i.urn for i in by["ND_DUPLICATE"]} == {"nxd:dp-ops-crmsys", "nxd:dp-patient-journey-insights"}
@@ -282,13 +282,16 @@ def test_at_plat_15_seeded_register_passes_dp_check(platform_copy, tmp_path, reg
     from pipeline.registry import load_platform_config
 
     counted = resolve(s, load_platform_config()).included
-    assert len(rows) == len(counted) == 18 and warnings == []
+    assert len(rows) == len(counted) == 18
     assert all(r["urn"].startswith("nxd:") for r in rows)
     by = {r["urn"]: r for r in rows}
-    assert by["nxd:dp-ops-crmsys"]["dpo"] == "a.lane"  # Declared owner, as the user name only
-    assert "dpo" not in by["nxd:hubservice-nxd"]  # Unconfirmed owner is not seeded
+    # No part of an email is seeded (privacy decision 2026-11-23): without owner-names.yaml every dpo stays empty.
+    assert not [r for r in rows if r.get("dpo")]
+    declared = [u for u, f, v, _ in prov if f == "dpo"]
+    assert "nxd:dp-ops-crmsys" in declared and "nxd:hubservice-nxd" not in declared  # an unconfirmed owner is not even noted
+    assert warnings == [f"{len(declared)} products declare an owner with no display name in owner-names.yaml; their dpo is left empty"]
+    assert not [line for line in prov if "@" in line[2] or (line[1] == "dpo" and line[2])]
     assert by["nxd:rxfeed-monthly"]["domain"] == "Logistics"
-    assert ("nxd:dp-ops-crmsys", "dpo", "a.lane", "repository owner (Declared); replace with the person's name") in prov
 
     # Written as CSVs next to the platform files, the seeded register builds with no blocker.
     inbox = tmp_path / "seeded"
@@ -308,3 +311,32 @@ def test_at_plat_15_seeded_register_passes_dp_check(platform_copy, tmp_path, reg
     check, ctx = run_check(inbox, date(2026, 10, 9), regs)
     assert check.blockers == [], [i.message for i in check.blockers]
     assert len(ctx.products) == 18
+
+
+def test_at_plat_16_seeded_dpo_only_from_owner_names(platform_copy):
+    """seed_register writes a dpo only as a display name from inbox/owner-names.yaml, and only while its email is the
+    owner the repository declares today; a stale or screened entry leaves the dpo empty."""
+    from pipeline.registry import load_platform_config
+    from scripts.seed_register import seed_rows
+
+    res = resolve(load_platform(platform_copy), load_platform_config())
+    owners = {f"nxd:{p.key}": p.validation.owner_email for p in res.included if p.validation and p.validation.owner_email and p.validation.owner_status == "Declared"}  # Drift is not seeded (QA 2026-11-23)
+    assert len(owners) >= 2, "the platform fixture declares owners"
+    named, stale = sorted(owners)[:2]
+    (platform_copy / "owner-names.yaml").write_text(
+        "products:\n"
+        f"  {named}: {{name: Made-Up Owner, email: {owners[named].upper()}}}\n"  # the same owner, any case: seeded
+        f"  {stale}: {{name: Made-Up Former Owner, email: someone.else@example.test}}\n",  # another owner: not seeded
+        encoding="utf-8",
+    )
+    rows, prov, warnings = seed_rows(platform_copy)
+    dpo = {r["urn"]: r["dpo"] for r in rows if r.get("dpo")}
+    assert dpo == {named: "Made-Up Owner"}
+    assert any(line[:3] == (named, "dpo", "Made-Up Owner") and line[3].startswith("owner-names.yaml, for the repository owner") for line in prov)
+    assert warnings == [f"{len(owners) - 1} products declare an owner with no display name in owner-names.yaml; their dpo is left empty"]
+
+    # A name that matches the owner screening (a login-like value) is never seeded.
+    (platform_copy / "owner-names.yaml").write_text(f"products:\n  {named}: {{name: Made-Up argx-made-up, email: {owners[named]}}}\n", encoding="utf-8")
+    rows, _, warnings = seed_rows(platform_copy)
+    assert not [r for r in rows if r.get("dpo")]
+    assert f"owner-names.yaml: the name for {named} matches screening rule (login); display names only" in warnings

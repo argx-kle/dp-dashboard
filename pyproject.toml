@@ -20,6 +20,8 @@ dependencies = [
 dev = [
   "pytest>=8.2",
   "playwright>=1.45",
+  "fonttools[woff]>=4.50",  # scripts/subset_fonts.py, tests/acceptance/test_fonts.py
+  "pypdf>=4",  # tests/e2e/test_dashboard.py: one-page Executive print and the caveat on every page (1.2)
 ]
 
 [project.scripts]

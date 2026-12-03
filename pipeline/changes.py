@@ -52,7 +52,7 @@ def compute_changes(current: dict, previous: dict | None) -> list[str]:
         names = lambda ids: ", ".join(sorted(name.get(i, i) for i in ids))  # noqa: E731
         parts = []
         if now_behind - was_behind:
-            parts.append("now behind: " + names(now_behind - was_behind))
+            parts.append("now at risk or off track: " + names(now_behind - was_behind))
         if was_behind - now_behind:
             parts.append("back on track: " + names(was_behind - now_behind))
         lines.append("Domains " + "; ".join(parts) + ".")

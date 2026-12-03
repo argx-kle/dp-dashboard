@@ -19,6 +19,7 @@ class ProductCtx:
     flags: list[ProductFlag] = field(default_factory=list)
     platform: object | None = None  # pipeline.platform.PlatformProduct when the platform files know the product
     github: object | None = None  # pipeline.readers.github.GithubRepo when the GitHub extract has its repository
+    owner: object | None = None  # pipeline.owners.Owner, set by dp check (item 1.3)
 
     @property
     def urn(self) -> str:

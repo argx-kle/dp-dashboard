@@ -1,0 +1,8 @@
+﻿consumer_repo,producer_dp_name,port,input_name,resolved_how,ref,line
+edp-claims-dp-rx_claims,dp-ops-legacy-olap-cube,snowflake,cube,constant,main,11
+edp-hcp-dp-hcp_master,dp-ops-crmsys,snowflake,crm_accounts,literal,dev,14
+edp-hcp-dp-survey_test,dp-hcp-hcp-master,snowflake,hcp,literal,main,4
+edp-ops-dp-legacy_cube,dp-ops-crmsys,snowflake,crm,env_default,dev,9
+edp-ops-dp-orphan_feed,dp-ops-ghost-feed,files,ghost,literal,main,4
+edp-patient-dp-journey_insights,dp-hcp-hcp-master,snowflake,hcp_master,imported,main,12
+edp-patient-dp-pj_app,dp-patient-journey-insights,api,journeys,helper,main,10

@@ -14,7 +14,8 @@ import { inPlay } from '@/lib/select';
 
 const HEADERS = ['Products', 'Live', 'In pipeline', 'Certified', 'Time to production', 'Unused'];
 
-export default function DomainSummaryTable() {
+/** `chooser`: the Domains tab's chooser (1.2), a short list to pick a domain from, so no "Expand all" bar. */
+export default function DomainSummaryTable({ chooser = false }: { chooser?: boolean }) {
   const s = useSnapshot();
   const platform = !hasGates(s);
   const headers = platform ? platformHeaders(s) : HEADERS;
@@ -25,7 +26,7 @@ export default function DomainSummaryTable() {
 
   return (
     <div>
-      <div className="flex justify-end px-3 pb-2">
+      <div className={chooser ? 'hidden' : 'flex justify-end px-3 pb-2 print:hidden'}>
         <button type="button" onClick={() => setOpen(allOpen ? new Set() : new Set(domains.map((d) => d.id)))} className="cursor-pointer text-small text-link hover:text-ink" data-testid="toggle-all-domains">
           {allOpen ? 'Collapse all' : 'Expand all'}
         </button>
@@ -52,7 +53,7 @@ export default function DomainSummaryTable() {
               return (
                 <Fragment key={d.id}>
                   <tr className={`transition-colors duration-150 ${isOpen ? 'bg-panel-2' : 'hover:bg-panel-2'}`}>
-                    <th scope="row" className="border-b border-line py-3.5 pr-4 pl-2 text-left font-normal">
+                    <th scope="row" className="border-b border-line py-3.5 pr-4 pl-2 text-left font-normal print:py-1">
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
@@ -60,28 +61,30 @@ export default function DomainSummaryTable() {
                           aria-expanded={isOpen}
                           aria-controls={`domain-rows-${d.id}`}
                           aria-label={`${isOpen ? 'Collapse' : 'Expand'} ${d.name} products`}
-                          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-control text-ink-2 hover:bg-panel-3 hover:text-ink"
+                          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-control text-ink-2 hover:bg-panel-3 hover:text-ink print:hidden"
                           data-testid={`domain-toggle-${d.id}`}
                         >
                           <TriangleIcon className={`transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`} />
                         </button>
                         <div>
-                          <div className="flex items-center gap-2 whitespace-nowrap">
-                            <a href={href.domain(d.id)} className="text-lead font-semibold text-ink no-underline hover:text-clear hover:underline" data-testid={`domain-link-${d.id}`}>
+                          <div className={`flex items-center whitespace-nowrap ${chooser ? 'gap-4' : 'gap-2'}`}>
+                            <a href={href.domain(d.id)} className="text-lead font-semibold text-ink no-underline hover:text-clear hover:underline print:text-body" data-testid={`domain-link-${d.id}`}>
                               {d.name}
                             </a>
+                            {/* The chooser keeps a row one line high (1.2: at most 1.5 screens at 1366 x 768). */}
+                            {chooser && !isOpen && !platform && <StageCounts id={d.id} className="print:hidden" />}
                           </div>
-                          {!isOpen && !platform && <StageCounts id={d.id} className="mt-1" />}
+                          {!chooser && !isOpen && !platform && <StageCounts id={d.id} className="mt-1 print:hidden" />}
                         </div>
                       </div>
                     </th>
                     {figures.map((f) => (
-                      <td key={f.key} className="border-b border-line px-3 py-3.5 text-right whitespace-nowrap tnum">
+                      <td key={f.key} className="border-b border-line px-3 py-3.5 text-right whitespace-nowrap tnum print:py-1">
                         {isOpen ? null : f.value === '–' ? (
-                          <span className="text-lead text-ink-3">–</span>
+                          <span className="text-lead text-ink-3 print:text-body">–</span>
                         ) : (
                           <a href={f.href} className="no-underline hover:underline" data-testid={f.testId} data-count={f.count} aria-label={`${d.name}, ${f.label}: ${f.value}${f.suffix ? ' ' + f.suffix : ''}. Open ${f.count} products`}>
-                            <span className="text-lead font-semibold text-ink">{f.value}</span>
+                            <span className="text-lead font-semibold text-ink print:text-body">{f.value}</span>
                             {f.suffix && <span className="text-small text-ink-3"> {f.suffix}</span>}
                           </a>
                         )}

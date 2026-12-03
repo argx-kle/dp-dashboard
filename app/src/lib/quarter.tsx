@@ -4,6 +4,7 @@
 
 import { createContext, useContext } from 'react';
 import type { HealthItem, Snapshot } from '@/types/snapshot';
+import { sameMode } from '@/lib/platform';
 
 export interface QuarterState {
   /** The quarter on screen, e.g. 2026-Q3. */
@@ -59,9 +60,16 @@ export function quarterSnapshot(s: Snapshot, quarter: string): Snapshot {
         flags: [],
       };
     });
-  return { ...s, quarter, asOfDate: asOf, metrics: view.metrics, products, reporting: undefined, changes: [] };
+  return sameMode({ ...s, quarter, asOfDate: asOf, metrics: view.metrics, products, reporting: undefined, changes: [] }, s);
+}
+
+/** A health item in the three states of ADR-003 (revision 2026-11-23): a legacy "ahead" from a snapshot approved
+    before then reads as On track, ahead of pace. */
+export function healthState(h: HealthItem): HealthItem {
+  return h.status === 'ahead' ? { ...h, status: 'on-track', ahead: true } : h;
 }
 
 export function healthOf(s: Snapshot, scope: string): HealthItem | undefined {
-  return s.health?.find((h) => h.quarter === s.quarter && h.scope === scope);
+  const h = s.health?.find((x) => x.quarter === s.quarter && x.scope === scope);
+  return h && healthState(h);
 }

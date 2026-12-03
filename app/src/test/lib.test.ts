@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { href, parseHash } from '@/lib/router';
 import { filterProducts, flaggedProducts, metricValue } from '@/lib/select';
-import { fmtDate, fmtValue } from '@/lib/format';
+import { fmtDate, fmtValue, weekOf } from '@/lib/format';
 import { healthOf, pickQuarter, quarterOptions, quarterSnapshot } from '@/lib/quarter';
 import golden from '../../../tests/fixtures/golden/2026-W41.json';
 import type { Snapshot } from '@/types/snapshot';
@@ -14,9 +14,12 @@ describe('router', () => {
     const exec = parseHash('#/?q=2026-Q3');
     expect(exec.view).toBe('exec');
     if (exec.view === 'exec') expect(exec.params.get('q')).toBe('2026-Q3');
-    expect(parseHash('#/definitions')).toEqual({ view: 'definitions' });
-    expect(parseHash('#/domain/market-access')).toEqual({ view: 'domain', id: 'market-access' });
-    expect(parseHash('#/products/urn:dp:com:x')).toEqual({ view: 'product', urn: 'urn:dp:com:x' });
+    expect(parseHash('#/definitions')).toMatchObject({ view: 'definitions' });
+    expect(parseHash('#/domain/market-access')).toMatchObject({ view: 'domain', id: 'market-access' });
+    expect(parseHash('#/products/urn:dp:com:x')).toMatchObject({ view: 'product', urn: 'urn:dp:com:x' });
+    const p = parseHash('#/products/urn:dp:com:x?d=hcp');
+    expect(p).toMatchObject({ view: 'product', urn: 'urn:dp:com:x' });
+    expect(p.params.get('d')).toBe('hcp');
     const r = parseHash('#/products?domain=hcp&flag=OVERDUE');
     expect(r.view).toBe('products');
     if (r.view === 'products') expect(r.params.get('flag')).toBe('OVERDUE');
@@ -24,7 +27,7 @@ describe('router', () => {
   });
   it('builds hrefs that round-trip', () => {
     expect(href.products({ metric: 'certified_qtd', scope: 'org' })).toBe('#/products?metric=certified_qtd&scope=org');
-    expect(parseHash(href.product('pending:eu-kol-network'))).toEqual({ view: 'product', urn: 'pending:eu-kol-network' });
+    expect(parseHash(href.product('pending:eu-kol-network'))).toMatchObject({ view: 'product', urn: 'pending:eu-kol-network' });
     expect(href.exec()).toBe('#/');
     expect(href.exec('2026-Q3')).toBe('#/?q=2026-Q3');
   });
@@ -94,5 +97,13 @@ describe('quarter selector', () => {
     expect(products.every((p) => p.lifecycle === 'In testing')).toBe(true);
     const late = filterProducts(s, new URLSearchParams('late=org'));
     expect(late.products.map((p) => p.urn).sort()).toEqual([...healthOf(s, 'org')!.lateUrns].sort());
+  });
+});
+
+describe('weekOf', () => {
+  it('names a week by its Monday, not its number', () => {
+    expect(weekOf('2026-11-13')).toBe('9 Nov 2026'); // a Friday
+    expect(weekOf('2026-11-09')).toBe('9 Nov 2026');
+    expect(weekOf('2026-11-15')).toBe('9 Nov 2026'); // a Sunday
   });
 });

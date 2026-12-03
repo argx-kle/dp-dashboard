@@ -56,12 +56,13 @@ def _platform_section(resolution) -> str:
 def render(week_id: str, as_of: str, sources: list[SourceStatus], issues: list[DQItem], built: bool, resolution=None) -> str:
     blockers = [i for i in issues if i.severity == "blocker"]
     warnings = [i for i in issues if i.severity == "warning"]
+    infos = [i for i in issues if i.severity == "info"]
     status = "Draft pack built" if built else f"Pack not built: {len(blockers)} blocker(s)"
     rows = "".join(
         f"<tr><td><span class='sev {escape(i.severity)}'>{escape(i.severity)}</span></td>"
         f"<td><code>{escape(i.rule)}</code></td><td>{escape(i.urn or '')}</td>"
         f"<td>{escape(i.file or '')}{(' · row ' + str(i.row)) if i.row else ''}</td><td>{escape(i.message)}</td></tr>"
-        for i in [*blockers, *warnings]
+        for i in [*blockers, *warnings, *infos]
     )
     src = "".join(
         f"<tr><td>{escape(s.name)}</td><td>{escape(s.file)}</td><td>{escape(s.as_of)}</td><td class='{ 'ok' if s.status == 'ok' else ''}'>{escape(s.status)}</td><td>{s.rows}</td></tr>"
@@ -69,7 +70,7 @@ def render(week_id: str, as_of: str, sources: list[SourceStatus], issues: list[D
     )
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Data quality · {escape(week_id)}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><style>{CSS}</style></head><body>
-<header><h1>Data Product Delivery · data-quality report · {escape(week_id)}</h1><p>As of {escape(as_of)} · {escape(status)} · {len(blockers)} blockers · {len(warnings)} warnings</p></header>
+<header><h1>Data Product Delivery · data-quality report · {escape(week_id)}</h1><p>As of {escape(as_of)} · {escape(status)} · {len(blockers)} blockers · {len(warnings)} warnings · {len(infos)} for information</p></header>
 <main>
 <h2>Sources</h2><table><thead><tr><th>Table</th><th>File</th><th>Last modified</th><th>Status</th><th>Rows</th></tr></thead><tbody>{src}</tbody></table>
 <h2>Findings</h2>

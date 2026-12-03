@@ -20,6 +20,10 @@ export interface Snapshot {
   generatedAt: string;
   signOff: SignOff;
   /**
+   * A note shown in the header, e.g. that some values are a scenario (dp build --notice). Added 2026-11-09.
+   */
+  notice?: string;
+  /**
    * Domains in display order
    */
   domains: DomainInfo[];
@@ -50,6 +54,14 @@ export interface Snapshot {
    */
   quarters?: QuarterView[];
   delivery?: Delivery;
+  /**
+   * Dependencies between data products, producer to consumer: the inputs each repository's nextdata/spec.py declares (source spec) and the register's input_products (source register). One entry per producer, consumer, port and source. Added 2026-11-22 (items 1.7, 1.8).
+   */
+  links?: Link[];
+  /**
+   * Team access requests to a product's output port (onboarding repository, DP-TO-DP-ACCESS). Present when the GitHub extract has access.csv. Added 2026-11-22 (item 1.7).
+   */
+  grants?: Grant[];
 }
 export interface SignOff {
   status: "draft" | "approved";
@@ -147,7 +159,18 @@ export interface ProductRow {
    * Domain id
    */
   domain: string;
+  /**
+   * The Data Product Owner shown: a display name, else (from the repository or NextData) the declared owner's work email; never a GitHub login. Absent when ownerStatus is missing or not_confirmed. Rules 2026-11-23 (item 1.3).
+   */
   dpo?: string;
+  /**
+   * Where the owner comes from, first found: the register, the NextData catalog, the repository (nextdata/.nxd-params.json EDP_OWNER_EMAIL, else nextdata/spec.py); default: the repository keeps the onboarding default, the head of a team (domain-owners.yaml). Added 2026-11-23 (item 1.3).
+   */
+  dpoSource?: "register" | "nextdata" | "spec" | "default";
+  /**
+   * declared: an owner is named (counts for Owner named); default: the onboarding default (Default owner (domain head)), not counted as named; missing: no owner recorded (a GitHub login is never an owner); not_confirmed: the validation tool marks the repository owner Suspect, Drift, Unconfirmed or Unresolved, so it is not shown. Added 2026-11-23 (item 1.3).
+   */
+  ownerStatus?: "declared" | "default" | "missing" | "not_confirmed";
   stage: "Inception" | "Discovery" | "Design/Develop" | "Test/Launch" | "Operate/Support" | "Retire";
   status: "In design" | "In build" | "In certification" | "Live" | "Live · in revision" | "Retired" | "Cancelled";
   /**
@@ -316,6 +339,22 @@ export interface GithubSummary {
    * Deployments per week over the last 12 ISO weeks, oldest first
    */
   weekly: number[];
+  /**
+   * Successful deployments per week, per step of the promotion path (a Delivery.envs id with path true, e.g. iac-apply-d -> 12 counts), every step in path order, each list aligned with weekly. Failed, errored and still running deployments are not counted. Added 2026-11-23 (item 1.4b).
+   */
+  weeklyByStep?: {
+    [k: string]: number[];
+  };
+  /**
+   * Successful deployments per week in environments off the promotion path, aligned with weekly; with weeklyByStep it adds up to the week's successful deployments. Added 2026-11-23 (item 1.4b).
+   */
+  weeklySucceededOther?: number[];
+  /**
+   * Data control framework terms linked in the repository's nextdata/spec.py, kind -> code (e.g. confidentiality -> C3); names in Delivery.classification. Added 2026-11-09.
+   */
+  classification?: {
+    [k: string]: string;
+  };
 }
 export interface GithubDeploy {
   env: string;
@@ -336,7 +375,10 @@ export interface TrendPoint {
   target: number | null;
 }
 export interface DataQualityItem {
-  severity: "blocker" | "warning";
+  /**
+   * info added 2026-11-22: a finding to know about that needs no action this week (GRANT_WITHOUT_INPUT)
+   */
+  severity: "blocker" | "warning" | "info";
   rule: string;
   message: string;
   urn?: string;
@@ -366,9 +408,13 @@ export interface HealthItem {
    */
   scope: string;
   /**
-   * Current quarter, by pace = certified / expected: ahead >= 110%, on-track 90-109%, at-risk (shown as Behind) 70-89%, off-track < 70% (on-track or ahead while expected is 0). Closed quarter: above-target, met-target or below-target. no-target: no target set.
+   * Current quarter, by pace = certified / expected: on-track >= 90%, at-risk 70-89%, off-track < 70% (on-track while expected is 0). Closed quarter: above-target, met-target or below-target. no-target: no target set. ahead: legacy value in approved snapshots written before 2026-11-23 (ADR-003 revision); read it as on-track with ahead = true.
    */
   status: "ahead" | "on-track" | "at-risk" | "off-track" | "above-target" | "met-target" | "below-target" | "no-target";
+  /**
+   * Current quarter with a target only: true when pace >= 110%, or when something is certified while expected is 0 (the detail behind "On track (ahead of pace)"). Absent for a closed quarter, no target, and snapshots written before 2026-11-23.
+   */
+  ahead?: boolean;
   certified: number;
   /**
    * target x elapsed, to the nearest whole product (halves up): what should be certified by the as-of date
@@ -462,6 +508,20 @@ export interface Delivery {
    * Successful production deployments in the window whose commit was never deployed to validation successfully before, newest first. Added 2026-11-03.
    */
   bypass: DeliveryBypass[];
+  /**
+   * The first successful deployment of each counted repository in each step of the promotion path, newest first. Added 2026-11-09.
+   */
+  milestones: DeliveryMilestone[];
+  /**
+   * Names of the classification kinds and codes (registry/platform.yaml github.classification), in display order. Added 2026-11-09.
+   */
+  classification?: ClassificationKind[];
+  /**
+   * Per business domain id (a snapshot.domains id; unknown included) with at least one counted repository, in the order of snapshot.domains: the same totals, environments, weeks and teams over that domain's counted repositories (DeliveryRepo.domain). Every counted repository is in exactly one domain, so the integer totals add up to Delivery.totals. broken, bypass and milestones stay organisation lists: filter them by the repository's domain. Added 2026-11-20.
+   */
+  byDomain?: {
+    [k: string]: DeliveryScope;
+  };
 }
 export interface DeliveryEnv {
   /**
@@ -531,9 +591,17 @@ export interface DeliveryTotals {
    */
   recoveryHours30d?: number;
   /**
+   * Recoveries the median of recoveryHours30d is taken over; the app hides a median of fewer than 3. Added 2026-11-20.
+   */
+  recoverySamples: number;
+  /**
    * Counted repositories with at least one deployment
    */
   onboarded: number;
+  /**
+   * Deployments in the window whose outcome is success. Added 2026-11-09.
+   */
+  succeeded30d: number;
 }
 export interface DeliveryWeek {
   week: string;
@@ -551,6 +619,20 @@ export interface DeliveryWeek {
    * Counted repositories whose first deployment falls in the week
    */
   firstDeploys: number;
+  /**
+   * Deployments started in the week whose outcome is success. Added 2026-11-09.
+   */
+  succeeded: number;
+  /**
+   * Of succeeded, per step of the promotion path (a Delivery.envs id with path true, e.g. iac-apply-d), every step in path order, zero kept. Failed, errored and still running deployments are not counted. Added 2026-11-23 (item 1.4b).
+   */
+  byStep?: {
+    [k: string]: number;
+  };
+  /**
+   * Of succeeded, deployments in environments off the promotion path (such as the NextData dev cluster), so the byStep values plus succeededOther equal succeeded. Added 2026-11-23 (item 1.4b).
+   */
+  succeededOther?: number;
 }
 export interface DeliveryTeam {
   /**
@@ -562,11 +644,30 @@ export interface DeliveryTeam {
   deploys30d: number;
   failed30d: number;
   reachedProd: number;
+  /**
+   * Added 2026-11-09
+   */
+  succeeded30d: number;
+  /**
+   * Per step of the promotion path, the team's repositories with a successful deployment there. Added 2026-11-09.
+   */
+  reached: {
+    [k: string]: number;
+  };
 }
 export interface DeliveryRepo {
   name: string;
   url?: string;
   team?: string;
+  /**
+   * Business domain id (a snapshot.domains id; unknown when no rule decides), for every repository, counted or not. Added 2026-11-20.
+   */
+  domain: string;
+  /**
+   * Which rule decided the domain, first hit wins: the crosswalk (source github; for a NextData product also its own crosswalk row), the register product (when it is not Unknown), the onboarding request (the domain the team declared, else EDP_DATA_PRODUCT_DOMAIN of .nxd-params.json; added 2026-11-23), registry/product-domains.yaml, a name rule (on the name without the team prefix), the team, the default. Added 2026-11-20.
+   */
+  domainSource:
+    "crosswalk" | "register" | "onboarding request" | "product-domains.yaml" | "name rule" | "team" | "default";
   /**
    * The register product the repository belongs to; absent when it matches none
    */
@@ -600,6 +701,12 @@ export interface DeliveryRepo {
    * Path environments whose latest deployment with an outcome failed
    */
   failingNow: string[];
+  /**
+   * Data control framework terms linked in the repository's nextdata/spec.py, kind -> code (e.g. confidentiality -> C3); names in Delivery.classification. Added 2026-11-09.
+   */
+  classification?: {
+    [k: string]: string;
+  };
 }
 export interface RepoEnv {
   env: string;
@@ -625,4 +732,100 @@ export interface DeliveryBypass {
    */
   sha: string;
   at: string;
+}
+export interface DeliveryMilestone {
+  repo: string;
+  urn?: string;
+  /**
+   * A step of the promotion path
+   */
+  env: string;
+  /**
+   * Day of the first successful deployment there
+   */
+  at: string;
+}
+export interface ClassificationKind {
+  /**
+   * Term prefix in the glossary, e.g. confidentiality
+   */
+  kind: string;
+  label: string;
+  codes: ClassificationCode[];
+}
+export interface ClassificationCode {
+  /**
+   * e.g. C3
+   */
+  code: string;
+  label: string;
+  definition: string;
+}
+/**
+ * Delivery figures over one set of counted repositories (one business domain). Added 2026-11-20.
+ */
+export interface DeliveryScope {
+  totals: DeliveryTotals;
+  /**
+   * The organisation's environments (Delivery.envs) in the same order, rows with zero kept
+   */
+  envs: DeliveryEnv[];
+  /**
+   * Aligned with Delivery.weekly
+   */
+  weekly: DeliveryWeek[];
+  teams: DeliveryTeam[];
+}
+export interface Link {
+  /**
+   * The producer: a repository name (DeliveryRepo.name) when one is known, else a register URN, else the data product name as the spec writes it (SPEC_INPUT_UNKNOWN)
+   */
+  from: string;
+  /**
+   * The consumer: a repository name when one is known, else a register URN
+   */
+  to: string;
+  /**
+   * The producer's output port the consumer reads (spec links only)
+   */
+  port?: string;
+  /**
+   * spec: nextdata/spec.py inputs; register: the register's input_products; grant: reserved for a product-to-product access grant (today's grants name a team, so they are in grants[] and no link has this source)
+   */
+  source: "spec" | "grant" | "register";
+  /**
+   * Producer and consumer are in different business domains; null when either domain is unknown
+   */
+  crossDomain: boolean | null;
+  /**
+   * Domain id of the producer, when known (not Unknown)
+   */
+  fromDomain?: string;
+  /**
+   * Domain id of the consumer, when known (not Unknown)
+   */
+  toDomain?: string;
+  onPath?: LinkPath;
+}
+/**
+ * The furthest step of the promotion path (an environment id of DeliveryEnv) each end's repository reached with a successful deployment, as of the as-of date. Absent for an end without a repository.
+ */
+export interface LinkPath {
+  from?: string;
+  to?: string;
+}
+export interface Grant {
+  /**
+   * The requesting EDP team, as the request writes it
+   */
+  team: string;
+  /**
+   * Repository name of the product whose port the team may read
+   */
+  product: string;
+  port: string;
+  /**
+   * dev, val, prod
+   */
+  environments: string[];
 }

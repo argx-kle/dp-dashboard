@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 # ---------------------------------------------------------------------------
 # Inbox contract
@@ -23,12 +23,13 @@ G5_PATHS = ["scope change", "bug fix"]
 
 @dataclass
 class DQItem:
-    severity: Literal["blocker", "warning"]
+    severity: Literal["blocker", "warning", "info"]
     rule: str
     message: str
     urn: str | None = None
     file: str | None = None
     row: int | None = None
+    report_only: bool = False  # in dq-report.html only, never in the snapshot (e.g. OWNER_MISMATCH, item 1.3)
 
 
 @dataclass
@@ -256,6 +257,9 @@ class GithubSummary(_Model):
     failingNow: list[str]
     recent: list[GithubDeploy]
     weekly: list[int]
+    weeklyByStep: dict[str, list[int]] | None = None
+    weeklySucceededOther: list[int] | None = None
+    classification: dict[str, str] | None = None
 
 
 class DeliveryEnv(_Model):
@@ -284,7 +288,9 @@ class DeliveryTotals(_Model):
     bypass30d: int
     prodCommits30d: int
     recoveryHours30d: float | None = None
+    recoverySamples: int
     onboarded: int
+    succeeded30d: int
 
 
 class DeliveryWeek(_Model):
@@ -294,6 +300,9 @@ class DeliveryWeek(_Model):
     failed: int
     prodSuccess: int
     firstDeploys: int
+    succeeded: int
+    byStep: dict[str, int] | None = None
+    succeededOther: int | None = None
 
 
 class DeliveryTeam(_Model):
@@ -303,6 +312,8 @@ class DeliveryTeam(_Model):
     deploys30d: int
     failed30d: int
     reachedProd: int
+    succeeded30d: int
+    reached: dict[str, int]
 
 
 class RepoEnv(_Model):
@@ -312,10 +323,15 @@ class RepoEnv(_Model):
     failed30d: int
 
 
+DomainSource = Literal["crosswalk", "register", "onboarding request", "product-domains.yaml", "name rule", "team", "default"]  # onboarding request: 2026-11-23
+
+
 class DeliveryRepo(_Model):
     name: str
     url: str | None = None
     team: str | None = None
+    domain: str
+    domainSource: DomainSource
     urn: str | None = None
     excluded: str | None = None
     envs: list[RepoEnv]
@@ -328,6 +344,7 @@ class DeliveryRepo(_Model):
     weekly: list[int]
     reached: str | None = None
     failingNow: list[str]
+    classification: dict[str, str] | None = None
 
 
 class DeliveryBroken(_Model):
@@ -345,6 +362,32 @@ class DeliveryBypass(_Model):
     at: str
 
 
+class DeliveryMilestone(_Model):
+    repo: str
+    urn: str | None = None
+    env: str
+    at: str
+
+
+class ClassificationCode(_Model):
+    code: str
+    label: str
+    definition: str
+
+
+class ClassificationKind(_Model):
+    kind: str
+    label: str
+    codes: list[ClassificationCode]
+
+
+class DeliveryScope(_Model):
+    totals: DeliveryTotals
+    envs: list[DeliveryEnv]
+    weekly: list[DeliveryWeek]
+    teams: list[DeliveryTeam]
+
+
 class Delivery(_Model):
     fetchedAt: str
     org: str | None = None
@@ -356,6 +399,9 @@ class Delivery(_Model):
     repos: list[DeliveryRepo]
     broken: list[DeliveryBroken]
     bypass: list[DeliveryBypass]
+    milestones: list[DeliveryMilestone]
+    classification: list[ClassificationKind] | None = None
+    byDomain: dict[str, DeliveryScope] | None = None
 
 
 class ReportingItem(_Model):
@@ -381,6 +427,8 @@ class ProductRow(_Model):
     name: str
     domain: str
     dpo: str | None = None
+    dpoSource: Literal["register", "nextdata", "spec", "default"] | None = None
+    ownerStatus: Literal["declared", "default", "missing", "not_confirmed"] | None = None
     stage: Stage
     status: Status
     lifecycle: Lifecycle
@@ -417,7 +465,9 @@ class TrendPoint(_Model):
 class HealthItem(_Model):
     quarter: str
     scope: str
-    status: Literal["ahead", "on-track", "at-risk", "off-track", "above-target", "met-target", "below-target", "no-target"]
+    # The pipeline writes three open-quarter states (ADR-003 revision 2026-11-23). The schema also accepts the legacy
+    # "ahead" so approved snapshots written before then still validate; it reads as on-track with ahead = true.
+    status: Literal["on-track", "at-risk", "off-track", "above-target", "met-target", "below-target", "no-target"]
     certified: int
     target: int | None
     expected: int | None
@@ -426,6 +476,7 @@ class HealthItem(_Model):
     forecast: int
     late: int
     lateUrns: list[str]
+    ahead: bool | None = None
 
 
 class WeeklyPoint(_Model):
@@ -452,12 +503,35 @@ class QuarterView(_Model):
 
 
 class DataQualityItem(_Model):
-    severity: Literal["blocker", "warning"]
+    severity: Literal["blocker", "warning", "info"]
     rule: str
     message: str
     urn: str | None = None
     file: str | None = None
     row: int | None = None
+
+
+class LinkPath(_Model):
+    from_: str | None = Field(default=None, alias="from")
+    to: str | None = None
+
+
+class Link(_Model):
+    from_: str = Field(alias="from")
+    to: str
+    port: str | None = None
+    source: Literal["spec", "grant", "register"]
+    crossDomain: bool | None
+    fromDomain: str | None = None
+    toDomain: str | None = None
+    onPath: LinkPath | None = None
+
+
+class Grant(_Model):
+    team: str
+    product: str
+    port: str
+    environments: list[str]
 
 
 class Snapshot(_Model):
@@ -467,6 +541,7 @@ class Snapshot(_Model):
     quarter: str
     generatedAt: str
     signOff: SignOff
+    notice: str | None = None
     domains: list[DomainInfo]
     sources: list[SourceInfo]
     registry: RegistryInfo
@@ -480,7 +555,9 @@ class Snapshot(_Model):
     weekly: list[WeeklyPoint] | None = None
     quarters: list[QuarterView] | None = None
     delivery: Delivery | None = None
+    links: list[Link] | None = None
+    grants: list[Grant] | None = None
 
 
 # Fields that stay in the JSON even when null (required + nullable in the schema).
-NULLABLE_REQUIRED = {MetricValue: {"value"}, TrendPoint: {"target"}, HealthItem: {"target", "expected", "pace"}}
+NULLABLE_REQUIRED = {MetricValue: ("value",), TrendPoint: ("target",), HealthItem: ("pace", "expected", "target"), Link: ("crossDomain",)}  # tuples: a fixed key order in the JSON

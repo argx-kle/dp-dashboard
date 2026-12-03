@@ -1,0 +1,13 @@
+{
+  "EDP_DP_NAME": "dp-nxd-template",
+  "EDP_OWNER_EMAIL": "dpo.template@example.test",
+  "EDP_DESIGN": {
+    "description": "A made-up template product for the fixture.",
+    "data_product_owner": "Made-Up Owner <dpo.template@example.test>",
+    "data_product_type": "Aggregated",
+    "consumer_type": "Human",
+    "confidentiality_level": "Internal Use",
+    "gxp_classification": "Out of Scope",
+    "ai_act_tier": "Minimal"
+  }
+}

@@ -6,7 +6,7 @@
 
 Every value is written out below, so the same script always gives the same week. The as-of date is Friday
 20 Nov 2026 (week 47), 55% into Q4, late enough for every health state to show: two domains off track, one
-behind, three on track, two ahead, one without a target; Logistics has no products and stays hidden. All four areas
+at risk, five on track (two of them ahead of pace), one without a target; Logistics has no products and stays hidden. All four areas
 have products. HCP fell behind pace in October and caught up in November (visible week by week); Q3 started slow
 and finished above target. Every lifecycle stage and every flag appears, with usage, consumers, a revision, a
 retirement, a cancellation, NextData deployments, validation scores and a GitHub extract (the Delivery view). Weeks 45 and 46 are built and approved
@@ -29,6 +29,7 @@ sys.path.insert(0, str(ROOT))
 
 from pipeline.build import run_approve, run_build  # noqa: E402
 from pipeline.github_fetch import write_tables  # noqa: E402
+from pipeline.owners import head_hash  # noqa: E402
 from pipeline.platform import CROSSWALK_COLUMNS, crosswalk_rows, load_platform, resolve  # noqa: E402
 from pipeline.readers.register import SPECS  # noqa: E402
 from pipeline.registry import load_platform_config  # noqa: E402
@@ -61,7 +62,7 @@ PRODUCTS = [
     ("Patient", "Patient Universe", "Maya Okafor", "test", "2026-12-10", "comment=Certification evidence pack in review."),
     ("Patient", "Patient Sentiment", "Daniel Reyes", "design", "2027-04-15", ""),
     ("Patient", "Caregiver Insights", "Maya Okafor", "idea", "", ""),
-    # Commercial · HCP: target 2, nothing until W46, then 2 (ahead)
+    # Commercial · HCP: target 2, nothing until W46, then 2 (on track, ahead of pace)
     ("HCP", "HCP HCO Master", "Priya Nair", "live", "2025-12-09", "users=181"),
     ("HCP", "Call Interaction", "Priya Nair", "live", "2026-03-18", "users=64 inputs=hcp-hco-master"),
     ("HCP", "Territory and Alignment", "Lukas Brandt", "live", "2026-06-04", "users=22 inputs=hcp-hco-master"),
@@ -70,7 +71,7 @@ PRODUCTS = [
     ("HCP", "Survey Interaction", "Priya Nair", "live", "2026-11-10", "users=4 inputs=hcp-hco-master consumer=6"),
     ("HCP", "Omnichannel Engagement", "Lukas Brandt", "live", "2026-11-12", "users=3 inputs=call-interaction;media-interaction consumer=5"),
     ("HCP", "Rep Next Best Action", "Lukas Brandt", "test", "2026-12-05", ""),
-    ("HCP", "KOL Network Graph", "Priya Nair", "dev", "2027-02-26", ""),
+    ("HCP", "KOL Network Graph", "", "dev", "2027-02-26", ""),  # owner declared in its repository (GH_OWNERS)
     ("HCP", "Speaker Programs", "", "design", "2027-05-20", "nodpo"),
     # Commercial · Market access: target 2, none live (off track)
     ("Market access", "Payer Master", "Tom Verbeke", "live", "2026-04-22", "users=51"),
@@ -107,7 +108,7 @@ PRODUCTS = [
     ("TechOps", "Warehouse Temperature", "Jonas Pieters", "test", "2026-12-12", ""),
     ("TechOps", "Inventory Positions", "Elena Rossi", "dev", "2026-12-20", "overdue=2026-10-25"),
     ("TechOps", "Maintenance Work Orders", "", "design", "2027-03-15", "nodpo"),
-    # R&D: target 2, 2 live (ahead)
+    # R&D: target 2, 2 live (on track, ahead of pace)
     ("R&D", "Clinical Trial Enrollment", "Farid Amin", "live", "2026-04-08", "users=55"),
     ("R&D", "Lab Results Harmonised", "Farid Amin", "live", "2026-09-09", "users=24"),
     ("R&D", "Site Performance", "Dana Voss", "live", "2026-10-20", "users=12 inputs=clinical-trial-enrollment"),
@@ -258,7 +259,7 @@ def generate() -> None:
             r["display_name"] = next(n for _, n, *_ in PRODUCTS if slug(n) == r["product"])
     _write(OUT / "crosswalk.csv", CROSSWALK_COLUMNS, xw)
     gh += [(f"edp-{team}-dp-{name}", name, kind, "", 100 + j) for j, (team, name, kind) in enumerate(GH_EXTRA)]
-    write_tables(_github(gh), OUT / "github")
+    write_tables(_github(gh) | _dependencies(), OUT / "github")
     (OUT / "slipping.txt").write_text("\n".join(slipping) + "\n", encoding="utf-8")
     print(f"wrote {OUT}: {len(rows)} products, {len(gates)} gate events, {len(deps)} deployments, {len(gh)} GitHub repositories")
 
@@ -271,14 +272,31 @@ def generate() -> None:
 GH_TEAM = {"Patient": "patient", "HCP": "hcp", "Market access": "claims", "Channel partner": "ops", "Revenue / vials": "ops", "Medical affairs": "medaff", "TechOps": "techops", "R&D": "rnd", "G&A": "gna"}
 GH_START = date(2026, 7, 27)
 GH_EXTRA = [("rnd", "genomics_raw", "dev"), ("ops", "vendor_returns", "test"), ("gov", "data_control_framework", "live"), ("ops", "sandbox_demo", "dev")]
+# Declared domains (repositories.csv request_domain, nxd_domain; added 2026-11-23): each product's repository declares
+# its register domain in both. genomics_raw is on no register row: its request says research (R&D); vendor_returns
+# declares only the Commercial area, so the name and team rules still decide it.
+GH_DECLARED = {"edp-rnd-dp-genomics_raw": ("research", ""), "edp-ops-dp-vendor_returns": ("commercial", "commercial")}
+
+
+# Owners declared in the repositories (github/owners.csv, item 1.3) of three products without a register owner: an
+# email the team chose (shown), the onboarding default, a team head (shown as the default, still flagged No DPO), and
+# a GitHub login (never shown: No DPO). Every other repository declares none; the register names their owners.
+GH_OWNERS = {"kol-network-graph": ("declared", "kol.owner@example.test"), "speaker-programs": ("default", "head.hcp@example.test"), "maintenance-work-orders": ("login_like", "")}
+# Made-up team heads of domain-owners.yaml: the extract keeps only their SHA-256 hashes (owner_heads.csv).
+GH_HEAD_EMAILS = ["head.hcp@example.test", "head.patient@example.test", "head.claims@example.test", "head.ops@example.test"]
+GH_HEADS = len(GH_HEAD_EMAILS)  # fetch.csv owner_heads
 
 
 def _github(products: list[tuple[str, str, str, str, int]]) -> dict[str, list[dict]]:
-    """products: (repo, key, kind, live-since date or '', index). Returns the five tables of `dp fetch-github`."""
-    repos, deps, sts = [], [], []
+    """products: (repo, key, kind, live-since date or '', index). Returns the six tables of `dp fetch-github`."""
+    repos, deps, sts, owners = [], [], [], []
     dep_id = 5000
+    domain_of = {slug(name): domain for domain, name, *_ in PRODUCTS}
     for repo, key, kind, since, i in products:
-        repos.append({"repo_id": 9000 + i, "repo_name": repo, "full_name": f"example-org/{repo}", "html_url": f"https://github.example/example-org/{repo}", "archived": "False", "data_product_urn": "", "data_product_urn_source": ""})
+        req, nxd = GH_DECLARED.get(repo) or (domain_of.get(key, ""),) * 2
+        status, email = GH_OWNERS.get(key, ("missing", ""))
+        owners.append({"repo_name": repo, "ref": "dev", "source": "params" if email else "", "status": status, "owner_email": email, "mismatch": False})
+        repos.append({"repo_id": 9000 + i, "repo_name": repo, "full_name": f"example-org/{repo}", "html_url": f"https://github.example/example-org/{repo}", "archived": "False", "data_product_urn": "", "data_product_urn_source": "", "request_domain": req, "nxd_domain": nxd})
         start, end = GH_START, AS_OF
         if kind == "retired":
             end = D("2026-09-04")
@@ -307,8 +325,38 @@ def _github(products: list[tuple[str, str, str, str, int]]) -> dict[str, list[di
                     sts.append({"repo_name": repo, "deployment_id": dep_id, "state": "failure" if bad else "success", "created_at": (at + timedelta(minutes=6)).isoformat().replace("+00:00", "Z"), "source": "GraphQL"})
             n += 1
             d += timedelta(days=every)
-    fetch = [{"fetched_at": f"{AS_OF.isoformat()}T06:00:00+00:00", "org": "example-org", "login": "showcase", "repos": len(repos)}]
-    return {"repositories": repos, "deployments": deps, "deployment_statuses": sts, "issues": [], "fetch": fetch}
+    fetch = [{"fetched_at": f"{AS_OF.isoformat()}T06:00:00+00:00", "org": "example-org", "repos": len(repos), "owner_heads": GH_HEADS}]
+    return {"repositories": repos, "deployments": deps, "deployment_statuses": sts, "owners": sorted(owners, key=lambda r: r["repo_name"]),
+            "owner_heads": sorted(({"head_hash": head_hash(e)} for e in GH_HEAD_EMAILS), key=lambda r: r["head_hash"]), "issues": [], "fetch": fetch}
+
+
+# Dependencies (items 1.7, 1.8): every register input of a product with a repository is also declared in its spec,
+# and three cross-domain inputs only the specs know. One spec has an unfilled template placeholder; two teams have
+# access requests, one of them used by no spec (GRANT_WITHOUT_INPUT).
+SPEC_EXTRA = [("Patient Journey 360", "HCP HCO Master"), ("Omnichannel Engagement", "Patient Master"), ("Gross to Net", "Medical Claims")]
+SPEC_PLACEHOLDER = "Rebate Accruals"
+GRANTS = [("HCP", "Patient Master", "snowflake", "dev;val;prod"), ("rnd", "HCP HCO Master", "snowflake", "dev")]
+HOWS = ["literal", "imported", "constant", "helper", "env_default"]
+
+
+def _dependencies() -> dict[str, list[dict]]:
+    """inputs, spec_issues and access tables of `dp fetch-github` for the showcase."""
+    info = {name: (domain, kind, _mods(mods)) for domain, name, _, kind, _, mods in PRODUCTS}
+    by_slug = {slug(n): n for n in info}
+
+    def repo(name: str) -> str | None:
+        domain, kind, _ = info[name]
+        return None if kind in ("idea", "cancelled") else f"edp-{GH_TEAM[domain]}-dp-{slug(name).replace('-', '_')}"
+
+    pairs = [(name, by_slug[s]) for name, (_, _, m) in info.items() if "inputs" in m for s in m["inputs"].split(";")] + SPEC_EXTRA
+    inputs = []
+    for k, (consumer, producer) in enumerate(pairs):
+        if repo(consumer) is None or repo(producer) is None:
+            continue
+        inputs.append({"consumer_repo": repo(consumer), "producer_dp_name": f"dp-{GH_TEAM[info[producer][0]]}-{slug(producer)}", "port": "snowflake", "input_name": slug(producer).replace("-", "_"), "resolved_how": HOWS[k % len(HOWS)], "ref": "dev", "line": 20 + 3 * (k % 4)})
+    issues = [{"repo": repo(SPEC_PLACEHOLDER), "ref": "dev", "file": "nextdata/spec.py", "line": 31, "code": "SPEC_UNPARSED", "reason": "placeholder in the source: /data-product/<upstream-name>#/output/port/<port>"}]
+    access = [{"requesting_team": team, "product": repo(name), "port": port, "environments": envs, "file": f"DP-TO-DP-ACCESS/{GH_TEAM[info[name][0]]}/{slug(name).replace('-', '_')}.yaml"} for team, name, port, envs in GRANTS]
+    return {"inputs": sorted(inputs, key=lambda r: (r["consumer_repo"], r["producer_dp_name"])), "spec_issues": issues, "access": sorted(access, key=lambda r: (r["requesting_team"], r["product"]))}
 
 
 def _write(path: Path, cols: list[str], rows: list[dict]) -> None:

@@ -243,9 +243,9 @@
       },
       {
         "id": "no_prod_deploy",
-        "label": "Products never deployed to production",
-        "shortLabel": "No prod deploy",
-        "definition": "Active products whose GitHub repository has never deployed to production successfully. Counted over the active products that have a repository.",
+        "label": "Data products not yet in production",
+        "shortLabel": "Not yet in production",
+        "definition": "Active data products whose GitHub repository has not yet deployed to production successfully. Most are still being built in Dev or Validation; it is a count of work in progress, not of failures.",
         "levels": [
           "org",
           "domain"
@@ -257,8 +257,8 @@
       },
       {
         "id": "prod_deploy_frequency",
-        "label": "Median production deployments per shipping product (30 days)",
-        "shortLabel": "Prod deploys / 30 days",
+        "label": "Median successful production deployments per data product in production (30 days)",
+        "shortLabel": "Successful production deployments / 30 days",
         "definition": "Median number of successful production deployments in the last 30 days, over active products whose GitHub repository has deployed to production at least once. A product with no production deployment in the period counts as 0.",
         "levels": [
           "org",
@@ -273,7 +273,7 @@
       {
         "id": "deploy_failure_rate",
         "label": "Deployment failure rate (30 days)",
-        "shortLabel": "Deploy failure rate",
+        "shortLabel": "Deployment failure rate",
         "definition": "Share of deployments in the last 30 days, in every environment, that ended in failure or error. Uses the repositories of active products; deployments still running are not counted. The products listed had at least one failure.",
         "levels": [
           "org",
@@ -283,6 +283,51 @@
         "execTile": false,
         "order": 20,
         "coverage": "github"
+      },
+      {
+        "id": "days_to_dev",
+        "label": "Median days from repository creation to Dev",
+        "shortLabel": "Days to Dev",
+        "definition": "Median number of days from the day a data product's GitHub repository was created to its first successful deployment in Dev. Over the data products that have reached Dev.",
+        "levels": [
+          "org",
+          "domain"
+        ],
+        "unit": "days",
+        "minN": 3,
+        "execTile": false,
+        "order": 21,
+        "coverage": "github"
+      },
+      {
+        "id": "days_to_validation",
+        "label": "Median days from repository creation to Validation",
+        "shortLabel": "Days to Validation",
+        "definition": "Median number of days from the day a data product's GitHub repository was created to its first successful deployment in Validation. Over the data products that have reached Validation.",
+        "levels": [
+          "org",
+          "domain"
+        ],
+        "unit": "days",
+        "minN": 3,
+        "execTile": false,
+        "order": 22,
+        "coverage": "github"
+      },
+      {
+        "id": "days_to_prod",
+        "label": "Median days from repository creation to Production",
+        "shortLabel": "Days to Production",
+        "definition": "Median number of days from the day a data product's GitHub repository was created to its first successful deployment in Production. Over the data products that have reached Production.",
+        "levels": [
+          "org",
+          "domain"
+        ],
+        "unit": "days",
+        "minN": 3,
+        "execTile": false,
+        "order": 23,
+        "coverage": "github"
       }
     ],
     "flags": [
@@ -290,7 +335,7 @@
         "code": "BEHIND",
         "label": "Behind",
         "level": "domain",
-        "definition": "The domain is at risk or off track. Certified is less than 90% of the number expected today.",
+        "definition": "The domain's health is At risk or Off track. Certified is less than 90% of the number expected by today (below target once the quarter is closed).",
         "signal": "red"
       },
       {
@@ -332,7 +377,7 @@
         "code": "PENDING_URN",
         "label": "Pending URN",
         "level": "product",
-        "definition": "The product is not in NextData yet. Its URN starts with \"pending:\".",
+        "definition": "The product has no permanent ID yet. Its URN starts with \"pending:\".",
         "signal": "yellow"
       }
     ]
@@ -1860,6 +1905,330 @@
       "reason": "No GitHub extract in the inbox",
       "urns": [],
       "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "org",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "patient",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "hcp",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "market-access",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "channel-partner",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "revenue-vials",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "medical-affairs",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "logistics",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "techops",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "r-and-d",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "g-and-a",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "unknown",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "org",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "patient",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "hcp",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "market-access",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "channel-partner",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "revenue-vials",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "medical-affairs",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "logistics",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "techops",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "r-and-d",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "g-and-a",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "unknown",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "org",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "patient",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "hcp",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "market-access",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "channel-partner",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "revenue-vials",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "medical-affairs",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "logistics",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "techops",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "r-and-d",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "g-and-a",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "unknown",
+      "n": 0,
+      "source": "github",
+      "reason": "No GitHub extract in the inbox",
+      "urns": [],
+      "value": null
     }
   ],
   "products": [
@@ -1868,6 +2237,8 @@
       "name": "Patient Journey 360",
       "domain": "patient",
       "dpo": "Maya Okafor",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Operate/Support",
       "status": "Live",
       "lifecycle": "Live",
@@ -1935,6 +2306,8 @@
       "name": "Patient Services Ops",
       "domain": "patient",
       "dpo": "Daniel Reyes",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Operate/Support",
       "status": "Live",
       "lifecycle": "Live",
@@ -2020,6 +2393,8 @@
       "name": "Brand Health Tracker",
       "domain": "hcp",
       "dpo": "Priya Nair",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Design/Develop",
       "status": "Live · in revision",
       "lifecycle": "Live",
@@ -2100,6 +2475,7 @@
       "urn": "urn:dp:com:field-force-activity",
       "name": "Field Force Activity",
       "domain": "hcp",
+      "ownerStatus": "missing",
       "stage": "Discovery",
       "status": "In design",
       "lifecycle": "In design",
@@ -2146,6 +2522,8 @@
       "name": "HCP Engagement Mart",
       "domain": "hcp",
       "dpo": "Maya Okafor",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Operate/Support",
       "status": "Live",
       "lifecycle": "Live",
@@ -2212,6 +2590,8 @@
       "name": "Omnichannel Campaign Analytics",
       "domain": "hcp",
       "dpo": "Priya Nair",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Design/Develop",
       "status": "In build",
       "lifecycle": "In development",
@@ -2261,6 +2641,8 @@
       "name": "Rep Targeting Lists",
       "domain": "hcp",
       "dpo": "Daniel Reyes",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Operate/Support",
       "status": "Live",
       "lifecycle": "Live",
@@ -2327,6 +2709,8 @@
       "name": "Market Access Insights",
       "domain": "market-access",
       "dpo": "Lukas Brandt",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Test/Launch",
       "status": "In certification",
       "lifecycle": "In testing",
@@ -2390,6 +2774,8 @@
       "name": "Pricing Scenario Model",
       "domain": "market-access",
       "dpo": "Lukas Brandt",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Design/Develop",
       "status": "Cancelled",
       "lifecycle": "Failed / retired",
@@ -2436,6 +2822,8 @@
       "name": "EU Sales Performance",
       "domain": "revenue-vials",
       "dpo": "Lukas Brandt",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Operate/Support",
       "status": "Live",
       "lifecycle": "Live",
@@ -2501,6 +2889,8 @@
       "name": "Finance Close Tracker",
       "domain": "revenue-vials",
       "dpo": "Tom Verbeke",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Operate/Support",
       "status": "Live",
       "lifecycle": "Live",
@@ -2564,6 +2954,8 @@
       "name": "Headcount & Cost Mart",
       "domain": "revenue-vials",
       "dpo": "Sofia Lindqvist",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Operate/Support",
       "status": "Live",
       "lifecycle": "Live",
@@ -2629,6 +3021,8 @@
       "name": "Legacy Sales Cube",
       "domain": "revenue-vials",
       "dpo": "Maya Okafor",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Retire",
       "status": "Retired",
       "lifecycle": "Failed / retired",
@@ -2701,6 +3095,8 @@
       "name": "Procurement Spend Cube",
       "domain": "revenue-vials",
       "dpo": "Sofia Lindqvist",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Test/Launch",
       "status": "In certification",
       "lifecycle": "In testing",
@@ -2763,6 +3159,8 @@
       "name": "Travel & Expense Insights",
       "domain": "revenue-vials",
       "dpo": "Tom Verbeke",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Discovery",
       "status": "In design",
       "lifecycle": "In design",
@@ -2806,6 +3204,8 @@
       "name": "KOL Network Graph",
       "domain": "medical-affairs",
       "dpo": "Lukas Brandt",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Inception",
       "status": "In design",
       "lifecycle": "Ideation",
@@ -2831,7 +3231,7 @@
       "flags": [
         {
           "code": "PENDING_URN",
-          "reason": "Not in NextData yet."
+          "reason": "No permanent ID yet."
         }
       ],
       "reviewedOn": "2026-10-05"
@@ -2841,6 +3241,8 @@
       "name": "Deviation & CAPA Mart",
       "domain": "techops",
       "dpo": "Elena Rossi",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Design/Develop",
       "status": "In build",
       "lifecycle": "In development",
@@ -2892,6 +3294,8 @@
       "name": "Equipment Calibration Status",
       "domain": "techops",
       "dpo": "Jonas Pieters",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Discovery",
       "status": "In design",
       "lifecycle": "In design",
@@ -2933,6 +3337,8 @@
       "name": "Manufacturing Batch Genealogy",
       "domain": "techops",
       "dpo": "Elena Rossi",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Operate/Support",
       "status": "Live",
       "lifecycle": "Live",
@@ -2995,6 +3401,8 @@
       "name": "Supplier Quality Scorecard",
       "domain": "techops",
       "dpo": "Jonas Pieters",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Test/Launch",
       "status": "In certification",
       "lifecycle": "In testing",
@@ -3055,6 +3463,8 @@
       "name": "Biomarker Discovery Feed",
       "domain": "r-and-d",
       "dpo": "Hannah Weiss",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Design/Develop",
       "status": "In build",
       "lifecycle": "In development",
@@ -3106,6 +3516,8 @@
       "name": "Clinical Trial Enrollment",
       "domain": "r-and-d",
       "dpo": "Hannah Weiss",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Operate/Support",
       "status": "Live",
       "lifecycle": "Live",
@@ -3172,6 +3584,8 @@
       "name": "Lab Results Harmonised",
       "domain": "r-and-d",
       "dpo": "Omar Haddad",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Operate/Support",
       "status": "Live",
       "lifecycle": "Live",
@@ -3237,6 +3651,8 @@
       "name": "Pharmacovigilance Signals",
       "domain": "r-and-d",
       "dpo": "Omar Haddad",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Test/Launch",
       "status": "In certification",
       "lifecycle": "In testing",
@@ -3294,6 +3710,7 @@
       "urn": "urn:dp:rd:study-budget-forecast",
       "name": "Study Budget Forecast",
       "domain": "r-and-d",
+      "ownerStatus": "missing",
       "stage": "Discovery",
       "status": "In design",
       "lifecycle": "In design",
@@ -4633,7 +5050,7 @@
     {
       "quarter": "2026-Q4",
       "scope": "org",
-      "status": "ahead",
+      "status": "on-track",
       "certified": 3,
       "target": 9,
       "expected": 1,
@@ -4644,7 +5061,8 @@
       "lateUrns": [
         "urn:dp:com:market-access-insights",
         "urn:dp:tq:supplier-quality-scorecard"
-      ]
+      ],
+      "ahead": true
     },
     {
       "quarter": "2026-Q4",
@@ -4657,12 +5075,13 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "ahead": false,
       "pace": null
     },
     {
       "quarter": "2026-Q4",
       "scope": "hcp",
-      "status": "ahead",
+      "status": "on-track",
       "certified": 1,
       "target": 2,
       "expected": 0,
@@ -4670,6 +5089,7 @@
       "forecast": 1,
       "late": 0,
       "lateUrns": [],
+      "ahead": true,
       "pace": null
     },
     {
@@ -4685,6 +5105,7 @@
       "lateUrns": [
         "urn:dp:com:market-access-insights"
       ],
+      "ahead": false,
       "pace": null
     },
     {
@@ -4703,7 +5124,7 @@
     {
       "quarter": "2026-Q4",
       "scope": "revenue-vials",
-      "status": "ahead",
+      "status": "on-track",
       "certified": 1,
       "target": 2,
       "expected": 0,
@@ -4711,6 +5132,7 @@
       "forecast": 1,
       "late": 0,
       "lateUrns": [],
+      "ahead": true,
       "pace": null
     },
     {
@@ -4742,7 +5164,7 @@
     {
       "quarter": "2026-Q4",
       "scope": "techops",
-      "status": "ahead",
+      "status": "on-track",
       "certified": 1,
       "target": 1,
       "expected": 0,
@@ -4752,6 +5174,7 @@
       "lateUrns": [
         "urn:dp:tq:supplier-quality-scorecard"
       ],
+      "ahead": true,
       "pace": null
     },
     {
@@ -4765,6 +5188,7 @@
       "forecast": 2,
       "late": 0,
       "lateUrns": [],
+      "ahead": false,
       "pace": null
     },
     {
@@ -6649,6 +7073,330 @@
           "reason": "No GitHub extract in the inbox",
           "urns": [],
           "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "org",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "patient",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "hcp",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "market-access",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "channel-partner",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "revenue-vials",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "medical-affairs",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "logistics",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "techops",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "r-and-d",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "g-and-a",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "unknown",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "org",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "patient",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "hcp",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "market-access",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "channel-partner",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "revenue-vials",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "medical-affairs",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "logistics",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "techops",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "r-and-d",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "g-and-a",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "unknown",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "org",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "patient",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "hcp",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "market-access",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "channel-partner",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "revenue-vials",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "medical-affairs",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "logistics",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "techops",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "r-and-d",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "g-and-a",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "unknown",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
         }
       ],
       "products": [
@@ -8263,6 +9011,330 @@
         },
         {
           "id": "deploy_failure_rate",
+          "scope": "unknown",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "org",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "patient",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "hcp",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "market-access",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "channel-partner",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "revenue-vials",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "medical-affairs",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "logistics",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "techops",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "r-and-d",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "g-and-a",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "unknown",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "org",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "patient",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "hcp",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "market-access",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "channel-partner",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "revenue-vials",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "medical-affairs",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "logistics",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "techops",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "r-and-d",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "g-and-a",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "unknown",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "org",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "patient",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "hcp",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "market-access",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "channel-partner",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "revenue-vials",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "medical-affairs",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "logistics",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "techops",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "r-and-d",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "g-and-a",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
           "scope": "unknown",
           "n": 0,
           "source": "github",
@@ -9990,6 +11062,330 @@
           "reason": "No GitHub extract in the inbox",
           "urns": [],
           "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "org",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "patient",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "hcp",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "market-access",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "channel-partner",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "revenue-vials",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "medical-affairs",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "logistics",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "techops",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "r-and-d",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "g-and-a",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "unknown",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "org",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "patient",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "hcp",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "market-access",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "channel-partner",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "revenue-vials",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "medical-affairs",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "logistics",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "techops",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "r-and-d",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "g-and-a",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "unknown",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "org",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "patient",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "hcp",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "market-access",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "channel-partner",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "revenue-vials",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "medical-affairs",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "logistics",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "techops",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "r-and-d",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "g-and-a",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "unknown",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
         }
       ],
       "products": [
@@ -10266,6 +11662,72 @@
           }
         }
       ]
+    }
+  ],
+  "links": [
+    {
+      "from": "urn:dp:com:eu-sales-performance",
+      "to": "urn:dp:com:market-access-insights",
+      "source": "register",
+      "crossDomain": true,
+      "fromDomain": "revenue-vials",
+      "toDomain": "market-access"
+    },
+    {
+      "from": "urn:dp:com:patient-journey-360",
+      "to": "urn:dp:com:brand-health-tracker",
+      "source": "register",
+      "crossDomain": true,
+      "fromDomain": "patient",
+      "toDomain": "hcp"
+    },
+    {
+      "from": "urn:dp:com:patient-journey-360",
+      "to": "urn:dp:com:hcp-engagement-mart",
+      "source": "register",
+      "crossDomain": true,
+      "fromDomain": "patient",
+      "toDomain": "hcp"
+    },
+    {
+      "from": "urn:dp:ga:headcount-cost-mart",
+      "to": "urn:dp:ga:procurement-spend-cube",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "revenue-vials",
+      "toDomain": "revenue-vials"
+    },
+    {
+      "from": "urn:dp:rd:clinical-trial-enrollment",
+      "to": "urn:dp:rd:biomarker-discovery-feed",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "r-and-d",
+      "toDomain": "r-and-d"
+    },
+    {
+      "from": "urn:dp:rd:clinical-trial-enrollment",
+      "to": "urn:dp:rd:pharmacovigilance-signals",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "r-and-d",
+      "toDomain": "r-and-d"
+    },
+    {
+      "from": "urn:dp:rd:lab-results-harmonised",
+      "to": "urn:dp:rd:pharmacovigilance-signals",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "r-and-d",
+      "toDomain": "r-and-d"
+    },
+    {
+      "from": "urn:dp:tq:manufacturing-batch-genealogy",
+      "to": "urn:dp:tq:deviation-capa-mart",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "techops",
+      "toDomain": "techops"
     }
   ]
 }

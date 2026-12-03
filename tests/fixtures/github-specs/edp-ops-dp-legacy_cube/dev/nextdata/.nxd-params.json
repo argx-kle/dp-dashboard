@@ -1,0 +1,6 @@
+{
+  "EDP_DP_NAME": "dp-ops-legacy-olap-cube",
+  "EDP_OWNER_EMAIL": "head.ops@example.test",
+  "EDP_ADMINS": "argx-made-up-admin",
+  "EDP_DATA_PRODUCT_DOMAIN": "genadm"
+}

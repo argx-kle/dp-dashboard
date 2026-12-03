@@ -82,3 +82,29 @@ def test_at_cli_05_approve_requires_a_fresh_draft(tmp_path, inbox_copy):
     # Approving twice is refused
     res = runner.invoke(main, ["approve", "--week", "2026-W41", "--by", "Program lead", *args, "--template", str(tmp_path / "none.html")])
     assert res.exit_code == 1 and "already approved" in res.output
+
+
+def test_at_cli_08_snapshot_is_embedded_compact_and_the_file_stays_readable(tmp_path, inbox_copy, regs):
+    """Pack size (2026-11-23): index.html embeds the snapshot without indent or spaces; out/<week>/snapshot.json stays
+    indented. The same holds after dp approve, and dp publish reads the compact snapshot."""
+    import re
+
+    from pipeline.build import run_approve, run_build
+    from pipeline.publish import read_snapshot
+
+    template = tmp_path / "template.html"
+    template.write_text(TEMPLATE, encoding="utf-8")
+    out = tmp_path / "out" / "2026-W41"
+    snap = re.compile(r'<script type="application/json" id="snapshot">(.*?)</script>', re.DOTALL)
+    res = run_build(inbox_copy, "2026-W41", tmp_path / "out", tmp_path / "state", regs=regs, template_path=template)
+    assert res.built
+    for step in ("draft", "approved"):
+        if step == "approved":
+            run_approve("2026-W41", "Program lead", tmp_path / "out", tmp_path / "state", None, template_path=template)
+        body = snap.search((out / "index.html").read_text(encoding="utf-8")).group(1)
+        assert "\n" not in body and '": ' not in body and '", "' not in body, step
+        assert "</" not in body  # escape_for_script still applies
+        file_text = (out / "snapshot.json").read_text(encoding="utf-8")
+        assert file_text.startswith('{\n  "'), step  # the file people read stays indented
+        assert json.loads(body.replace("<\\/", "</")) == json.loads(file_text)
+        assert read_snapshot(out / "index.html")["signOff"]["status"] == step

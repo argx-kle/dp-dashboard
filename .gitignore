@@ -16,6 +16,7 @@ app/dist/
 inbox/
 state/
 out/
+.publish/
 
 # OS / editor
 .DS_Store
@@ -34,4 +35,6 @@ out/
 htmlcov/
 test-results/
 playwright-report/
-.claude/
+.claude/*
+!.claude/agents/
+!.claude/skills/

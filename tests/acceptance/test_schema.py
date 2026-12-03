@@ -27,11 +27,15 @@ MODELS = {
     "GithubDeploy": contracts.GithubDeploy,
     "DeliveryBroken": contracts.DeliveryBroken,
     "DeliveryBypass": contracts.DeliveryBypass,
+    "DeliveryMilestone": contracts.DeliveryMilestone,
+    "ClassificationKind": contracts.ClassificationKind,
+    "ClassificationCode": contracts.ClassificationCode,
     "Delivery": contracts.Delivery,
     "DeliveryEnv": contracts.DeliveryEnv,
     "DeliveryTotals": contracts.DeliveryTotals,
     "DeliveryWeek": contracts.DeliveryWeek,
     "DeliveryTeam": contracts.DeliveryTeam,
+    "DeliveryScope": contracts.DeliveryScope,
     "RepoEnv": contracts.RepoEnv,
     "DeliveryRepo": contracts.DeliveryRepo,
     "ReportingItem": contracts.ReportingItem,
@@ -43,6 +47,9 @@ MODELS = {
     "QuarterProduct": contracts.QuarterProduct,
     "QuarterView": contracts.QuarterView,
     "DataQualityItem": contracts.DataQualityItem,
+    "Link": contracts.Link,
+    "LinkPath": contracts.LinkPath,
+    "Grant": contracts.Grant,
 }
 
 
@@ -60,9 +67,9 @@ def test_at_schema_01_every_definition_has_a_model():
 def test_at_schema_02_fields_match_schema_properties():
     for name, model in MODELS.items():
         props, required = _schema_props(name)
-        fields = set(model.model_fields)
+        fields = {f.alias or k for k, f in model.model_fields.items()}  # alias: a JSON name that is a Python keyword (from)
         assert fields == props, f"{name}: model fields {fields ^ props} differ from schema"
-        model_required = {k for k, f in model.model_fields.items() if f.is_required()}
+        model_required = {f.alias or k for k, f in model.model_fields.items() if f.is_required()}
         assert model_required == required, f"{name}: required mismatch {model_required ^ required}"
 
 

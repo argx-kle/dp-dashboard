@@ -10,7 +10,7 @@ from typing import Any
 from jsonschema import Draft7Validator
 
 from pipeline import SCHEMA_PATH
-from pipeline.contracts import NULLABLE_REQUIRED, DQItem, HealthItem, MetricValue, Snapshot, TrendPoint
+from pipeline.contracts import NULLABLE_REQUIRED, DQItem, HealthItem, Link, MetricValue, Snapshot, TrendPoint
 
 
 @lru_cache(maxsize=1)
@@ -29,7 +29,7 @@ def _strip_none(obj: Any) -> Any:
 
 def to_json_dict(snapshot: Snapshot) -> dict:
     """Snapshot -> plain dict matching the schema: optional nulls dropped, required nulls kept."""
-    data = _strip_none(snapshot.model_dump())
+    data = _strip_none(snapshot.model_dump(by_alias=True))
     for m in data["metrics"]:
         for k in NULLABLE_REQUIRED[MetricValue]:
             m.setdefault(k, None)
@@ -39,6 +39,10 @@ def to_json_dict(snapshot: Snapshot) -> dict:
     for h in data.get("health") or []:
         for k in NULLABLE_REQUIRED[HealthItem]:
             h.setdefault(k, None)
+    order = [f.alias or k for k, f in Link.model_fields.items()]
+    data_links = data.get("links")
+    if data_links:  # crossDomain stays in its place when null
+        data["links"] = [{k: link.get(k) for k in order if k in link or k in NULLABLE_REQUIRED[Link]} for link in data_links]
     for q in data.get("quarters") or []:
         for m in q["metrics"]:
             for k in NULLABLE_REQUIRED[MetricValue]:
@@ -59,11 +63,18 @@ def dq_to_model(items: list[DQItem]) -> list[dict]:
     return [
         {k: v for k, v in {"severity": i.severity, "rule": i.rule, "message": i.message, "urn": i.urn, "file": i.file, "row": i.row}.items() if v is not None}
         for i in items
+        if not i.report_only
     ]
 
 
 def dumps(data: dict) -> str:
     return json.dumps(data, indent=2, ensure_ascii=False, default=_json_default)
+
+
+def dumps_compact(data: dict) -> str:
+    """The snapshot as embedded in index.html: no indent, no spaces (2026-11-23, pack size). out/<week>/snapshot.json
+    stays indented (dumps) for people who read it."""
+    return json.dumps(data, separators=(",", ":"), ensure_ascii=False, default=_json_default)
 
 
 def _json_default(o):

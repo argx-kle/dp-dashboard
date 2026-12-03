@@ -1,0 +1,5 @@
+# Made-up onboarding request: genadm is an alias of G&A (registry/domains.yaml).
+team: ops
+product: legacy_cube
+domain: genadm
+admins: [argx-made-up-admin]

@@ -285,9 +285,9 @@
       },
       {
         "id": "no_prod_deploy",
-        "label": "Products never deployed to production",
-        "shortLabel": "No prod deploy",
-        "definition": "Active products whose GitHub repository has never deployed to production successfully. Counted over the active products that have a repository.",
+        "label": "Data products not yet in production",
+        "shortLabel": "Not yet in production",
+        "definition": "Active data products whose GitHub repository has not yet deployed to production successfully. Most are still being built in Dev or Validation; it is a count of work in progress, not of failures.",
         "levels": [
           "org",
           "domain"
@@ -299,8 +299,8 @@
       },
       {
         "id": "prod_deploy_frequency",
-        "label": "Median production deployments per shipping product (30 days)",
-        "shortLabel": "Prod deploys / 30 days",
+        "label": "Median successful production deployments per data product in production (30 days)",
+        "shortLabel": "Successful production deployments / 30 days",
         "definition": "Median number of successful production deployments in the last 30 days, over active products whose GitHub repository has deployed to production at least once. A product with no production deployment in the period counts as 0.",
         "levels": [
           "org",
@@ -315,7 +315,7 @@
       {
         "id": "deploy_failure_rate",
         "label": "Deployment failure rate (30 days)",
-        "shortLabel": "Deploy failure rate",
+        "shortLabel": "Deployment failure rate",
         "definition": "Share of deployments in the last 30 days, in every environment, that ended in failure or error. Uses the repositories of active products; deployments still running are not counted. The products listed had at least one failure.",
         "levels": [
           "org",
@@ -325,6 +325,51 @@
         "execTile": false,
         "order": 20,
         "coverage": "github"
+      },
+      {
+        "id": "days_to_dev",
+        "label": "Median days from repository creation to Dev",
+        "shortLabel": "Days to Dev",
+        "definition": "Median number of days from the day a data product's GitHub repository was created to its first successful deployment in Dev. Over the data products that have reached Dev.",
+        "levels": [
+          "org",
+          "domain"
+        ],
+        "unit": "days",
+        "minN": 3,
+        "execTile": false,
+        "order": 21,
+        "coverage": "github"
+      },
+      {
+        "id": "days_to_validation",
+        "label": "Median days from repository creation to Validation",
+        "shortLabel": "Days to Validation",
+        "definition": "Median number of days from the day a data product's GitHub repository was created to its first successful deployment in Validation. Over the data products that have reached Validation.",
+        "levels": [
+          "org",
+          "domain"
+        ],
+        "unit": "days",
+        "minN": 3,
+        "execTile": false,
+        "order": 22,
+        "coverage": "github"
+      },
+      {
+        "id": "days_to_prod",
+        "label": "Median days from repository creation to Production",
+        "shortLabel": "Days to Production",
+        "definition": "Median number of days from the day a data product's GitHub repository was created to its first successful deployment in Production. Over the data products that have reached Production.",
+        "levels": [
+          "org",
+          "domain"
+        ],
+        "unit": "days",
+        "minN": 3,
+        "execTile": false,
+        "order": 23,
+        "coverage": "github"
       }
     ],
     "flags": [
@@ -332,7 +377,7 @@
         "code": "BEHIND",
         "label": "Behind",
         "level": "domain",
-        "definition": "The domain is at risk or off track. Certified is less than 90% of the number expected today.",
+        "definition": "The domain's health is At risk or Off track. Certified is less than 90% of the number expected by today (below target once the quarter is closed).",
         "signal": "red"
       },
       {
@@ -374,7 +419,7 @@
         "code": "PENDING_URN",
         "label": "Pending URN",
         "level": "product",
-        "definition": "The product is not in NextData yet. Its URN starts with \"pending:\".",
+        "definition": "The product has no permanent ID yet. Its URN starts with \"pending:\".",
         "signal": "yellow"
       }
     ]
@@ -1821,6 +1866,366 @@
       "reason": "No deployments in the last 30 days",
       "urns": [],
       "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "org",
+      "value": 34,
+      "n": 2,
+      "values": [
+        3,
+        65
+      ],
+      "source": "github",
+      "urns": [
+        "nxd:dp-ops-crmsys",
+        "nxd:dp-patient-journey-insights"
+      ]
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "patient",
+      "value": 3,
+      "n": 1,
+      "values": [
+        3
+      ],
+      "source": "github",
+      "urns": [
+        "nxd:dp-patient-journey-insights"
+      ]
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "hcp",
+      "value": 65,
+      "n": 1,
+      "values": [
+        65
+      ],
+      "source": "github",
+      "urns": [
+        "nxd:dp-ops-crmsys"
+      ]
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "market-access",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Dev yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "channel-partner",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Dev yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "revenue-vials",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Dev yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "medical-affairs",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Dev yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "logistics",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Dev yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "techops",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Dev yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "r-and-d",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Dev yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "g-and-a",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Dev yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_dev",
+      "scope": "unknown",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Dev yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "org",
+      "value": 3,
+      "n": 1,
+      "values": [
+        3
+      ],
+      "source": "github",
+      "urns": [
+        "nxd:dp-hcp-hcp-master"
+      ]
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "patient",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Validation yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "hcp",
+      "value": 3,
+      "n": 1,
+      "values": [
+        3
+      ],
+      "source": "github",
+      "urns": [
+        "nxd:dp-hcp-hcp-master"
+      ]
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "market-access",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Validation yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "channel-partner",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Validation yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "revenue-vials",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Validation yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "medical-affairs",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Validation yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "logistics",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Validation yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "techops",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Validation yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "r-and-d",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Validation yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "g-and-a",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Validation yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_validation",
+      "scope": "unknown",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Validation yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "org",
+      "value": 3,
+      "n": 2,
+      "values": [
+        3,
+        3
+      ],
+      "source": "github",
+      "urns": [
+        "nxd:dp-ops-crmsys",
+        "urn:dp:com:legacy-cube"
+      ]
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "patient",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Production yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "hcp",
+      "value": 3,
+      "n": 1,
+      "values": [
+        3
+      ],
+      "source": "github",
+      "urns": [
+        "nxd:dp-ops-crmsys"
+      ]
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "market-access",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Production yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "channel-partner",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Production yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "revenue-vials",
+      "value": 3,
+      "n": 1,
+      "values": [
+        3
+      ],
+      "source": "github",
+      "urns": [
+        "urn:dp:com:legacy-cube"
+      ]
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "medical-affairs",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Production yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "logistics",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Production yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "techops",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Production yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "r-and-d",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Production yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "g-and-a",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Production yet",
+      "urns": [],
+      "value": null
+    },
+    {
+      "id": "days_to_prod",
+      "scope": "unknown",
+      "n": 0,
+      "source": "github",
+      "reason": "No product has reached Production yet",
+      "urns": [],
+      "value": null
     }
   ],
   "products": [
@@ -1829,6 +2234,8 @@
       "name": "Journey insights",
       "domain": "patient",
       "dpo": "Dana Voss",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Design/Develop",
       "status": "In build",
       "lifecycle": "In development",
@@ -1958,7 +2365,69 @@
           0,
           1,
           0
-        ]
+        ],
+        "weeklyByStep": {
+          "iac-apply-d": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "iac-apply-v": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "iac-apply-p": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "weeklySucceededOther": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "classification": {
+          "data_product_type": "DPT3",
+          "confidentiality": "C4"
+        }
       },
       "flags": [],
       "reviewedOn": "2026-10-02"
@@ -1968,6 +2437,8 @@
       "name": "CRM system",
       "domain": "hcp",
       "dpo": "Ana Lane",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Operate/Support",
       "status": "Live",
       "lifecycle": "Live",
@@ -2136,7 +2607,70 @@
           1,
           2,
           2
-        ]
+        ],
+        "weeklyByStep": {
+          "iac-apply-d": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "iac-apply-v": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "iac-apply-p": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        "weeklySucceededOther": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "classification": {
+          "data_product_type": "DPT1",
+          "confidentiality": "C3",
+          "consumer_type": "CT3"
+        }
       },
       "flags": [],
       "reviewedOn": "2026-10-06"
@@ -2146,6 +2680,8 @@
       "name": "HCP master",
       "domain": "hcp",
       "dpo": "Chris Ngata",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Operate/Support",
       "status": "Live",
       "lifecycle": "Live",
@@ -2286,7 +2822,69 @@
           0,
           0,
           1
-        ]
+        ],
+        "weeklyByStep": {
+          "iac-apply-d": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "iac-apply-v": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          "iac-apply-p": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "weeklySucceededOther": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "classification": {
+          "data_product_type": "DPT2",
+          "confidentiality": "C2"
+        }
       },
       "flags": [],
       "reviewedOn": "2026-10-07"
@@ -2296,6 +2894,8 @@
       "name": "Rx claims",
       "domain": "market-access",
       "dpo": "Farid Amin",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Discovery",
       "status": "In design",
       "lifecycle": "In design",
@@ -2371,6 +2971,64 @@
           0,
           0,
           0
+        ],
+        "weeklyByStep": {
+          "iac-apply-d": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "iac-apply-v": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "iac-apply-p": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "weeklySucceededOther": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
         ]
       },
       "flags": []
@@ -2380,6 +3038,8 @@
       "name": "Legacy cube",
       "domain": "revenue-vials",
       "dpo": "Ana Lane",
+      "dpoSource": "register",
+      "ownerStatus": "declared",
       "stage": "Discovery",
       "status": "In design",
       "lifecycle": "In design",
@@ -2442,6 +3102,64 @@
           0,
           0,
           0
+        ],
+        "weeklyByStep": {
+          "iac-apply-d": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "iac-apply-v": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "iac-apply-p": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "weeklySucceededOther": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
         ]
       },
       "flags": [],
@@ -2451,6 +3169,7 @@
       "urn": "nxd:hubservice-nxd",
       "name": "Hub service",
       "domain": "unknown",
+      "ownerStatus": "missing",
       "stage": "Inception",
       "status": "In design",
       "lifecycle": "Ideation",
@@ -2511,6 +3230,64 @@
         "failingNow": [],
         "recent": [],
         "weekly": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "weeklyByStep": {
+          "iac-apply-d": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "iac-apply-v": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "iac-apply-p": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "weeklySucceededOther": [
           0,
           0,
           0,
@@ -2800,6 +3577,11 @@
   "dataQuality": [
     {
       "severity": "warning",
+      "rule": "OWNER_MISSING",
+      "message": "No owner recorded for 1 of 6 products (none in the register, the NextData catalog or the repository; a GitHub login is not an owner)"
+    },
+    {
+      "severity": "warning",
       "rule": "ND_NOT_IN_REGISTER",
       "message": "Rxfeed (Source systems) is counted on the platform but has no row on the Products sheet",
       "urn": "nxd:dp-ops-rxfeed",
@@ -2926,6 +3708,18 @@
     },
     {
       "severity": "warning",
+      "rule": "SPEC_INPUT_UNKNOWN",
+      "message": "edp-ops-dp-orphan_feed reads dp-ops-ghost-feed (port files; main nextdata/spec.py:4), which matches no repository of the GitHub extract; the link shows the name as written",
+      "file": "github/inputs.csv"
+    },
+    {
+      "severity": "warning",
+      "rule": "OWNER_LOGIN_VALUE",
+      "message": "1 counted repository names a GitHub login, not an email, as owner (EDP_OWNER_EMAIL or the spec); a login is never shown",
+      "file": "github/owners.csv"
+    },
+    {
+      "severity": "warning",
       "rule": "GH_DUPLICATE",
       "message": "Repository edp-patient-dp-crmsys also matches this product, which uses edp-ops-dp-crmsys; its deployments are not counted",
       "urn": "nxd:dp-ops-crmsys",
@@ -2936,6 +3730,43 @@
       "rule": "GH_NOT_IN_REGISTER",
       "message": "1 ops repository matches no product on the Products sheet (link or exclude in the crosswalk, source github): edp-ops-dp-orphan_feed",
       "file": "github/repositories.csv"
+    },
+    {
+      "severity": "warning",
+      "rule": "GH_NO_DOMAIN",
+      "message": "1 counted ops repository matches no domain rule; it shows under Unknown (set a domain in the crosswalk, source github, or in registry/product-domains.yaml): edp-ops-dp-orphan_feed",
+      "file": "github/repositories.csv"
+    },
+    {
+      "severity": "warning",
+      "rule": "GH_DOMAIN_SOURCE_MISSING",
+      "message": "Onboarding request edp-github-repo-onboarding (main) requests/data-product/broken.yaml:3: the onboarding request file is not valid YAML; no declared domain is taken from it",
+      "file": "github/spec_issues.csv"
+    },
+    {
+      "severity": "warning",
+      "rule": "GH_DOMAIN_SOURCE_MISSING",
+      "message": "Onboarding request edp-github-repo-onboarding (main) requests/data-product/no-team.yaml: an onboarding request without team or product; no declared domain is taken from it",
+      "file": "github/spec_issues.csv"
+    },
+    {
+      "severity": "warning",
+      "rule": "SPEC_MISSING",
+      "message": "1 patient data product has no spec file (spec.py) on the default branch or main, so its inputs are not known: edp-patient-dp-crmsys",
+      "file": "github/spec_issues.csv"
+    },
+    {
+      "severity": "warning",
+      "rule": "SPEC_UNPARSED",
+      "message": "edp-claims-dp-rx_claims (main) nextdata/spec.py:12: placeholder in the source: /data-product/<upstream-name>#/output/port/<port>. This dependency is not on the interaction map.",
+      "urn": "nxd:dp-claims-rx-claims",
+      "file": "github/spec_issues.csv"
+    },
+    {
+      "severity": "warning",
+      "rule": "SPEC_UNPARSED",
+      "message": "edp-github-repo-onboarding (main) DP-TO-DP-ACCESS/patient/pj_app.yaml:4: the access request file is not valid YAML. This dependency is not on the interaction map.",
+      "file": "github/spec_issues.csv"
     },
     {
       "severity": "warning",
@@ -2991,12 +3822,6 @@
     },
     {
       "severity": "warning",
-      "rule": "ND_NO_OWNER",
-      "message": "NextData records no owner for 16 of 17 products",
-      "file": "nextdata/nextdata_catalog.csv"
-    },
-    {
-      "severity": "warning",
       "rule": "NO_PLAN",
       "message": "No planned date for the next gate (G1)",
       "urn": "nxd:hubservice-nxd",
@@ -3010,6 +3835,24 @@
       "urn": "nxd:hubservice-nxd",
       "file": "products.csv",
       "row": 5
+    },
+    {
+      "severity": "info",
+      "rule": "GRANT_WITHOUT_INPUT",
+      "message": "Team claims may read edp-ops-dp-orphan_feed (port snowflake; dev), but the spec of no claims data product declares it as an input",
+      "file": "github/access.csv"
+    },
+    {
+      "severity": "info",
+      "rule": "GH_DOMAIN_SOURCE_MISSING",
+      "message": "5 counted repositories have no domain from an onboarding request (no request in edp-github-repo-onboarding requests/data-product names edp-<team>-dp-<product>, or the request sets no domain): edp-claims-dp-rx_claims, edp-ops-dp-orphan_feed, edp-patient-dp-crmsys, edp-patient-dp-journey_insights, edp-patient-dp-pj_app",
+      "file": "github/repositories.csv"
+    },
+    {
+      "severity": "info",
+      "rule": "GH_DOMAIN_SOURCE_MISSING",
+      "message": "6 counted repositories have no domain in the parameter file (EDP_DATA_PRODUCT_DOMAIN in .nxd-params.json on the default branch): edp-claims-dp-rx_claims, edp-hcp-dp-hcp_master, edp-ops-dp-orphan_feed, edp-patient-dp-crmsys, edp-patient-dp-journey_insights, edp-patient-dp-pj_app",
+      "file": "github/repositories.csv"
     }
   ],
   "reporting": [
@@ -4272,7 +5115,7 @@
     {
       "quarter": "2026-Q4",
       "scope": "org",
-      "status": "ahead",
+      "status": "on-track",
       "certified": 1,
       "target": 4,
       "expected": 0,
@@ -4280,6 +5123,7 @@
       "forecast": 2,
       "late": 0,
       "lateUrns": [],
+      "ahead": true,
       "pace": null
     },
     {
@@ -4293,12 +5137,13 @@
       "forecast": 1,
       "late": 0,
       "lateUrns": [],
+      "ahead": false,
       "pace": null
     },
     {
       "quarter": "2026-Q4",
       "scope": "hcp",
-      "status": "ahead",
+      "status": "on-track",
       "certified": 1,
       "target": 2,
       "expected": 0,
@@ -4306,6 +5151,7 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "ahead": true,
       "pace": null
     },
     {
@@ -4371,6 +5217,7 @@
       "forecast": 0,
       "late": 0,
       "lateUrns": [],
+      "ahead": false,
       "pace": null
     },
     {
@@ -6126,6 +6973,330 @@
           "reason": "No GitHub extract in the inbox",
           "urns": [],
           "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "org",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "patient",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "hcp",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "market-access",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "channel-partner",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "revenue-vials",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "medical-affairs",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "logistics",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "techops",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "r-and-d",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "g-and-a",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "unknown",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "org",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "patient",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "hcp",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "market-access",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "channel-partner",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "revenue-vials",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "medical-affairs",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "logistics",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "techops",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "r-and-d",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "g-and-a",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "unknown",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "org",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "patient",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "hcp",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "market-access",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "channel-partner",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "revenue-vials",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "medical-affairs",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "logistics",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "techops",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "r-and-d",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "g-and-a",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "unknown",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
         }
       ],
       "products": [
@@ -7518,6 +8689,330 @@
         },
         {
           "id": "deploy_failure_rate",
+          "scope": "unknown",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "org",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "patient",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "hcp",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "market-access",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "channel-partner",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "revenue-vials",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "medical-affairs",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "logistics",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "techops",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "r-and-d",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "g-and-a",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "unknown",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "org",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "patient",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "hcp",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "market-access",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "channel-partner",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "revenue-vials",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "medical-affairs",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "logistics",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "techops",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "r-and-d",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "g-and-a",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "unknown",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "org",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "patient",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "hcp",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "market-access",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "channel-partner",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "revenue-vials",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "medical-affairs",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "logistics",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "techops",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "r-and-d",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "g-and-a",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
           "scope": "unknown",
           "n": 0,
           "source": "github",
@@ -8968,6 +10463,330 @@
           "reason": "No GitHub extract in the inbox",
           "urns": [],
           "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "org",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "patient",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "hcp",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "market-access",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "channel-partner",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "revenue-vials",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "medical-affairs",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "logistics",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "techops",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "r-and-d",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "g-and-a",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_dev",
+          "scope": "unknown",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "org",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "patient",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "hcp",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "market-access",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "channel-partner",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "revenue-vials",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "medical-affairs",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "logistics",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "techops",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "r-and-d",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "g-and-a",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_validation",
+          "scope": "unknown",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "org",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "patient",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "hcp",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "market-access",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "channel-partner",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "revenue-vials",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "medical-affairs",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "logistics",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "techops",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "r-and-d",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "g-and-a",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
+        },
+        {
+          "id": "days_to_prod",
+          "scope": "unknown",
+          "n": 0,
+          "source": "github",
+          "reason": "No GitHub extract in the inbox",
+          "urns": [],
+          "value": null
         }
       ],
       "products": [
@@ -9078,7 +10897,9 @@
       "bypass30d": 3,
       "prodCommits30d": 3,
       "recoveryHours30d": 24.0,
-      "onboarded": 6
+      "recoverySamples": 1,
+      "onboarded": 6,
+      "succeeded30d": 6
     },
     "weekly": [
       {
@@ -9087,7 +10908,14 @@
         "deploys": 0,
         "failed": 0,
         "prodSuccess": 0,
-        "firstDeploys": 0
+        "firstDeploys": 0,
+        "succeeded": 0,
+        "byStep": {
+          "iac-apply-d": 0,
+          "iac-apply-v": 0,
+          "iac-apply-p": 0
+        },
+        "succeededOther": 0
       },
       {
         "week": "2026-W31",
@@ -9095,7 +10923,14 @@
         "deploys": 1,
         "failed": 0,
         "prodSuccess": 1,
-        "firstDeploys": 1
+        "firstDeploys": 1,
+        "succeeded": 1,
+        "byStep": {
+          "iac-apply-d": 0,
+          "iac-apply-v": 0,
+          "iac-apply-p": 1
+        },
+        "succeededOther": 0
       },
       {
         "week": "2026-W32",
@@ -9103,7 +10938,14 @@
         "deploys": 0,
         "failed": 0,
         "prodSuccess": 0,
-        "firstDeploys": 0
+        "firstDeploys": 0,
+        "succeeded": 0,
+        "byStep": {
+          "iac-apply-d": 0,
+          "iac-apply-v": 0,
+          "iac-apply-p": 0
+        },
+        "succeededOther": 0
       },
       {
         "week": "2026-W33",
@@ -9111,7 +10953,14 @@
         "deploys": 0,
         "failed": 0,
         "prodSuccess": 0,
-        "firstDeploys": 0
+        "firstDeploys": 0,
+        "succeeded": 0,
+        "byStep": {
+          "iac-apply-d": 0,
+          "iac-apply-v": 0,
+          "iac-apply-p": 0
+        },
+        "succeededOther": 0
       },
       {
         "week": "2026-W34",
@@ -9119,7 +10968,14 @@
         "deploys": 0,
         "failed": 0,
         "prodSuccess": 0,
-        "firstDeploys": 0
+        "firstDeploys": 0,
+        "succeeded": 0,
+        "byStep": {
+          "iac-apply-d": 0,
+          "iac-apply-v": 0,
+          "iac-apply-p": 0
+        },
+        "succeededOther": 0
       },
       {
         "week": "2026-W35",
@@ -9127,7 +10983,14 @@
         "deploys": 0,
         "failed": 0,
         "prodSuccess": 0,
-        "firstDeploys": 0
+        "firstDeploys": 0,
+        "succeeded": 0,
+        "byStep": {
+          "iac-apply-d": 0,
+          "iac-apply-v": 0,
+          "iac-apply-p": 0
+        },
+        "succeededOther": 0
       },
       {
         "week": "2026-W36",
@@ -9135,7 +10998,14 @@
         "deploys": 0,
         "failed": 0,
         "prodSuccess": 0,
-        "firstDeploys": 0
+        "firstDeploys": 0,
+        "succeeded": 0,
+        "byStep": {
+          "iac-apply-d": 0,
+          "iac-apply-v": 0,
+          "iac-apply-p": 0
+        },
+        "succeededOther": 0
       },
       {
         "week": "2026-W37",
@@ -9143,7 +11013,14 @@
         "deploys": 0,
         "failed": 0,
         "prodSuccess": 0,
-        "firstDeploys": 0
+        "firstDeploys": 0,
+        "succeeded": 0,
+        "byStep": {
+          "iac-apply-d": 0,
+          "iac-apply-v": 0,
+          "iac-apply-p": 0
+        },
+        "succeededOther": 0
       },
       {
         "week": "2026-W38",
@@ -9151,7 +11028,14 @@
         "deploys": 1,
         "failed": 0,
         "prodSuccess": 0,
-        "firstDeploys": 1
+        "firstDeploys": 1,
+        "succeeded": 1,
+        "byStep": {
+          "iac-apply-d": 0,
+          "iac-apply-v": 1,
+          "iac-apply-p": 0
+        },
+        "succeededOther": 0
       },
       {
         "week": "2026-W39",
@@ -9159,7 +11043,14 @@
         "deploys": 1,
         "failed": 0,
         "prodSuccess": 1,
-        "firstDeploys": 0
+        "firstDeploys": 0,
+        "succeeded": 1,
+        "byStep": {
+          "iac-apply-d": 0,
+          "iac-apply-v": 0,
+          "iac-apply-p": 1
+        },
+        "succeededOther": 0
       },
       {
         "week": "2026-W40",
@@ -9167,7 +11058,14 @@
         "deploys": 5,
         "failed": 2,
         "prodSuccess": 1,
-        "firstDeploys": 3
+        "firstDeploys": 3,
+        "succeeded": 3,
+        "byStep": {
+          "iac-apply-d": 2,
+          "iac-apply-v": 0,
+          "iac-apply-p": 1
+        },
+        "succeededOther": 0
       },
       {
         "week": "2026-W41",
@@ -9175,7 +11073,14 @@
         "deploys": 3,
         "failed": 1,
         "prodSuccess": 1,
-        "firstDeploys": 0
+        "firstDeploys": 0,
+        "succeeded": 1,
+        "byStep": {
+          "iac-apply-d": 0,
+          "iac-apply-v": 0,
+          "iac-apply-p": 1
+        },
+        "succeededOther": 0
       }
     ],
     "teams": [
@@ -9185,7 +11090,13 @@
         "repos": 3,
         "deploys30d": 5,
         "failed30d": 1,
-        "reachedProd": 3
+        "reachedProd": 3,
+        "succeeded30d": 4,
+        "reached": {
+          "iac-apply-d": 1,
+          "iac-apply-v": 0,
+          "iac-apply-p": 3
+        }
       },
       {
         "team": "patient",
@@ -9193,7 +11104,13 @@
         "repos": 3,
         "deploys30d": 2,
         "failed30d": 1,
-        "reachedProd": 0
+        "reachedProd": 0,
+        "succeeded30d": 1,
+        "reached": {
+          "iac-apply-d": 1,
+          "iac-apply-v": 0,
+          "iac-apply-p": 0
+        }
       },
       {
         "team": "claims",
@@ -9201,7 +11118,13 @@
         "repos": 1,
         "deploys30d": 0,
         "failed30d": 0,
-        "reachedProd": 0
+        "reachedProd": 0,
+        "succeeded30d": 0,
+        "reached": {
+          "iac-apply-d": 0,
+          "iac-apply-v": 0,
+          "iac-apply-p": 0
+        }
       },
       {
         "team": "hcp",
@@ -9209,7 +11132,13 @@
         "repos": 1,
         "deploys30d": 2,
         "failed30d": 1,
-        "reachedProd": 0
+        "reachedProd": 0,
+        "succeeded30d": 1,
+        "reached": {
+          "iac-apply-d": 0,
+          "iac-apply-v": 1,
+          "iac-apply-p": 0
+        }
       }
     ],
     "repos": [
@@ -9217,6 +11146,8 @@
         "name": "edp-claims-dp-rx_claims",
         "url": "https://github.example/example-org/edp-claims-dp-rx_claims",
         "team": "claims",
+        "domain": "market-access",
+        "domainSource": "register",
         "urn": "nxd:dp-claims-rx-claims",
         "envs": [],
         "prodDeploys": 0,
@@ -9242,6 +11173,8 @@
         "name": "edp-hcp-dp-hcp_master",
         "url": "https://github.example/example-org/edp-hcp-dp-hcp_master",
         "team": "hcp",
+        "domain": "hcp",
+        "domainSource": "register",
         "urn": "nxd:dp-hcp-hcp-master",
         "envs": [
           {
@@ -9278,12 +11211,18 @@
         "reached": "iac-apply-v",
         "failingNow": [
           "iac-apply-d"
-        ]
+        ],
+        "classification": {
+          "data_product_type": "DPT2",
+          "confidentiality": "C2"
+        }
       },
       {
         "name": "edp-hcp-dp-survey_test",
         "url": "https://github.example/example-org/edp-hcp-dp-survey_test",
         "team": "hcp",
+        "domain": "hcp",
+        "domainSource": "name rule",
         "excluded": "Test",
         "envs": [],
         "prodDeploys": 0,
@@ -9309,6 +11248,8 @@
         "name": "edp-nxd-dp-template",
         "url": "https://github.example/example-org/edp-nxd-dp-template",
         "team": "nxd",
+        "domain": "unknown",
+        "domainSource": "default",
         "excluded": "Platform tooling, not a business data product",
         "envs": [
           {
@@ -9338,12 +11279,21 @@
         ],
         "failingNow": [
           "iac-apply-d"
-        ]
+        ],
+        "classification": {
+          "data_product_type": "DPT2",
+          "consumer_type": "CT1",
+          "confidentiality": "C2",
+          "gxp_classification": "GxP1",
+          "ai-act_tier": "AIA1"
+        }
       },
       {
         "name": "edp-ops-dp-crmsys",
         "url": "https://github.example/example-org/edp-ops-dp-crmsys",
         "team": "ops",
+        "domain": "hcp",
+        "domainSource": "register",
         "urn": "nxd:dp-ops-crmsys",
         "envs": [
           {
@@ -9380,12 +11330,19 @@
           2
         ],
         "reached": "iac-apply-p",
-        "failingNow": []
+        "failingNow": [],
+        "classification": {
+          "data_product_type": "DPT1",
+          "confidentiality": "C3",
+          "consumer_type": "CT3"
+        }
       },
       {
         "name": "edp-ops-dp-legacy_cube",
         "url": "https://github.example/example-org/edp-ops-dp-legacy_cube",
         "team": "ops",
+        "domain": "revenue-vials",
+        "domainSource": "register",
         "urn": "urn:dp:com:legacy-cube",
         "envs": [
           {
@@ -9421,6 +11378,8 @@
         "name": "edp-ops-dp-orphan_feed",
         "url": "https://github.example/example-org/edp-ops-dp-orphan_feed",
         "team": "ops",
+        "domain": "unknown",
+        "domainSource": "default",
         "envs": [
           {
             "env": "iac-apply-p",
@@ -9455,6 +11414,8 @@
         "name": "edp-patient-dp-crmsys",
         "url": "https://github.example/example-org/edp-patient-dp-crmsys",
         "team": "patient",
+        "domain": "hcp",
+        "domainSource": "register",
         "urn": "nxd:dp-ops-crmsys",
         "envs": [
           {
@@ -9490,6 +11451,8 @@
         "name": "edp-patient-dp-journey_insights",
         "url": "https://github.example/example-org/edp-patient-dp-journey_insights",
         "team": "patient",
+        "domain": "patient",
+        "domainSource": "register",
         "urn": "nxd:dp-patient-journey-insights",
         "envs": [
           {
@@ -9518,12 +11481,18 @@
           0
         ],
         "reached": "iac-apply-d",
-        "failingNow": []
+        "failingNow": [],
+        "classification": {
+          "data_product_type": "DPT3",
+          "confidentiality": "C4"
+        }
       },
       {
         "name": "edp-patient-dp-pj_app",
         "url": "https://github.example/example-org/edp-patient-dp-pj_app",
         "team": "patient",
+        "domain": "patient",
+        "domainSource": "team",
         "urn": "nxd:hubservice-nxd",
         "envs": [],
         "prodDeploys": 0,
@@ -9578,6 +11547,1620 @@
         "sha": "a2",
         "at": "2026-09-25"
       }
-    ]
-  }
+    ],
+    "milestones": [
+      {
+        "repo": "edp-ops-dp-crmsys",
+        "urn": "nxd:dp-ops-crmsys",
+        "env": "iac-apply-d",
+        "at": "2026-10-02"
+      },
+      {
+        "repo": "edp-ops-dp-orphan_feed",
+        "env": "iac-apply-p",
+        "at": "2026-10-01"
+      },
+      {
+        "repo": "edp-patient-dp-journey_insights",
+        "urn": "nxd:dp-patient-journey-insights",
+        "env": "iac-apply-d",
+        "at": "2026-09-30"
+      },
+      {
+        "repo": "edp-hcp-dp-hcp_master",
+        "urn": "nxd:dp-hcp-hcp-master",
+        "env": "iac-apply-v",
+        "at": "2026-09-20"
+      },
+      {
+        "repo": "edp-ops-dp-crmsys",
+        "urn": "nxd:dp-ops-crmsys",
+        "env": "iac-apply-p",
+        "at": "2026-08-01"
+      },
+      {
+        "repo": "edp-ops-dp-legacy_cube",
+        "urn": "urn:dp:com:legacy-cube",
+        "env": "iac-apply-p",
+        "at": "2026-07-01"
+      }
+    ],
+    "classification": [
+      {
+        "kind": "data_product_type",
+        "label": "Product type",
+        "codes": [
+          {
+            "code": "DPT1",
+            "label": "Source-aligned",
+            "definition": "Exposes data closely as it originates in a source system, with minimal transformation."
+          },
+          {
+            "code": "DPT2",
+            "label": "Aggregated",
+            "definition": "Combines or summarises data from multiple sources into a reusable, domain-level view."
+          },
+          {
+            "code": "DPT3",
+            "label": "Consumer-aligned",
+            "definition": "Shaped for a specific consumer or use case, such as reporting, analytics, or an application."
+          }
+        ]
+      },
+      {
+        "kind": "confidentiality",
+        "label": "Data classification",
+        "codes": [
+          {
+            "code": "C1",
+            "label": "Public",
+            "definition": "Data that can be freely disclosed outside the organisation without any adverse impact if published."
+          },
+          {
+            "code": "C2",
+            "label": "Internal",
+            "definition": "Data intended for general use within the organisation, where disclosure outside it would cause minor impact."
+          },
+          {
+            "code": "C3",
+            "label": "Confidential",
+            "definition": "Data restricted to a defined audience, where unauthorised disclosure would cause significant business, legal, or reputational harm."
+          },
+          {
+            "code": "C4",
+            "label": "Strictly confidential",
+            "definition": "The most sensitive data, accessible only to explicitly named individuals, where unauthorised disclosure would cause severe or critical harm."
+          }
+        ]
+      },
+      {
+        "kind": "consumer_type",
+        "label": "Consumer type",
+        "codes": [
+          {
+            "code": "CT1",
+            "label": "Human",
+            "definition": "Consumed directly by people, for example through reports, dashboards, or ad-hoc analysis."
+          },
+          {
+            "code": "CT2",
+            "label": "Machine",
+            "definition": "Consumed by systems, applications, models, or automated processes rather than by people."
+          },
+          {
+            "code": "CT3",
+            "label": "Both",
+            "definition": "Consumed by both people and automated systems, requiring controls suited to each."
+          }
+        ]
+      },
+      {
+        "kind": "data_quality_integrity",
+        "label": "Data quality integrity",
+        "codes": [
+          {
+            "code": "DQI1",
+            "label": "Unobserved",
+            "definition": "Data quality is not measured or monitored, so issues remain undetected."
+          },
+          {
+            "code": "DQI2",
+            "label": "Incident-driven",
+            "definition": "Data quality issues are identified reactively, only after they are reported by consumers or surface as incidents."
+          },
+          {
+            "code": "DQI3",
+            "label": "Monitored",
+            "definition": "Data quality is continuously measured against defined checks and thresholds, so issues are detected proactively."
+          },
+          {
+            "code": "DQI4",
+            "label": "Diagnosable",
+            "definition": "Data quality is monitored and traceable end to end, so the root cause and downstream impact of an issue can be diagnosed."
+          }
+        ]
+      },
+      {
+        "kind": "gxp_classification",
+        "label": "GxP",
+        "codes": [
+          {
+            "code": "GxP1",
+            "label": "Out of scope",
+            "definition": "Data with no role in GxP-regulated activities and therefore not subject to GxP requirements."
+          },
+          {
+            "code": "GxP2",
+            "label": "Indirect",
+            "definition": "Data that supports GxP-regulated activities without directly determining their outcome, requiring proportionate controls."
+          },
+          {
+            "code": "GxP3",
+            "label": "Direct",
+            "definition": "Data with a direct impact on GxP-regulated decisions, product quality, or patient safety, and therefore fully subject to GxP controls."
+          }
+        ]
+      },
+      {
+        "kind": "ai-act_tier",
+        "label": "AI Act tier",
+        "codes": [
+          {
+            "code": "AIA1",
+            "label": "Minimal",
+            "definition": "Used by or generated from an AI system posing minimal or no risk under the EU AI Act."
+          },
+          {
+            "code": "AIA2",
+            "label": "Limited",
+            "definition": "Used by or generated from an AI system subject to transparency obligations under the EU AI Act."
+          },
+          {
+            "code": "AIA3",
+            "label": "High",
+            "definition": "Used by or generated from an AI system classified as high risk under the EU AI Act."
+          },
+          {
+            "code": "AIA4",
+            "label": "Unacceptable",
+            "definition": "Used by or generated from an AI practice prohibited under the EU AI Act."
+          }
+        ]
+      },
+      {
+        "kind": "security_integrity",
+        "label": "Security integrity",
+        "codes": [
+          {
+            "code": "SI1",
+            "label": "Low",
+            "definition": "Unauthorised alteration or loss would have negligible operational or compliance consequences."
+          },
+          {
+            "code": "SI2",
+            "label": "Medium",
+            "definition": "Unauthorised alteration or loss would cause moderate operational disruption and require corrective action."
+          },
+          {
+            "code": "SI3",
+            "label": "High",
+            "definition": "Unauthorised alteration or loss would cause significant business, regulatory, or financial impact."
+          },
+          {
+            "code": "SI4",
+            "label": "Critical",
+            "definition": "Unauthorised alteration or loss would be severe or unacceptable."
+          }
+        ]
+      }
+    ],
+    "byDomain": {
+      "patient": {
+        "totals": {
+          "repos": 2,
+          "active30d": 1,
+          "deploys30d": 1,
+          "failed30d": 0,
+          "prodAttempts30d": 0,
+          "prodFailed30d": 0,
+          "reachedProd": 0,
+          "notInRegister": 0,
+          "brokenNow": 0,
+          "pathEnvs": 1,
+          "bypass30d": 0,
+          "prodCommits30d": 0,
+          "recoverySamples": 0,
+          "onboarded": 1,
+          "succeeded30d": 1
+        },
+        "envs": [
+          {
+            "id": "iac-apply-d",
+            "label": "Dev",
+            "prod": false,
+            "path": true,
+            "repos": 1,
+            "deploys30d": 1,
+            "failed30d": 0
+          },
+          {
+            "id": "iac-apply-v",
+            "label": "Validation",
+            "prod": false,
+            "path": true,
+            "repos": 0,
+            "deploys30d": 0,
+            "failed30d": 0
+          },
+          {
+            "id": "iac-apply-p",
+            "label": "Production",
+            "prod": true,
+            "path": true,
+            "repos": 0,
+            "deploys30d": 0,
+            "failed30d": 0
+          }
+        ],
+        "weekly": [
+          {
+            "week": "2026-W30",
+            "start": "2026-07-20",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W31",
+            "start": "2026-07-27",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W32",
+            "start": "2026-08-03",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W33",
+            "start": "2026-08-10",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W34",
+            "start": "2026-08-17",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W35",
+            "start": "2026-08-24",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W36",
+            "start": "2026-08-31",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W37",
+            "start": "2026-09-07",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W38",
+            "start": "2026-09-14",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W39",
+            "start": "2026-09-21",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W40",
+            "start": "2026-09-28",
+            "deploys": 1,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 1,
+            "succeeded": 1,
+            "byStep": {
+              "iac-apply-d": 1,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W41",
+            "start": "2026-10-05",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          }
+        ],
+        "teams": [
+          {
+            "team": "patient",
+            "label": "Patient team",
+            "repos": 2,
+            "deploys30d": 1,
+            "failed30d": 0,
+            "reachedProd": 0,
+            "succeeded30d": 1,
+            "reached": {
+              "iac-apply-d": 1,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            }
+          }
+        ]
+      },
+      "hcp": {
+        "totals": {
+          "repos": 3,
+          "active30d": 3,
+          "deploys30d": 7,
+          "failed30d": 3,
+          "prodAttempts30d": 3,
+          "prodFailed30d": 1,
+          "reachedProd": 1,
+          "notInRegister": 0,
+          "lastProdDeploy": "2026-10-05",
+          "lastProdRepo": "edp-ops-dp-crmsys",
+          "brokenNow": 2,
+          "pathEnvs": 5,
+          "bypass30d": 2,
+          "prodCommits30d": 2,
+          "recoveryHours30d": 24.0,
+          "recoverySamples": 1,
+          "onboarded": 3,
+          "succeeded30d": 4
+        },
+        "envs": [
+          {
+            "id": "iac-apply-d",
+            "label": "Dev",
+            "prod": false,
+            "path": true,
+            "repos": 1,
+            "deploys30d": 3,
+            "failed30d": 2
+          },
+          {
+            "id": "iac-apply-v",
+            "label": "Validation",
+            "prod": false,
+            "path": true,
+            "repos": 1,
+            "deploys30d": 1,
+            "failed30d": 0
+          },
+          {
+            "id": "iac-apply-p",
+            "label": "Production",
+            "prod": true,
+            "path": true,
+            "repos": 1,
+            "deploys30d": 3,
+            "failed30d": 1
+          }
+        ],
+        "weekly": [
+          {
+            "week": "2026-W30",
+            "start": "2026-07-20",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W31",
+            "start": "2026-07-27",
+            "deploys": 1,
+            "failed": 0,
+            "prodSuccess": 1,
+            "firstDeploys": 1,
+            "succeeded": 1,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 1
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W32",
+            "start": "2026-08-03",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W33",
+            "start": "2026-08-10",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W34",
+            "start": "2026-08-17",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W35",
+            "start": "2026-08-24",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W36",
+            "start": "2026-08-31",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W37",
+            "start": "2026-09-07",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W38",
+            "start": "2026-09-14",
+            "deploys": 1,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 1,
+            "succeeded": 1,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 1,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W39",
+            "start": "2026-09-21",
+            "deploys": 1,
+            "failed": 0,
+            "prodSuccess": 1,
+            "firstDeploys": 0,
+            "succeeded": 1,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 1
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W40",
+            "start": "2026-09-28",
+            "deploys": 3,
+            "failed": 2,
+            "prodSuccess": 0,
+            "firstDeploys": 1,
+            "succeeded": 1,
+            "byStep": {
+              "iac-apply-d": 1,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W41",
+            "start": "2026-10-05",
+            "deploys": 3,
+            "failed": 1,
+            "prodSuccess": 1,
+            "firstDeploys": 0,
+            "succeeded": 1,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 1
+            },
+            "succeededOther": 0
+          }
+        ],
+        "teams": [
+          {
+            "team": "hcp",
+            "label": "HCP team",
+            "repos": 1,
+            "deploys30d": 2,
+            "failed30d": 1,
+            "reachedProd": 0,
+            "succeeded30d": 1,
+            "reached": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 1,
+              "iac-apply-p": 0
+            }
+          },
+          {
+            "team": "ops",
+            "label": "Source systems",
+            "repos": 1,
+            "deploys30d": 4,
+            "failed30d": 1,
+            "reachedProd": 1,
+            "succeeded30d": 3,
+            "reached": {
+              "iac-apply-d": 1,
+              "iac-apply-v": 0,
+              "iac-apply-p": 1
+            }
+          },
+          {
+            "team": "patient",
+            "label": "Patient team",
+            "repos": 1,
+            "deploys30d": 1,
+            "failed30d": 1,
+            "reachedProd": 0,
+            "succeeded30d": 0,
+            "reached": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            }
+          }
+        ]
+      },
+      "market-access": {
+        "totals": {
+          "repos": 1,
+          "active30d": 0,
+          "deploys30d": 0,
+          "failed30d": 0,
+          "prodAttempts30d": 0,
+          "prodFailed30d": 0,
+          "reachedProd": 0,
+          "notInRegister": 0,
+          "brokenNow": 0,
+          "pathEnvs": 0,
+          "bypass30d": 0,
+          "prodCommits30d": 0,
+          "recoverySamples": 0,
+          "onboarded": 0,
+          "succeeded30d": 0
+        },
+        "envs": [
+          {
+            "id": "iac-apply-d",
+            "label": "Dev",
+            "prod": false,
+            "path": true,
+            "repos": 0,
+            "deploys30d": 0,
+            "failed30d": 0
+          },
+          {
+            "id": "iac-apply-v",
+            "label": "Validation",
+            "prod": false,
+            "path": true,
+            "repos": 0,
+            "deploys30d": 0,
+            "failed30d": 0
+          },
+          {
+            "id": "iac-apply-p",
+            "label": "Production",
+            "prod": true,
+            "path": true,
+            "repos": 0,
+            "deploys30d": 0,
+            "failed30d": 0
+          }
+        ],
+        "weekly": [
+          {
+            "week": "2026-W30",
+            "start": "2026-07-20",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W31",
+            "start": "2026-07-27",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W32",
+            "start": "2026-08-03",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W33",
+            "start": "2026-08-10",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W34",
+            "start": "2026-08-17",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W35",
+            "start": "2026-08-24",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W36",
+            "start": "2026-08-31",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W37",
+            "start": "2026-09-07",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W38",
+            "start": "2026-09-14",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W39",
+            "start": "2026-09-21",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W40",
+            "start": "2026-09-28",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W41",
+            "start": "2026-10-05",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          }
+        ],
+        "teams": [
+          {
+            "team": "claims",
+            "label": "Claims team",
+            "repos": 1,
+            "deploys30d": 0,
+            "failed30d": 0,
+            "reachedProd": 0,
+            "succeeded30d": 0,
+            "reached": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            }
+          }
+        ]
+      },
+      "revenue-vials": {
+        "totals": {
+          "repos": 1,
+          "active30d": 0,
+          "deploys30d": 0,
+          "failed30d": 0,
+          "prodAttempts30d": 0,
+          "prodFailed30d": 0,
+          "reachedProd": 1,
+          "notInRegister": 0,
+          "lastProdDeploy": "2026-07-01",
+          "lastProdRepo": "edp-ops-dp-legacy_cube",
+          "brokenNow": 0,
+          "pathEnvs": 1,
+          "bypass30d": 0,
+          "prodCommits30d": 0,
+          "recoverySamples": 0,
+          "onboarded": 1,
+          "succeeded30d": 0
+        },
+        "envs": [
+          {
+            "id": "iac-apply-d",
+            "label": "Dev",
+            "prod": false,
+            "path": true,
+            "repos": 0,
+            "deploys30d": 0,
+            "failed30d": 0
+          },
+          {
+            "id": "iac-apply-v",
+            "label": "Validation",
+            "prod": false,
+            "path": true,
+            "repos": 0,
+            "deploys30d": 0,
+            "failed30d": 0
+          },
+          {
+            "id": "iac-apply-p",
+            "label": "Production",
+            "prod": true,
+            "path": true,
+            "repos": 1,
+            "deploys30d": 0,
+            "failed30d": 0
+          }
+        ],
+        "weekly": [
+          {
+            "week": "2026-W30",
+            "start": "2026-07-20",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W31",
+            "start": "2026-07-27",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W32",
+            "start": "2026-08-03",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W33",
+            "start": "2026-08-10",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W34",
+            "start": "2026-08-17",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W35",
+            "start": "2026-08-24",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W36",
+            "start": "2026-08-31",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W37",
+            "start": "2026-09-07",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W38",
+            "start": "2026-09-14",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W39",
+            "start": "2026-09-21",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W40",
+            "start": "2026-09-28",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W41",
+            "start": "2026-10-05",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          }
+        ],
+        "teams": [
+          {
+            "team": "ops",
+            "label": "Source systems",
+            "repos": 1,
+            "deploys30d": 0,
+            "failed30d": 0,
+            "reachedProd": 1,
+            "succeeded30d": 0,
+            "reached": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 1
+            }
+          }
+        ]
+      },
+      "unknown": {
+        "totals": {
+          "repos": 1,
+          "active30d": 1,
+          "deploys30d": 1,
+          "failed30d": 0,
+          "prodAttempts30d": 1,
+          "prodFailed30d": 0,
+          "reachedProd": 1,
+          "notInRegister": 1,
+          "lastProdDeploy": "2026-10-01",
+          "lastProdRepo": "edp-ops-dp-orphan_feed",
+          "brokenNow": 0,
+          "pathEnvs": 1,
+          "bypass30d": 1,
+          "prodCommits30d": 1,
+          "recoverySamples": 0,
+          "onboarded": 1,
+          "succeeded30d": 1
+        },
+        "envs": [
+          {
+            "id": "iac-apply-d",
+            "label": "Dev",
+            "prod": false,
+            "path": true,
+            "repos": 0,
+            "deploys30d": 0,
+            "failed30d": 0
+          },
+          {
+            "id": "iac-apply-v",
+            "label": "Validation",
+            "prod": false,
+            "path": true,
+            "repos": 0,
+            "deploys30d": 0,
+            "failed30d": 0
+          },
+          {
+            "id": "iac-apply-p",
+            "label": "Production",
+            "prod": true,
+            "path": true,
+            "repos": 1,
+            "deploys30d": 1,
+            "failed30d": 0
+          }
+        ],
+        "weekly": [
+          {
+            "week": "2026-W30",
+            "start": "2026-07-20",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W31",
+            "start": "2026-07-27",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W32",
+            "start": "2026-08-03",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W33",
+            "start": "2026-08-10",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W34",
+            "start": "2026-08-17",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W35",
+            "start": "2026-08-24",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W36",
+            "start": "2026-08-31",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W37",
+            "start": "2026-09-07",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W38",
+            "start": "2026-09-14",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W39",
+            "start": "2026-09-21",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W40",
+            "start": "2026-09-28",
+            "deploys": 1,
+            "failed": 0,
+            "prodSuccess": 1,
+            "firstDeploys": 1,
+            "succeeded": 1,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 1
+            },
+            "succeededOther": 0
+          },
+          {
+            "week": "2026-W41",
+            "start": "2026-10-05",
+            "deploys": 0,
+            "failed": 0,
+            "prodSuccess": 0,
+            "firstDeploys": 0,
+            "succeeded": 0,
+            "byStep": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 0
+            },
+            "succeededOther": 0
+          }
+        ],
+        "teams": [
+          {
+            "team": "ops",
+            "label": "Source systems",
+            "repos": 1,
+            "deploys30d": 1,
+            "failed30d": 0,
+            "reachedProd": 1,
+            "succeeded30d": 1,
+            "reached": {
+              "iac-apply-d": 0,
+              "iac-apply-v": 0,
+              "iac-apply-p": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "links": [
+    {
+      "from": "dp-ops-ghost-feed",
+      "to": "edp-ops-dp-orphan_feed",
+      "port": "files",
+      "source": "spec",
+      "crossDomain": null,
+      "onPath": {
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-hcp_master",
+      "to": "edp-hcp-dp-survey_test",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-v"
+      }
+    },
+    {
+      "from": "edp-hcp-dp-hcp_master",
+      "to": "edp-patient-dp-journey_insights",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": true,
+      "fromDomain": "hcp",
+      "toDomain": "patient",
+      "onPath": {
+        "from": "iac-apply-v",
+        "to": "iac-apply-d"
+      }
+    },
+    {
+      "from": "edp-ops-dp-crmsys",
+      "to": "edp-hcp-dp-hcp_master",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-v"
+      }
+    },
+    {
+      "from": "edp-ops-dp-crmsys",
+      "to": "edp-ops-dp-legacy_cube",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": true,
+      "fromDomain": "hcp",
+      "toDomain": "revenue-vials",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-ops-dp-legacy_cube",
+      "to": "edp-claims-dp-rx_claims",
+      "port": "snowflake",
+      "source": "spec",
+      "crossDomain": true,
+      "fromDomain": "revenue-vials",
+      "toDomain": "market-access",
+      "onPath": {
+        "from": "iac-apply-p"
+      }
+    },
+    {
+      "from": "edp-patient-dp-journey_insights",
+      "to": "edp-patient-dp-pj_app",
+      "port": "api",
+      "source": "spec",
+      "crossDomain": false,
+      "fromDomain": "patient",
+      "toDomain": "patient",
+      "onPath": {
+        "from": "iac-apply-d"
+      }
+    },
+    {
+      "from": "edp-ops-dp-crmsys",
+      "to": "edp-hcp-dp-hcp_master",
+      "source": "register",
+      "crossDomain": false,
+      "fromDomain": "hcp",
+      "toDomain": "hcp",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-v"
+      }
+    },
+    {
+      "from": "edp-ops-dp-crmsys",
+      "to": "edp-patient-dp-journey_insights",
+      "source": "register",
+      "crossDomain": true,
+      "fromDomain": "hcp",
+      "toDomain": "patient",
+      "onPath": {
+        "from": "iac-apply-p",
+        "to": "iac-apply-d"
+      }
+    }
+  ],
+  "grants": [
+    {
+      "team": "Patient",
+      "product": "edp-hcp-dp-hcp_master",
+      "port": "snowflake",
+      "environments": [
+        "dev",
+        "val",
+        "prod"
+      ]
+    },
+    {
+      "team": "HCP",
+      "product": "edp-ops-dp-crmsys",
+      "port": "snowflake",
+      "environments": [
+        "dev",
+        "val",
+        "prod"
+      ]
+    },
+    {
+      "team": "claims",
+      "product": "edp-ops-dp-orphan_feed",
+      "port": "snowflake",
+      "environments": [
+        "dev"
+      ]
+    }
+  ]
 }

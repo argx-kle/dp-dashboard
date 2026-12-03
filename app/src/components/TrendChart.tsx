@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useSnapshot } from '@/lib/context';
+import { ScopeTag } from '@/components/DomainFilter';
 import { fmtShort, quarterLabel } from '@/lib/format';
 import { useQuarter } from '@/lib/quarter';
 import { href } from '@/lib/router';
@@ -59,7 +60,7 @@ function weeksOf(s: Snapshot, quarter: string): Week[] {
   for (let monday = qStart - ((new Date(qStart).getUTCDay() + 6) % 7) * DAY; monday <= qEnd; monday += 7 * DAY) {
     const id = isoWeek(monday);
     const p = points.get(id);
-    out.push({ week: id, label: `W${Number(id.slice(-2))}`, start: iso(Math.max(monday, qStart)), end: iso(Math.min(monday + 6 * DAY, qEnd)), value: p ? p.certified : null, byDomain: p?.byDomain ?? {} });
+    out.push({ week: id, label: fmtShort(iso(Math.max(monday, qStart))), start: iso(Math.max(monday, qStart)), end: iso(Math.min(monday + 6 * DAY, qEnd)), value: p ? p.certified : null, byDomain: p?.byDomain ?? {} });
   }
   return out;
 }
@@ -152,7 +153,7 @@ export default function TrendChart() {
     const h = health(q);
     return h && h.status !== 'no-target' ? HEALTH[h.status as Health].color : C.clear;
   };
-  const showEvery = wSlot >= 44 ? 1 : 2;
+  const showEvery = wSlot >= 56 ? 1 : 2; // a date label ("29 Sep") needs about 50 px
 
   const bar = (x: number, w: number, from: number, to: number) => ({ x: x - w / 2, y: y(to), width: w, height: Math.max(0, y(from) - y(to)) });
   const fade = reduced ? { duration: 0 } : { duration: 0.25 };
@@ -161,7 +162,7 @@ export default function TrendChart() {
     window.location.hash = href.exec(q === current ? undefined : q);
   };
 
-  const ariaWeeks = weeks.map((w, j) => `${w.label}: ${w.value === null ? 'ahead' : `${w.value} certified`}${selTarget !== null ? `, pace ${Math.round(pace(j) * 10) / 10}` : ''}`).join('; ');
+  const ariaWeeks = weeks.map((w, j) => `Week of ${w.label}: ${w.value === null ? 'ahead' : `${w.value} certified`}${selTarget !== null ? `, pace ${Math.round(pace(j) * 10) / 10}` : ''}`).join('; ');
   const ariaQuarters = quarters.map((q, i) => `${quarterLabel(q)}: ${totals[i]} certified${i === cur ? `, ${forecast} forecast` : ''}${targets[i] !== null ? `, target ${targets[i]}` : ''}`).join('; ');
 
   return (
@@ -169,7 +170,7 @@ export default function TrendChart() {
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <h2 id="trend-h" className="text-heading font-semibold text-ink">
-            {unit === 'quarters' ? 'Certified per quarter' : `${quarterLabel(selected)}, week by week`}
+            {unit === 'quarters' ? 'Certified per quarter' : `${quarterLabel(selected)}, week by week`}<ScopeTag className="ml-1 align-middle" />
           </h2>
           <UnitSwitch value={unit} onChange={(u) => { setHover(null); setUnit(u); }} />
         </div>
@@ -385,7 +386,7 @@ export default function TrendChart() {
                   fill="transparent"
                   tabIndex={w.value === null ? -1 : 0}
                   role="img"
-                  aria-label={`${w.label}, to ${fmtShort(w.end)}: ${w.value === null ? 'still ahead' : `${w.value} certified so far`}`}
+                  aria-label={`Week of ${w.label} to ${fmtShort(w.end)}: ${w.value === null ? 'still ahead' : `${w.value} certified so far`}`}
                   data-testid={`trend-week-${w.week}`}
                   data-value={w.value ?? ''}
                   onPointerEnter={() => w.value !== null && setHover(j)}
@@ -438,7 +439,7 @@ export default function TrendChart() {
           return (
             <div role="tooltip" className="pointer-events-none absolute z-20 w-60 rounded-control border border-line-strong bg-panel-2 p-4 shadow-[0_16px_32px_-12px_rgba(0,8,12,0.7)]" style={{ left, top: PAD.top }} data-testid="trend-week-tooltip">
               <div className="text-small text-ink-3">
-                {w.label}, {fmtShort(w.start)} to {fmtShort(w.end)}
+                {fmtShort(w.start)} to {fmtShort(w.end)}
               </div>
               <div className="mt-0.5 text-lead font-semibold text-ink">
                 {w.value} certified <span className="text-small font-normal text-ink-3">so far</span>
@@ -503,7 +504,7 @@ export default function TrendChart() {
                 {weeks.map((w, j) => (
                   <tr key={w.week}>
                     <td>
-                      {w.label}, to {fmtShort(w.end)}
+                      Week of {w.label} to {fmtShort(w.end)}
                     </td>
                     <td>{w.value ?? 'ahead'}</td>
                     <td>{selTarget === null ? '–' : Math.round(pace(j) * 10) / 10}</td>

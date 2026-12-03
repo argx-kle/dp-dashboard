@@ -21,7 +21,7 @@
 - code: BEHIND
   label: Behind
   level: domain
-  definition: The domain is at risk or off track. Certified is less than 90% of the number expected today.
+  definition: The domain's health is At risk or Off track. Certified is less than 90% of the number expected by today (below target once the quarter is closed).
   signal: red
   fn: pipeline.flags.behind
   reason: "{certified} live, {expected} expected by today, target {target}"
@@ -74,8 +74,8 @@
 - code: PENDING_URN
   label: Pending URN
   level: product
-  definition: The product is not in NextData yet. Its URN starts with "pending:".
+  definition: The product has no permanent ID yet. Its URN starts with "pending:".
   signal: yellow
   fn: pipeline.flags.pending_urn
-  reason: "Not in NextData yet."
+  reason: "No permanent ID yet."
   applies_to: all

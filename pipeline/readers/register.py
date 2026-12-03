@@ -67,6 +67,12 @@ def _find_file(inbox: Path, name: str) -> Path | None:
     return None
 
 
+def has_register(inbox_dir: Path) -> bool:
+    """A register is in the inbox: register.xlsx, or any of the four CSV files. Without one, and with a GitHub
+    extract, the product list is the counted repositories (pipeline/github_products.py)."""
+    return any(_find_file(inbox_dir, n) is not None for n in [WORKBOOK, *(s.csv for s in SPECS.values())])
+
+
 def _mtime_iso(path: Path) -> str:
     return datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).isoformat(timespec="seconds")
 

@@ -1,19 +1,21 @@
 /* #/products?…  Product list: search, filters, and a table grouped by domain. Filters and the
-   search query live in the URL, so every number on the dashboard can link here. */
+   search text (s; q before 2026-11, still read) live in the URL, so every number on the dashboard can link here.
+   The Domain row sets the global domain filter (d), the same one as the picker in the header. */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ProductTable from '@/components/ProductTable';
+import ReportingStrip from '@/components/Coverage';
 import StageMark, { PlatformMark } from '@/components/StageMark';
 import { hasGates, platformStage, platformStages } from '@/lib/platform';
 import { CloseIcon, SearchIcon } from '@/components/Icons';
 import { useSnapshot } from '@/lib/context';
+import { useDomainFilter } from '@/lib/domainFilter';
 import { href } from '@/lib/router';
 import { search, type Range } from '@/lib/search';
 import { productFields } from '@/lib/productSearch';
 import { areas, filterProducts, hasProducts } from '@/lib/select';
 import { stagesShown } from '@/lib/theme';
-
-const RUNTIMES = ['Started', 'Failed', 'Unreachable', 'Not deployed', 'Not in NextData'];
+import { CONFIDENTIALITY, TYPE, classCounts, classKind } from '@/lib/classification';
 
 function Pill({ to, on, children }: { to: string; on: boolean; children: React.ReactNode }) {
   return (
@@ -29,28 +31,37 @@ function Pill({ to, on, children }: { to: string; on: boolean; children: React.R
 
 export default function ProductsView({ params }: { params: URLSearchParams }) {
   const s = useSnapshot();
+  // The Shell's filter: a d that names no domain of the week is no filter, and leaves the address below.
+  const { full, id: domain } = useDomainFilter();
   const { products: filtered, chips, title } = filterProducts(s, params);
-  const domain = params.get('domain') ?? undefined;
   const status = params.get('status') ?? undefined;
   const stage = params.get('stage') ?? undefined;
-  const runtime = params.get('runtime') ?? undefined;
   const pstage = params.get('pstage') ?? undefined;
+  const ptype = params.get('ptype') ?? undefined;
+  const conf = params.get('conf') ?? undefined;
+  const classified = s.products.some((p) => p.github?.classification);
   const gates = hasGates(s);
   const pstages = platformStages(s).filter((st) => s.products.some((p) => platformStage(s, p).key === st.key));
-  const runtimes = RUNTIMES.filter((r) => s.products.some((p) => (p.nextdata?.runtime ?? 'Not in NextData') === r));
   const fromMetric = params.has('metric') || params.has('flagged') || params.has('failing');
-  const [query, setQuery] = useState(params.get('q') ?? '');
+  const fromUrl = params.get('s') ?? params.get('q') ?? '';
+  const [query, setQuery] = useState(fromUrl);
+  // A link to this view with other search text (same page, new address) replaces what is typed.
+  const [seen, setSeen] = useState(fromUrl);
+  if (fromUrl !== seen) {
+    setSeen(fromUrl);
+    setQuery(fromUrl);
+  }
   const input = useRef<HTMLInputElement>(null);
-  const keep = (over: Record<string, string | undefined>) => href.products({ domain, status, stage, runtime, pstage, q: query || undefined, ...over });
+  const keep = (over: Record<string, string | undefined>) => href.products({ domain, status, stage, pstage, ptype, conf, s: query || undefined, ...over });
 
-  // Keep the query in the URL without adding history entries.
+  // Keep the search text in the URL without adding history entries; older links (q, domain) take today's names.
   useEffect(() => {
-    const next = new URLSearchParams(params);
-    if (query) next.set('q', query);
-    else next.delete('q');
+    const next = new URLSearchParams(domain ? { d: domain } : {});
+    params.forEach((v, k) => !['d', 'domain', 'q', 's'].includes(k) && next.append(k, v));
+    if (query) next.set('s', query);
     const qs = next.toString();
     window.history.replaceState(null, '', qs ? `#/products?${qs}` : '#/products');
-  }, [query, params]);
+  }, [query, params, domain]);
 
   // "/" focuses search from anywhere on the page.
   useEffect(() => {
@@ -76,14 +87,17 @@ export default function ProductsView({ params }: { params: URLSearchParams }) {
     <div data-testid="products-view">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-title font-semibold text-ink">{title}</h1>
+          {/* The Products tab's page name (roadmap 1.2); the heading says which products. */}
+          <p className="text-small font-medium text-ink-3" data-testid="page-kicker">Product detail</p>
+          <h1 className="mt-1 text-title font-semibold text-ink">{title}</h1>
           <p className="mt-1 text-lead text-ink-3 tnum" data-testid="products-count" data-count={rows.length}>
             {rows.length} {rows.length === 1 ? 'product' : 'products'}
             {searching ? ` match "${query.trim()}"` : fromMetric ? ' behind this number' : ''}
           </p>
         </div>
-        {(chips.length > 0 || searching) && (
-          <a href={href.products()} className="text-small" onClick={() => setQuery('')}>
+        {/* The domain has its own clear control, in the header. */}
+        {(chips.some((c) => c.key !== 'domain') || searching) && (
+          <a href={href.products()} className="text-small" onClick={() => setQuery('')} data-testid="products-clear">
             Clear filters
           </a>
         )}
@@ -99,7 +113,7 @@ export default function ProductsView({ params }: { params: URLSearchParams }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
-            placeholder={gates ? 'Search by product, owner, domain, stage or flag, in any order' : 'Search by product, domain or repository, in any order'}
+            placeholder={gates ? 'Search by product, owner, domain, stage or flag, in any order' : 'Search by product, domain or GitHub repository name, in any order'}
             className="h-12 w-full rounded-control border border-line-strong bg-panel pr-12 pl-11 text-lead text-ink placeholder:text-ink-3 focus:border-clear focus:outline-none [&::-webkit-search-cancel-button]:hidden"
             data-testid="product-search"
             autoComplete="off"
@@ -118,10 +132,10 @@ export default function ProductsView({ params }: { params: URLSearchParams }) {
           <div className="space-y-3" role="group" aria-label="Filters">
             <div className="flex flex-wrap items-center gap-2">
               <span className="w-16 text-small text-ink-3">Domain</span>
-              <Pill to={keep({ domain: undefined })} on={!domain}>
+              <Pill to={keep({ domain: '' })} on={!domain}>
                 All
               </Pill>
-              {areas(s, hasProducts(s))
+              {areas(full, hasProducts(full))
                 .flatMap((a) => a.domains)
                 .map((d) => (
                   <Pill key={d.id} to={keep({ domain: d.id })} on={domain === d.id}>
@@ -157,19 +171,30 @@ export default function ProductsView({ params }: { params: URLSearchParams }) {
               ))}
             </div>
             )}
-            {s.products.some((p) => p.nextdata) && (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="w-16 text-small text-ink-3">NextData</span>
-                <Pill to={keep({ runtime: undefined })} on={!runtime}>
-                  All
-                </Pill>
-                {runtimes.map((r) => (
-                  <Pill key={r} to={keep({ runtime: r })} on={runtime === r}>
-                    {r}
-                  </Pill>
-                ))}
-              </div>
-            )}
+            {classified &&
+              ([['ptype', TYPE, ptype], ['conf', CONFIDENTIALITY, conf]] as const).map(([param, kind, on]) => {
+                const counts = classCounts(s, kind, s.products.filter((p) => p.github).map((p) => p.github!.classification ?? undefined));
+                return (
+                  <div key={param} className="flex flex-wrap items-center gap-2" data-testid={`${param}-filter`}>
+                    <span className="w-16 text-small leading-tight text-ink-3">{param === 'ptype' ? 'Type' : 'Class'}</span>
+                    <Pill to={keep({ [param]: undefined })} on={!on}>
+                      All
+                    </Pill>
+                    {counts.codes.map((c) => (
+                      <Pill key={c.code} to={keep({ [param]: c.code })} on={on === c.code}>
+                        <span title={c.definition}>{c.label}</span>
+                        <span className="text-ink-3 tnum">{c.n}</span>
+                      </Pill>
+                    ))}
+                    {counts.none > 0 && (
+                      <Pill to={keep({ [param]: 'none' })} on={on === 'none'}>
+                        Not in spec <span className="text-ink-3 tnum">{counts.none}</span>
+                      </Pill>
+                    )}
+                    <span className="sr-only">{classKind(s, kind)?.label}</span>
+                  </div>
+                );
+              })}
           </div>
         )}
       </div>
@@ -192,6 +217,11 @@ export default function ProductsView({ params }: { params: URLSearchParams }) {
             ) : undefined
           }
         />
+      </div>
+      {/* Reporting coverage (roadmap 1.2: from the executive overview): which inputs are missing, each figure opens
+          the products without it. Only while an input is below 80 %. */}
+      <div className="mt-6">
+        <ReportingStrip />
       </div>
     </div>
   );

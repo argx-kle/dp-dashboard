@@ -30,7 +30,10 @@ def slipping(ctx: MetricContext, pc: ProductCtx, slips: int = 0, baseline: str |
 
 
 def no_dpo(ctx: MetricContext, pc: ProductCtx) -> dict | None:
-    if pc.d.g1_date is not None and not pc.p.dpo:
+    """Past G1 without a named owner: none recorded, not confirmed, or only the onboarding default (item 1.3)."""
+    from pipeline.owners import owner_of
+
+    if pc.d.g1_date is not None and not owner_of(pc).named:
         return {"stage": pc.d.lifecycle}
     return None
 

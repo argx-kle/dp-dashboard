@@ -15,7 +15,7 @@ urn:dp:com:media-interaction,Media Interaction,HCP,Priya Nair,,2026-09-15,2026-1
 urn:dp:com:survey-interaction,Survey Interaction,HCP,Priya Nair,,2026-11-10,2026-11-19,4,urn:dp:com:hcp-hco-master,4,2026-11-16,,
 urn:dp:com:omnichannel-engagement,Omnichannel Engagement,HCP,Lukas Brandt,,2026-11-12,2026-11-18,5,urn:dp:com:call-interaction;urn:dp:com:media-interaction,3,2026-11-17,,
 urn:dp:com:rep-next-best-action,Rep Next Best Action,HCP,Lukas Brandt,2026-12-05,2026-12-05,2026-11-17,0,,,,,
-urn:dp:com:kol-network-graph,KOL Network Graph,HCP,Priya Nair,2027-01-27,2027-02-26,2026-11-16,1,,,,,
+urn:dp:com:kol-network-graph,KOL Network Graph,HCP,,2027-01-27,2027-02-26,2026-11-16,1,,,,,
 urn:dp:com:speaker-programs,Speaker Programs,HCP,,2027-02-19,2027-05-20,2026-11-15,2,,,,,
 urn:dp:com:payer-master,Payer Master,Market access,Tom Verbeke,,2026-04-22,2026-11-20,4,,51,2026-05-22,,
 urn:dp:com:medical-claims,Medical Claims,Market access,Tom Verbeke,,2026-08-28,2026-11-19,5,urn:dp:com:payer-master,33,2026-09-28,,

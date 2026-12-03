@@ -3,7 +3,6 @@
 const LABELS: Record<string, string> = {
   'self-reported': 'Self-reported',
   snowflake: 'Snowflake',
-  nextdata: 'NextData',
   validation: 'Validation tool',
   github: 'GitHub',
 };
@@ -11,9 +10,8 @@ const LABELS: Record<string, string> = {
 const TITLES: Record<string, string> = {
   'self-reported': 'Typed by the DPO in the register; replaced by Snowflake usage in Release 2',
   snowflake: 'Snowflake access history',
-  nextdata: 'NextData platform export',
-  validation: 'Repo validation tool: static completeness of the product specification',
-  github: "Deployments of the product's GitHub repository (dp fetch-github)",
+  validation: 'Validation tool: static completeness of the product specification',
+  github: "From the data product's GitHub repository (dp fetch-github)",
 };
 
 export default function SourceLabel({ source, className = '' }: { source: string; className?: string }) {

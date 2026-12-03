@@ -1,0 +1,15 @@
+# Made-up onboarding request. The file name does not follow the product name: the fetch joins on team and product.
+team: ops
+product: crmsys
+domain: Commercial
+developers:
+  - made.up.developer@example.test
+  - argx-made-up-developer
+admins:
+  - argx-made-up-admin
+consumer_okta_group_owners:
+  - made.up.owner@example.test
+design:
+  domain: Commercial
+  business_name: Made-up CRM system
+  owner: Made-Up Owner <made.up.owner@example.test>

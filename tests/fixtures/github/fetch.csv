@@ -1,2 +1,2 @@
-fetched_at,org,login,repos
-2026-10-09T06:00:00+00:00,example-org,example-user,10
+fetched_at,org,repos,owner_heads
+2026-10-09T06:00:00+00:00,example-org,10,4

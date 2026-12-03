@@ -43,15 +43,15 @@ def test_at_health_01_lifecycle_stage_from_gates(gates, cancelled, expected):
     "certified, target, elapsed, closed, expected",
     [
         (10, 20, 0.5, False, "on-track"),  # exactly at the expected pace
-        (8, 20, 0.5, False, "at-risk"),  # 80% of pace: behind, recoverable
+        (8, 20, 0.5, False, "at-risk"),  # 80% of pace: at risk, recoverable
         (3, 20, 0.75, False, "off-track"),  # 20% of pace with a quarter left
-        (12, 20, 0.5, False, "ahead"),  # 120% of pace
+        (12, 20, 0.5, False, "on-track"),  # 120% of pace: on track (ahead of pace, ADR-003 2026-11-23)
         (9, 20, 0.5, False, "on-track"),  # 90% is the floor of on track
         (7, 20, 0.5, False, "at-risk"),  # 70% is the floor of at risk
         (0, 2, 0.2, False, "on-track"),  # 0.4 rounds to 0: nothing due yet
-        (1, 2, 0.2, False, "ahead"),  # delivered before anything was due
+        (1, 2, 0.2, False, "on-track"),  # delivered before anything was due (ahead of pace)
         (0, 2, 0.25, False, "off-track"),  # 0.5 rounds up to 1: one was due
-        (9, 20, 0.554, False, "at-risk"),  # 11.08 rounds to 11; 9 / 11 = 82%: Behind
+        (9, 20, 0.554, False, "at-risk"),  # 11.08 rounds to 11; 9 / 11 = 82%: At risk
         (0, 0, 0.5, False, "on-track"),
         (2, None, 0.5, False, "no-target"),
         (5, 4, 1.0, True, "above-target"),
@@ -70,12 +70,15 @@ def _health(snapshot, quarter, scope):
 def test_at_health_03_current_quarter_in_the_golden_week(golden_snapshot):
     """9 Oct is day 9 of 92 in Q4: 9 x 0.098 = 0.88, so 1 of the 9 targeted is expected by today; 3 are certified."""
     org = _health(golden_snapshot, "2026-Q4", "org")
-    assert (org["certified"], org["expected"], org["target"], org["status"]) == (3, 1, 9, "ahead")
+    assert (org["certified"], org["expected"], org["target"], org["status"], org["ahead"]) == (3, 1, 9, "on-track", True)
     assert org["elapsed"] == round(9 / 92, 4)
     assert (org["forecast"], org["late"]) == (4, 2)  # context for the summary, not the verdict
-    assert _health(golden_snapshot, "2026-Q4", "market-access")["status"] == "on-track"  # 0.2 rounds to 0: nothing due yet
-    assert _health(golden_snapshot, "2026-Q4", "hcp")["status"] == "ahead"
+    ma = _health(golden_snapshot, "2026-Q4", "market-access")
+    assert (ma["status"], ma["ahead"]) == ("on-track", False)  # 0.2 rounds to 0: nothing due yet, nothing certified
+    hcp = _health(golden_snapshot, "2026-Q4", "hcp")
+    assert (hcp["status"], hcp["ahead"]) == ("on-track", True)
     assert _health(golden_snapshot, "2026-Q4", "channel-partner")["status"] == "no-target"
+    assert "ahead" not in _health(golden_snapshot, "2026-Q4", "channel-partner")
 
 
 def test_at_health_04_health_agrees_with_behind(golden_snapshot):
@@ -95,6 +98,7 @@ def test_at_health_05_closed_quarters_are_above_met_or_below(golden_snapshot):
         if h["quarter"] != "2026-Q4":
             assert h["status"] in ("above-target", "met-target", "below-target", "no-target")
             assert h["forecast"] == 0 and h["late"] == 0 and h["elapsed"] == 1
+            assert "ahead" not in h, "ahead is a current-quarter detail"
     q3 = _health(golden_snapshot, "2026-Q3", "org")
     assert (q3["certified"], q3["target"], q3["status"]) == (4, 6, "below-target")
 

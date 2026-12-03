@@ -1,26 +1,28 @@
 /* Product table. Optionally grouped by domain: each domain is a summary row with a disclosure
    triangle, its figures staying in view while the table scrolls sideways. Sortable columns, the
    product name frozen on the left, search matches highlighted in names. Stages, not gate codes. While the register
-   has no gate dates, the gate columns (stage, next gate, users, owner, flags) give way to the platform ones. */
+   has no gate dates, the gate columns (stage, next gate, users, flags) give way to the platform ones. The Owner column
+   is in both modes and is the one column that cannot be sorted (1.3, privacy P4). */
 
 import { useId, useMemo, useState, type ReactNode } from 'react';
+import { CONFIDENTIALITY, TYPE, classDefinition, classLabel } from '@/lib/classification';
 import StatusPips from '@/components/StatusPips';
 import FlagBadge from '@/components/FlagBadge';
 import SourceLabel from '@/components/SourceLabel';
+import { OwnerCell } from '@/components/Owner';
 import { PlatformLabel } from '@/components/StageMark';
 import { envLabel, hasGates, platformStage } from '@/lib/platform';
 import ScrollTable from '@/components/ScrollTable';
 import { ChevronDownIcon, ChevronUpIcon, SortIcon, TriangleIcon } from '@/components/Icons';
 import { useSnapshot } from '@/lib/context';
 import { fmtShort } from '@/lib/format';
-import { href } from '@/lib/router';
+import { href, withDomain } from '@/lib/router';
+import { useDomainFilter } from '@/lib/domainFilter';
 import { STATUS_ORDER, domainName } from '@/lib/select';
 import { nextSort, sortRows, type Column, type Sort } from '@/lib/table';
 import { STAGE_ORDER, gateLabel } from '@/lib/theme';
 import type { Range } from '@/lib/search';
 import type { ProductRow, Snapshot } from '@/types/snapshot';
-
-const FAILING = new Set(['Failed', 'Unreachable']);
 
 export function Highlighted({ text, ranges }: { text: string; ranges?: Range[] }) {
   if (!ranges?.length) return <>{text}</>;
@@ -76,8 +78,8 @@ export function productColumns(s: Snapshot, { showDomain, compact, highlight }: 
     cols.push({
       id: 'delivery',
       header: (
-        <span title="How far the product has got on the promotion path in GitHub, and its last production deployment">
-          Delivery<span className="block text-left text-small font-normal text-ink-3">furthest step · production</span>
+        <span title="How far the data product has got on the promotion path in GitHub, and its last successful production deployment">
+          Delivery<span className="block text-left text-small font-normal text-ink-3">furthest step · last in production</span>
         </span>
       ),
       descFirst: true,
@@ -86,10 +88,10 @@ export function productColumns(s: Snapshot, { showDomain, compact, highlight }: 
       cell: (p) => (
         <span className="block whitespace-nowrap" data-testid="delivery-cell">
           <PlatformLabel stage={platformStage(s, p)} className="text-body" />
-          {p.github && (
+          {/* Never in production: nothing is said (user decision 2026-12-01); the stage already shows it. */}
+          {p.github && (p.github.lastProdDeploy || p.github.failingNow.length > 0) && (
             <span className="block text-small text-ink-3">
-              {p.github.lastProdDeploy ? `prod ${short(p.github.lastProdDeploy)}` : 'never in production'}
-              {p.github.failingNow.length > 0 && <strong className="font-semibold text-ink"> · failing: {p.github.failingNow.map((e) => envLabel(s, e)).join(', ')}</strong>}
+              {[p.github.lastProdDeploy && `last in production ${short(p.github.lastProdDeploy)}`, p.github.failingNow.length > 0 && `latest ${p.github.failingNow.map((e) => envLabel(s, e)).join(', ')} deployment failed`].filter(Boolean).join(' · ')}
             </span>
           )}
         </span>
@@ -148,32 +150,32 @@ export function productColumns(s: Snapshot, { showDomain, compact, highlight }: 
           <span className="text-ink-3">–</span>
         ),
     });
-  if (!compact && s.products.some((p) => p.nextdata || p.validation))
+  if (!compact && s.products.some((p) => p.github?.classification))
     cols.push({
-      id: 'platform',
+      id: 'class',
       header: (
-        <span title="Runtime in NextData and finish-spec score from the validation tool">
-          Platform<span className="block text-left text-small font-normal text-ink-3">runtime · spec</span>
+        <span title="Product type and data classification, linked in the spec of the data product's GitHub repository">
+          Type<span className="block text-left text-small font-normal text-ink-3">classification</span>
         </span>
       ),
-      descFirst: true,
-      minWidth: 130,
-      sortValue: (p) => p.validation?.score ?? -1,
-      cell: (p) => (
-        <span className="block whitespace-nowrap" data-testid="platform-cell">
-          <span className={p.nextdata && FAILING.has(p.nextdata.runtime) ? 'font-semibold text-ink' : 'text-ink-2'}>{p.nextdata ? p.nextdata.runtime : 'Not in NextData'}</span>
-          {p.nextdata?.env && p.nextdata.runtime === 'Started' && <span className="text-ink-3"> · {p.nextdata.env}</span>}
-          <span className="block text-small text-ink-3">{p.validation?.score != null ? `spec ${Math.round(p.validation.score * 100)}%` : 'no spec score'}</span>
-        </span>
-      ),
+      minWidth: 140,
+      sortValue: (p) => `${p.github?.classification?.[TYPE] ?? 'z'}${p.github?.classification?.[CONFIDENTIALITY] ?? 'z'}`,
+      cell: (p) => {
+        const c = p.github?.classification;
+        return c ? (
+          <span className="block whitespace-nowrap" data-testid="class-cell">
+            <span className="text-ink-2" title={classDefinition(s, TYPE, c[TYPE])}>{classLabel(s, TYPE, c[TYPE]) ?? 'Type not stated'}</span>
+            <span className="block text-small text-ink-3" title={classDefinition(s, CONFIDENTIALITY, c[CONFIDENTIALITY])}>{c[CONFIDENTIALITY] ? `${classLabel(s, CONFIDENTIALITY, c[CONFIDENTIALITY])} · ${c[CONFIDENTIALITY]}` : 'classification not stated'}</span>
+          </span>
+        ) : (
+          <span className="text-ink-3">{p.github ? 'Not in spec' : '–'}</span>
+        );
+      },
     });
+  // Owner (1.3): the declared owner or the status word, in both modes. Not sortable, and no list is filtered by owner
+  // (privacy P4, no individual tracking).
+  cols.push({ id: 'owner', header: 'Owner', cell: (p) => <OwnerCell product={p} /> });
   if (gates) cols.push(
-    {
-      id: 'dpo',
-      header: 'Data product owner',
-      sortValue: (p) => p.dpo ?? '~',
-      cell: (p) => (p.dpo ? <span className="whitespace-nowrap text-ink-2">{p.dpo}</span> : <span className="whitespace-nowrap text-ink-3">Not assigned</span>),
-    },
     {
       id: 'flags',
       header: 'Flags',
@@ -237,6 +239,12 @@ export default function ProductTable({ products, showDomain = true, compact = fa
           {cols.map((c) => {
             const on = sort?.id === c.id;
             const Icon = on ? (sort!.desc ? ChevronDownIcon : ChevronUpIcon) : SortIcon;
+            if (!c.sortValue)
+              return (
+                <th key={c.id} scope="col" className={`${cellCls(c, true)} border-b border-line text-small font-medium whitespace-nowrap text-ink-3`} style={freezeStyle(c)} data-col={c.id}>
+                  {c.header}
+                </th>
+              );
             return (
               <th key={c.id} scope="col" aria-sort={on ? (sort!.desc ? 'descending' : 'ascending') : 'none'} className={`${cellCls(c, true)} border-b border-line whitespace-nowrap`} style={freezeStyle(c)}>
                 <button type="button" onClick={() => setSort(nextSort(sort, c as Column<unknown>))} className={`group inline-flex cursor-pointer items-start gap-1 rounded-md text-small font-medium ${on ? 'text-ink' : 'text-ink-3 hover:text-ink'}`}>
@@ -269,7 +277,7 @@ export default function ProductTable({ products, showDomain = true, compact = fa
             <td colSpan={cols.length} className="px-6 py-12 text-center text-body text-ink-3">
               {empty ?? (
                 <>
-                  No products match these filters. <a href={href.products()}>Show all products</a>.
+                  <EmptyFilter />
                 </>
               )}
             </td>
@@ -342,5 +350,24 @@ function GroupRow({ id, controls, shown, span, open, onToggle }: { id: string; c
         </div>
       </td>
     </tr>
+  );
+}
+
+/** The empty table's way out. Under the domain filter it keeps the domain and says so ("Show all HCP products"):
+    the header's clear button is the one place that drops the domain. A domain with no product at all offers that. */
+function EmptyFilter() {
+  const s = useSnapshot();
+  const { id, name } = useDomainFilter();
+  if (id && s.products.length === 0) {
+    return (
+      <>
+        No products in {name} this week. <a href={withDomain(window.location.hash, '')}>Show all domains</a>.
+      </>
+    );
+  }
+  return (
+    <>
+      No products match these filters. <a href={href.products()}>{id ? `Show all ${name} products` : 'Show all products'}</a>.
+    </>
   );
 }

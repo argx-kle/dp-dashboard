@@ -11,6 +11,7 @@ teams:
   claims: Claims team
   gov: Governance
   nxd: Platform
+  training: Training
 
 # Business domain of a product, in this order: the inbox crosswalk, registry/product-domains.yaml,
 # the first rule below whose phrase is in the name or whose word is one of the name's words,
@@ -49,8 +50,8 @@ exclude_patterns:
   - pattern: '^dp-[a-z]+-[a-z0-9]+-dp$'
     reason: Placeholder name (dp-<team>-<word>-dp)
 
-# Teams whose products are tooling, not business data products.
-exclude_teams: [gov, nxd]
+# Teams whose products are tooling or training, not business data products (training: user decision 2026-11-23).
+exclude_teams: [gov, nxd, training]
 
 # Not counted: every deployment unreachable and the catalog does not know the name.
 exclude_unreachable_not_in_catalog: true
@@ -76,3 +77,70 @@ github:
     iac-apply-d: Dev
     iac-apply-v: Validation
     iac-apply-p: Production
+  # Team access requests to other products' output ports (dp fetch-github, github/access.csv):
+  # <access_folder>/<owner team>/<product>.yaml in this repository, default branch. Only requesting_team, port and
+  # environments are read.
+  access_repo: edp-github-repo-onboarding
+  access_folder: DP-TO-DP-ACCESS
+  # Onboarding requests (dp fetch-github, github/repositories.csv request_domain): <request_folder>/*.yaml in the
+  # same repository, default branch. Only team, product and domain are read; a request belongs to the repository
+  # edp-<team>-dp-<product>, whatever the file is called.
+  request_folder: requests/data-product
+  # Team heads (dp fetch-github, item 1.3): team id -> email, in this file of the same repository, default branch.
+  # Held in memory only, to tell an owner left at the onboarding default (the head of any team) from one the team chose.
+  domain_owners: domain-owners.yaml
+  # Declared domain values (onboarding request domain, EDP_DATA_PRODUCT_DOMAIN of .nxd-params.json) that name only
+  # an area or no business domain: commercial, dt (digital technology), governance (gov). They stay in the extract
+  # but place no repository and raise no GH_UNKNOWN_DOMAIN; the next rule decides (docs/metric-definitions.md).
+  area_only_domains: [commercial, dt, governance, gov]
+  # Data control framework classification, read from each repository's nextdata/spec.py (dp fetch-github,
+  # github/specs.csv). Names and definitions from the framework glossary (edp-gov-dp-data_control_framework,
+  # nextdata/glossary.yaml). The code decides: specs spell some terms differently (aggregate / aggregated).
+  # The first two kinds are the filters and columns of the repository table; every kind shows on a product page.
+  classification:
+    data_product_type:
+      label: Product type
+      codes:
+        DPT1: [Source-aligned, "Exposes data closely as it originates in a source system, with minimal transformation."]
+        DPT2: [Aggregated, "Combines or summarises data from multiple sources into a reusable, domain-level view."]
+        DPT3: [Consumer-aligned, "Shaped for a specific consumer or use case, such as reporting, analytics, or an application."]
+    confidentiality:
+      label: Data classification
+      codes:
+        C1: [Public, Data that can be freely disclosed outside the organisation without any adverse impact if published.]
+        C2: [Internal, "Data intended for general use within the organisation, where disclosure outside it would cause minor impact."]
+        C3: [Confidential, "Data restricted to a defined audience, where unauthorised disclosure would cause significant business, legal, or reputational harm."]
+        C4: [Strictly confidential, "The most sensitive data, accessible only to explicitly named individuals, where unauthorised disclosure would cause severe or critical harm."]
+    consumer_type:
+      label: Consumer type
+      codes:
+        CT1: [Human, "Consumed directly by people, for example through reports, dashboards, or ad-hoc analysis."]
+        CT2: [Machine, "Consumed by systems, applications, models, or automated processes rather than by people."]
+        CT3: [Both, "Consumed by both people and automated systems, requiring controls suited to each."]
+    data_quality_integrity:
+      label: Data quality integrity
+      codes:
+        DQI1: [Unobserved, "Data quality is not measured or monitored, so issues remain undetected."]
+        DQI2: [Incident-driven, "Data quality issues are identified reactively, only after they are reported by consumers or surface as incidents."]
+        DQI3: [Monitored, "Data quality is continuously measured against defined checks and thresholds, so issues are detected proactively."]
+        DQI4: [Diagnosable, "Data quality is monitored and traceable end to end, so the root cause and downstream impact of an issue can be diagnosed."]
+    gxp_classification:
+      label: GxP
+      codes:
+        GxP1: [Out of scope, "Data with no role in GxP-regulated activities and therefore not subject to GxP requirements."]
+        GxP2: [Indirect, "Data that supports GxP-regulated activities without directly determining their outcome, requiring proportionate controls."]
+        GxP3: [Direct, "Data with a direct impact on GxP-regulated decisions, product quality, or patient safety, and therefore fully subject to GxP controls."]
+    ai-act_tier:
+      label: AI Act tier
+      codes:
+        AIA1: [Minimal, "Used by or generated from an AI system posing minimal or no risk under the EU AI Act."]
+        AIA2: [Limited, "Used by or generated from an AI system subject to transparency obligations under the EU AI Act."]
+        AIA3: [High, "Used by or generated from an AI system classified as high risk under the EU AI Act."]
+        AIA4: [Unacceptable, "Used by or generated from an AI practice prohibited under the EU AI Act."]
+    security_integrity:
+      label: Security integrity
+      codes:
+        SI1: [Low, "Unauthorised alteration or loss would have negligible operational or compliance consequences."]
+        SI2: [Medium, "Unauthorised alteration or loss would cause moderate operational disruption and require corrective action."]
+        SI3: [High, "Unauthorised alteration or loss would cause significant business, regulatory, or financial impact."]
+        SI4: [Critical, "Unauthorised alteration or loss would be severe or unacceptable."]
